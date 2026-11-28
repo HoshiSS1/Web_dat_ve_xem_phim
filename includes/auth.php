@@ -140,45 +140,23 @@ function loginUserSession(array $userRow): array
 function getCurrentUser(): ?array
 {
     startSecureSession();
-    return $_SESSION['user'] ?? null;
-}
-
-/**
- * Bắt buộc người dùng phải đăng nhập (Dành cho Thành viên và Quản trị viên).
- * Nếu chưa đăng nhập -> Trả về lỗi 401 Unauthorized và dừng chương trình.
- *
- * @return array Thông tin người dùng đang đăng nhập
- */
-function requireLogin(): array
-{
-    $user = getCurrentUser();
-    if ($user === null) {
-        sendJson(
-            false,
-            'Phiên đăng nhập của bạn đã kết thúc. Mời bạn đăng nhập lại để tiếp tục giữ ghế và đặt vé.',
-            ['require_login' => true],
-            401
-        );
+    $sessionUser = $_SESSION['user'] ?? null;
+    if ($sessionUser === null || empty($sessionUser['id'])) {
+        return null;
     }
 
-    // Kiểm tra lại trong CSDL xem tài khoản còn tồn tại và đang hoạt động (is_active = 1) hay không
+    // Kiểm tra nhẹ theo khóa chính để hủy phiên ngay cả ở các endpoint đọc trạng thái nếu tài khoản vừa bị khóa
     $pdo = getDB();
     $stmt = $pdo->prepare('SELECT id, full_name, email, phone, role, is_active FROM users WHERE id = :id LIMIT 1');
-    $stmt->execute([':id' => $user['id']]);
+    $stmt->execute([':id' => (int)$sessionUser['id']]);
     $dbUser = $stmt->fetch();
 
     if (!$dbUser || (int)$dbUser['is_active'] !== 1) {
-        // Nếu tài khoản đã bị khóa hoặc xóa, hủy session ngay lập tức
         unset($_SESSION['user']);
-        sendJson(
-            false,
-            'Tài khoản của bạn đã bị khóa hoặc không còn tồn tại. Vui lòng liên hệ quản trị viên.',
-            ['require_login' => true],
-            403
-        );
+        $_SESSION['_account_locked_notice'] = true;
+        return null;
     }
 
-    // Đồng bộ lại thông tin mới nhất vào Session
     $_SESSION['user'] = [
         'id'        => (int)$dbUser['id'],
         'full_name' => (string)$dbUser['full_name'],
@@ -188,6 +166,41 @@ function requireLogin(): array
     ];
 
     return $_SESSION['user'];
+}
+
+/**
+ * Bắt buộc người dùng phải đăng nhập (Dành cho Thành viên và Quản trị viên).
+ * Nếu chưa đăng nhập -> Trả về lỗi 401 Unauthorized; nếu vừa bị khóa -> hủy phiên và trả về 403 Forbidden.
+ *
+ * @return array Thông tin người dùng đang đăng nhập
+ */
+function requireLogin(): array
+{
+    startSecureSession();
+    $hadSessionUser = isset($_SESSION['user']['id']);
+    $user = getCurrentUser();
+
+    if ($user === null) {
+        if ($hadSessionUser || !empty($_SESSION['_account_locked_notice'])) {
+            unset($_SESSION['_account_locked_notice']);
+            session_regenerate_id(true);
+            sendJson(
+                false,
+                'Tài khoản của bạn đã bị khóa hoặc không còn tồn tại. Vui lòng liên hệ quản trị viên.',
+                ['require_login' => true, 'account_locked' => true],
+                403
+            );
+        }
+
+        sendJson(
+            false,
+            'Phiên đăng nhập của bạn đã kết thúc. Mời bạn đăng nhập lại để tiếp tục.',
+            ['require_login' => true],
+            401
+        );
+    }
+
+    return $user;
 }
 
 /**

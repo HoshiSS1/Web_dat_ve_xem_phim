@@ -85,7 +85,7 @@ const CineGoAPI = (() => {
                 if (initRes.data && initRes.data.csrf_token) {
                     csrfToken = initRes.data.csrf_token;
                 }
-            } catch (_) {}
+            } catch (_) { }
         }
 
         const candidateBases = getCandidateBaseUrls();
@@ -235,13 +235,207 @@ const CineGoAPI = (() => {
         `;
     }
 
+    function detectActiveNavKey() {
+        const bodyPage = document.body.getAttribute('data-page') || '';
+        const fileName = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        if (bodyPage === 'home' || fileName === 'index.html' || fileName === '') {
+            return window.location.hash === '#scheduleSection' ? 'schedule' : 'home';
+        }
+        if (bodyPage === 'movies' || bodyPage === 'movie-detail' || fileName === 'movies.html' || fileName === 'movie.html') {
+            return 'movies';
+        }
+        if (bodyPage === 'booking' || fileName === 'booking.html') {
+            return 'schedule';
+        }
+        if (bodyPage === 'my-tickets' || bodyPage === 'ticket-result' || fileName === 'my-tickets.html' || fileName === 'ticket-result.html') {
+            return 'tickets';
+        }
+        return '';
+    }
+
+    /**
+     * Đồng bộ một bộ menu duy nhất cho mọi trang public:
+     * Trang chủ | Danh sách phim | Lịch chiếu | Vé của tôi
+     */
+    function renderUnifiedPublicNav() {
+        if (window.location.pathname.includes('/admin/')) return;
+
+        const activeKey = detectActiveNavKey();
+        const isHome = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase() === 'index.html';
+        const scheduleHref = isHome ? '#scheduleSection' : 'index.html#scheduleSection';
+
+        const navItems = [
+            { key: 'home', label: 'Trang chủ', mobileLabel: 'Trang chủ', href: 'index.html', liClass: '', icon: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>' },
+            { key: 'movies', label: 'Danh sách phim', mobileLabel: 'Phim', href: 'movies.html', liClass: '', icon: '<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line>' },
+            { key: 'schedule', label: 'Lịch chiếu', mobileLabel: 'Lịch chiếu', href: scheduleHref, liClass: 'nav-item-schedule', icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>' },
+            { key: 'tickets', label: 'Vé của tôi', mobileLabel: 'Vé của tôi', href: 'my-tickets.html', liClass: '', icon: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path>' }
+        ];
+
+        const topNav = document.querySelector('.site-header .nav-links');
+        if (topNav) {
+            topNav.innerHTML = navItems.map((item) => `
+                <li${item.liClass ? ` class="${item.liClass}"` : ''}>
+                    <a href="${item.href}"${item.key === activeKey ? ' class="active" aria-current="page"' : ''}>${item.label}</a>
+                </li>
+            `).join('');
+        }
+
+        const mobileNav = document.querySelector('.mobile-bottom-nav');
+        if (mobileNav) {
+            mobileNav.innerHTML = navItems.map((item) => `
+                <a href="${item.href}" class="mobile-nav-item${item.key === activeKey ? ' active' : ''}"${item.key === activeKey ? ' aria-current="page"' : ''}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.icon}</svg>
+                    <span>${item.mobileLabel}</span>
+                </a>
+            `).join('');
+        }
+    }
+
+    /**
+     * Đồng bộ chân trang (Footer) thống nhất từ một nguồn duy nhất cho toàn bộ 9 trang public.
+     * Tự động tính tiền tố đường dẫn và cập nhật cột "Tài khoản" theo trạng thái đăng nhập (currentUser).
+     */
+    function syncMobileNavClearance() {
+        if (window.location.pathname.includes('/admin/')) return;
+        const mobileNav = document.querySelector('.mobile-bottom-nav');
+        if (!mobileNav) return;
+        const navDisplay = window.getComputedStyle(mobileNav).display;
+        if (navDisplay !== 'none' && mobileNav.offsetHeight > 0) {
+            document.documentElement.style.setProperty('--mobile-nav-height', `${mobileNav.offsetHeight}px`);
+        } else {
+            document.documentElement.style.removeProperty('--mobile-nav-height');
+        }
+    }
+
+    function renderUnifiedPublicFooter() {
+        if (window.location.pathname.includes('/admin/')) return;
+
+        const footerEl = document.querySelector('footer.site-footer');
+        if (!footerEl) return;
+
+        footerEl.classList.add('site-footer-public');
+
+        const isInsideAdmin = window.location.pathname.includes('/admin/');
+        const publicPrefix = isInsideAdmin ? (window.CINEGO_PUBLIC_ROOT || '../public/') : '';
+        const adminPrefix = isInsideAdmin ? '' : (window.location.pathname.includes('/public/') ? '../admin/' : 'admin/');
+
+        const activeKey = detectActiveNavKey();
+        const fileName = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        const bodyPage = document.body.getAttribute('data-page') || '';
+        const isProfilePage = bodyPage === 'profile' || fileName === 'profile.html';
+        const isLoginPage = bodyPage === 'login' || fileName === 'login.html';
+        const isRegisterTab = isLoginPage && new URLSearchParams(window.location.search).get('tab') === 'register';
+        const isLabPage = bodyPage === 'concurrency-lab' || fileName === 'concurrency-test.html';
+
+        const exploreLinks = [
+            { label: 'Trang chủ', href: `${publicPrefix}index.html`, active: activeKey === 'home' },
+            { label: 'Danh sách phim', href: `${publicPrefix}movies.html`, active: activeKey === 'movies' },
+            { label: 'Lịch chiếu', href: `${publicPrefix}index.html#scheduleSection`, active: activeKey === 'schedule' },
+            { label: 'Vé của tôi', href: `${publicPrefix}my-tickets.html`, active: activeKey === 'tickets' }
+        ];
+
+        const accountLinks = [
+            { label: 'Hồ sơ cá nhân', href: `${publicPrefix}profile.html`, active: isProfilePage },
+            { label: 'Vé của tôi', href: `${publicPrefix}my-tickets.html`, active: activeKey === 'tickets' }
+        ];
+
+        if (!currentUser) {
+            accountLinks.push(
+                { label: 'Đăng nhập', href: `${publicPrefix}login.html`, active: isLoginPage && !isRegisterTab },
+                { label: 'Đăng ký', href: `${publicPrefix}login.html?tab=register`, active: isLoginPage && isRegisterTab }
+            );
+        } else if (currentUser.role === 'admin') {
+            accountLinks.push(
+                { label: 'Quản trị', href: `${adminPrefix}index.html`, active: false }
+            );
+        }
+
+        const renderLinkItems = (items) => items.map((item) => `
+            <li>
+                <a href="${item.href}" class="footer-link${item.active ? ' is-current' : ''}"${item.active ? ' aria-current="page"' : ''}>${escapeHtml(item.label)}</a>
+            </li>
+        `).join('');
+
+        footerEl.innerHTML = `
+            <div class="container footer-container">
+                <div class="footer-grid">
+                    <div class="footer-col footer-col-brand">
+                        <a href="${publicPrefix}index.html" class="brand-logo footer-brand-logo">
+                            <span class="logo-badge">CineGo</span>
+                            <span>Cinema</span>
+                            <span class="city-tag footer-nowrap">Đà\u00A0Nẵng</span>
+                        </a>
+                        <p class="footer-brand-desc">
+                            Hệ thống đặt vé xem phim trực\u00A0tuyến, chọn ghế trực\u00A0tiếp, giữ chỗ <span class="footer-nowrap">5\u00A0phút.</span>
+                        </p>
+                        <p class="footer-brand-meta">
+                            Rạp chiếu phim CineGo <span class="footer-nowrap">Đà\u00A0Nẵng\u00A0•</span> <span class="footer-nowrap">3\u00A0phòng chiếu\u00A0•</span> <span class="footer-nowrap">144\u00A0ghế</span>
+                        </p>
+                        <p class="footer-brand-addr">
+                            123 Đường Bạch\u00A0Đằng, Hải\u00A0Châu, <span class="footer-nowrap">Đà\u00A0Nẵng</span> <span class="footer-nowrap">(địa chỉ giả\u00A0định)</span>
+                        </p>
+                    </div>
+
+                    <nav class="footer-col" aria-label="Khám phá">
+                        <h2 class="footer-heading">Khám phá</h2>
+                        <ul class="footer-links">
+                            ${renderLinkItems(exploreLinks)}
+                        </ul>
+                    </nav>
+
+                    <nav class="footer-col" aria-label="Tài khoản">
+                        <h2 class="footer-heading">Tài khoản</h2>
+                        <ul class="footer-links">
+                            ${renderLinkItems(accountLinks)}
+                        </ul>
+                    </nav>
+
+                    <div class="footer-col footer-col-project">
+                        <h2 class="footer-heading">Dự án đồ án</h2>
+                        <div class="footer-lab-group">
+                            <a href="${publicPrefix}concurrency-test.html" class="footer-link footer-lab-link${isLabPage ? ' is-current' : ''}"${isLabPage ? ' aria-current="page"' : ''}>
+                                <span>Kiểm thử đặt trùng ghế</span>
+                                <span class="footer-lab-arrow" aria-hidden="true">→</span>
+                            </a>
+                            <p class="footer-lab-desc">Chứng minh 1 ghế chỉ giữ được cho <span class="footer-nowrap">1\u00A0người</span></p>
+                        </div>
+                        <p class="footer-tech-stack">Công nghệ: HTML/CSS/JS\u00A0thuần, <span class="footer-nowrap">PHP,\u00A0MySQL</span></p>
+                    </div>
+                </div>
+
+                <div class="footer-bottom">
+                    <p class="footer-copyright">© 2026 CineGo <span class="footer-nowrap">Đà\u00A0Nẵng</span></p>
+                    <p class="footer-disclaimer">Dữ liệu phim, lịch chiếu, địa chỉ rạp và thanh toán chỉ là mô phỏng phục vụ <span class="footer-nowrap">học\u00A0tập.</span></p>
+                </div>
+            </div>
+        `;
+
+        syncMobileNavClearance();
+    }
+
+    function initUnifiedChrome() {
+        renderUnifiedPublicNav();
+        renderUnifiedPublicFooter();
+    }
+
+    if (document.querySelector('.site-header') || document.querySelector('footer.site-footer')) {
+        initUnifiedChrome();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initUnifiedChrome);
+    }
+    window.addEventListener('hashchange', initUnifiedChrome);
+    window.addEventListener('resize', syncMobileNavClearance, { passive: true });
+
     async function syncSession() {
+        initUnifiedChrome();
         const res = await request('auth.php?action=me', { method: 'GET' });
         if (res.success) {
             currentUser = res.data.user || null;
             csrfToken = res.data.csrf_token || '';
         }
         renderNavbarAuth();
+        renderUnifiedPublicFooter();
         return currentUser;
     }
 
@@ -272,16 +466,24 @@ const CineGoAPI = (() => {
                </a>`
             : '';
 
+        const fileName = (window.location.pathname.split('/').pop() || '').toLowerCase();
+        const isProfilePage = document.body.getAttribute('data-page') === 'profile' || fileName === 'profile.html';
+
         navAuthArea.innerHTML = `
             ${adminLinkHtml}
-            <div class="user-pill" title="${escapeHtml(currentUser.email || '')}">
+            <a
+                href="${publicPrefix}profile.html"
+                class="user-pill user-pill-link ${isProfilePage ? 'active' : ''}"
+                title="Mở hồ sơ cá nhân — ${escapeHtml(currentUser.full_name)} (${escapeHtml(currentUser.email || '')})"
+                aria-label="Mở hồ sơ cá nhân của ${escapeHtml(currentUser.full_name)}"
+            >
                 <svg class="inline-svg-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
                 </svg>
                 <span class="user-pill-name">${escapeHtml(currentUser.full_name)}</span>
                 <span class="${roleClass}">${roleLabel}</span>
-            </div>
+            </a>
             <button type="button" id="btnNavbarLogout" class="btn btn-danger btn-sm">Đăng xuất</button>
         `;
 
@@ -298,7 +500,7 @@ const CineGoAPI = (() => {
                     if (stId > 0) {
                         try {
                             await request('seats.php?action=release_all', { method: 'POST', body: { showtime_id: stId } });
-                        } catch (_) {}
+                        } catch (_) { }
                     }
                 }
 

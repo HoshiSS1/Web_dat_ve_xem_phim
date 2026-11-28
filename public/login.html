@@ -9,10 +9,13 @@ MỤC ĐÍCH: Giao diện Đăng nhập và Đăng ký tài khoản thành viên
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Đăng nhập hoặc đăng ký tài khoản Thành viên CineGo Đà Nẵng để giữ ghế 5 phút và đặt vé xem phim trực tuyến.">
+    <meta name="theme-color" content="#090c12">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c12' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M18 22h28v20H18z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpolygon points='28,26 28,38 39,32' fill='%23f59e0b'/%3E%3C/svg%3E">
     <title>Đăng Nhập &amp; Đăng Ký | CineGo Đà Nẵng</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=11">
+    <link rel="stylesheet" href="assets/css/style.css?v=18">
 </head>
-<body class="has-mobile-nav">
+<body data-page="login" class="has-mobile-nav">
     <header class="site-header">
         <div class="container navbar">
             <a href="index.html" class="brand-logo">
@@ -24,6 +27,7 @@ MỤC ĐÍCH: Giao diện Đăng nhập và Đăng ký tài khoản thành viên
             <ul class="nav-links">
                 <li><a href="index.html">Trang chủ</a></li>
                 <li><a href="movies.html">Danh sách phim</a></li>
+                <li class="nav-item-schedule"><a href="index.html#scheduleSection">Lịch chiếu</a></li>
                 <li><a href="my-tickets.html">Vé của tôi</a></li>
             </ul>
 
@@ -179,10 +183,12 @@ MỤC ĐÍCH: Giao diện Đăng nhập và Đăng ký tài khoản thành viên
         </div>
     </main>
 
-    <footer class="site-footer">
-        <div class="container">
-            <div>© 2026 Rạp chiếu phim <strong>CineGo Đà Nẵng</strong> — 3 phòng chiếu, 144 ghế</div>
-            <p class="footer-disclaimer">Lưu ý đồ án: Danh mục phim, lịch chiếu, thanh toán và địa chỉ rạp là dữ liệu giả định phục vụ học tập.</p>
+    <footer class="site-footer site-footer-public" id="siteFooter">
+        <div class="container footer-container">
+            <div class="footer-bottom">
+                <p class="footer-copyright">© 2026 CineGo <span class="footer-nowrap">Đà&nbsp;Nẵng</span></p>
+                <p class="footer-disclaimer">Dữ liệu phim, lịch chiếu, địa chỉ rạp và thanh toán chỉ là mô phỏng phục vụ <span class="footer-nowrap">học&nbsp;tập.</span></p>
+            </div>
         </div>
     </footer>
 
@@ -205,7 +211,7 @@ MỤC ĐÍCH: Giao diện Đăng nhập và Đăng ký tài khoản thành viên
         </a>
     </nav>
 
-    <script src="assets/js/api.js?v=11"></script>
-    <script src="assets/js/auth.js?v=11"></script>
+    <script src="assets/js/api.js?v=18"></script>
+    <script src="assets/js/auth.js?v=18"></script>
 </body>
 </html>

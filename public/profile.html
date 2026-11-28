@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<!--
+============================================================================
+TÊN FILE: public/profile.html
+MỤC ĐÍCH: Trang Hồ sơ cá nhân Thành viên / Quản trị viên CineGo Đà Nẵng:
+          - Cột trái dính (sticky): Avatar 2 chữ cái đầu, Họ tên, Vai trò,
+            Ngày tham gia, Thống kê đơn vé (hiệu lực / đã hủy) & nút điều hướng.
+          - Cột phải: Form sửa Họ tên/SĐT (kèm hiển thị Email/Vai trò cố định)
+            và Form đổi mật khẩu có nút Hiện/Ẩn mật khẩu, thông báo ngay dưới form.
+============================================================================
+-->
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Quản lý thông tin hồ sơ cá nhân, số điện thoại nhận vé và mật khẩu tài khoản tại Rạp chiếu phim CineGo Đà Nẵng.">
+    <meta name="theme-color" content="#090c12">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c12' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M18 22h28v20H18z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpolygon points='28,26 28,38 39,32' fill='%23f59e0b'/%3E%3C/svg%3E">
+    <title>Hồ Sơ Cá Nhân | CineGo Đà Nẵng</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=18">
+</head>
+<body data-page="profile" class="has-mobile-nav">
+    <header class="site-header">
+        <div class="container navbar">
+            <a href="index.html" class="brand-logo">
+                <span class="logo-badge">CineGo</span>
+                <span>Cinema</span>
+                <span class="city-tag">Đà Nẵng</span>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="index.html">Trang chủ</a></li>
+                <li><a href="movies.html">Danh sách phim</a></li>
+                <li class="nav-item-schedule"><a href="index.html#scheduleSection">Lịch chiếu</a></li>
+                <li><a href="my-tickets.html">Vé của tôi</a></li>
+            </ul>
+
+            <div class="nav-auth" id="navAuthArea"></div>
+        </div>
+    </header>
+
+    <main class="container section-block">
+        <div class="section-header section-header-compact">
+            <div>
+                <h1 class="section-title page-main-title">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    Hồ Sơ Cá Nhân
+                </h1>
+                <p class="section-subtitle">
+                    Cập nhật thông tin người nhận vé và bảo mật mật khẩu tài khoản của bạn.
+                </p>
+            </div>
+            <a href="my-tickets.html" class="btn btn-primary btn-sm">Xem Vé của tôi →</a>
+        </div>
+
+        <!-- Trạng thái đang tải hoặc lỗi tải hồ sơ -->
+        <div id="profileStateBox">
+            <div class="empty-state state-card state-loading" role="status" aria-live="polite">
+                <span class="loading-spinner" aria-hidden="true"></span>
+                <div class="state-card-title">Đang tải thông tin hồ sơ cá nhân...</div>
+            </div>
+        </div>
+
+        <!-- Nội dung chính Hồ sơ -->
+        <div id="profileContentGrid" class="profile-layout is-hidden">
+            <!-- CỘT TRÁI (STICKY TRÊN DESKTOP): AVATAR 2 CHỮ CÁI, TÊN, VAI TRÒ, NGÀY THAM GIA, THỐNG KÊ VÉ -->
+            <aside class="profile-card profile-summary-card">
+                <div class="profile-identity-head">
+                    <div class="profile-avatar-circle" id="profileAvatarInitial" aria-hidden="true">CG</div>
+                    <div class="profile-identity-meta">
+                        <h2 id="profileDisplayName" class="profile-display-name">-</h2>
+                        <div class="profile-badges-row">
+                            <span id="profileRoleBadge" class="role-badge">Thành viên</span>
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="profile-meta-list">
+                    <div class="profile-meta-item">
+                        <dt>Ngày tham gia CineGo</dt>
+                        <dd id="profileDisplayCreatedAt">-</dd>
+                    </div>
+                    <div class="profile-meta-item">
+                        <dt>Thống kê đặt vé</dt>
+                        <dd><strong id="profileDisplayBookings" class="profile-stat-highlight">0 đơn • 0 còn hiệu lực • 0 đã hủy</strong></dd>
+                    </div>
+                </dl>
+
+                <div class="profile-summary-actions">
+                    <a href="../admin/index.html" id="btnProfileGoAdmin" class="btn btn-primary btn-block is-hidden">
+                        Vào trang Quản trị
+                    </a>
+                    <a href="my-tickets.html" class="btn btn-outline btn-block">
+                        Tra cứu &amp; Quản lý Vé của tôi
+                    </a>
+                    <a href="index.html#scheduleSection" class="btn btn-outline btn-block">
+                        Chọn suất chiếu mới
+                    </a>
+                </div>
+            </aside>
+
+            <!-- CỘT PHẢI: FORM SỬA THÔNG TIN & FORM ĐỔI MẬT KHẨU -->
+            <div class="profile-forms-stack">
+                <!-- FORM 1: THÔNG TIN LIÊN HỆ -->
+                <section class="profile-card" aria-labelledby="headingEditInfo">
+                    <h2 id="headingEditInfo" class="profile-section-heading">Thông tin tài khoản &amp; liên hệ</h2>
+                    <p class="profile-section-desc">
+                        Họ tên và số điện thoại dùng để in trên vé điện tử. Địa chỉ email và vai trò tài khoản được cố định để bảo toàn lịch sử đặt vé.
+                    </p>
+
+                    <form id="profileUpdateForm" novalidate>
+                        <div class="profile-form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="profileFullName">Họ và tên *</label>
+                                <input
+                                    type="text"
+                                    id="profileFullName"
+                                    name="full_name"
+                                    class="form-control"
+                                    minlength="2"
+                                    maxlength="100"
+                                    autocomplete="name"
+                                    required
+                                >
+                                <div class="field-error" id="err-profile-full_name"></div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="profilePhone">Số điện thoại nhận vé *</label>
+                                <input
+                                    type="tel"
+                                    id="profilePhone"
+                                    name="phone"
+                                    class="form-control"
+                                    placeholder="VD: 0905123456"
+                                    autocomplete="tel"
+                                    required
+                                >
+                                <div class="field-error" id="err-profile-phone"></div>
+                            </div>
+                        </div>
+
+                        <div class="profile-form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="profileEmailReadonly">Email đăng nhập (cố định)</label>
+                                <input
+                                    type="email"
+                                    id="profileEmailReadonly"
+                                    class="form-control is-readonly"
+                                    readonly
+                                    aria-readonly="true"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="profileRoleReadonly">Vai trò tài khoản (cố định)</label>
+                                <input
+                                    type="text"
+                                    id="profileRoleReadonly"
+                                    class="form-control is-readonly"
+                                    readonly
+                                    aria-readonly="true"
+                                >
+                            </div>
+                        </div>
+
+                        <div class="profile-form-actions">
+                            <button type="submit" id="btnSaveProfile" class="btn btn-primary">
+                                Lưu thông tin cá nhân
+                            </button>
+                        </div>
+
+                        <div id="profileInfoAlert" class="alert-box profile-form-feedback" role="alert" aria-live="polite"></div>
+                    </form>
+                </section>
+
+                <!-- FORM 2: ĐỔI MẬT KHẨU -->
+                <section class="profile-card" aria-labelledby="headingChangePassword">
+                    <h2 id="headingChangePassword" class="profile-section-heading">Đổi mật khẩu</h2>
+                    <p class="profile-section-desc">
+                        Mật khẩu mới cần từ 6 đến 72 ký tự và khác mật khẩu đang dùng. Sau khi đổi, phiên làm việc được cấp mã mới tự động.
+                    </p>
+
+                    <form id="profilePasswordForm" novalidate>
+                        <div class="form-group">
+                            <label class="form-label" for="currentPassword">Mật khẩu hiện tại *</label>
+                            <div class="pwd-input-wrap">
+                                <input
+                                    type="password"
+                                    id="currentPassword"
+                                    name="current_password"
+                                    class="form-control"
+                                    placeholder="Nhập mật khẩu đang sử dụng"
+                                    autocomplete="current-password"
+                                    required
+                                >
+                                <button type="button" class="pwd-toggle-btn" data-target="currentPassword" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="field-error" id="err-pwd-current_password"></div>
+                        </div>
+
+                        <div class="profile-form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="newPassword">Mật khẩu mới (6–72 ký tự) *</label>
+                                <div class="pwd-input-wrap">
+                                    <input
+                                        type="password"
+                                        id="newPassword"
+                                        name="new_password"
+                                        class="form-control"
+                                        placeholder="Tối thiểu 6 ký tự, khác mật khẩu cũ"
+                                        autocomplete="new-password"
+                                        required
+                                    >
+                                    <button type="button" class="pwd-toggle-btn" data-target="newPassword" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="field-error" id="err-pwd-new_password"></div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="confirmNewPassword">Nhập lại mật khẩu mới *</label>
+                                <div class="pwd-input-wrap">
+                                    <input
+                                        type="password"
+                                        id="confirmNewPassword"
+                                        name="confirm_password"
+                                        class="form-control"
+                                        placeholder="Nhập khớp mật khẩu mới"
+                                        autocomplete="new-password"
+                                        required
+                                    >
+                                    <button type="button" class="pwd-toggle-btn" data-target="confirmNewPassword" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="field-error" id="err-pwd-confirm_password"></div>
+                            </div>
+                        </div>
+
+                        <div class="profile-form-actions">
+                            <button type="submit" id="btnChangePassword" class="btn btn-outline">
+                                Cập nhật mật khẩu mới
+                            </button>
+                        </div>
+
+                        <div id="profilePasswordAlert" class="alert-box profile-form-feedback" role="alert" aria-live="polite"></div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer site-footer-public" id="siteFooter">
+        <div class="container footer-container">
+            <div class="footer-bottom">
+                <p class="footer-copyright">© 2026 CineGo <span class="footer-nowrap">Đà&nbsp;Nẵng</span></p>
+                <p class="footer-disclaimer">Dữ liệu phim, lịch chiếu, địa chỉ rạp và thanh toán chỉ là mô phỏng phục vụ <span class="footer-nowrap">học&nbsp;tập.</span></p>
+            </div>
+        </div>
+    </footer>
+
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
+        <a href="index.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Trang chủ</span>
+        </a>
+        <a href="movies.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>
+            <span>Phim</span>
+        </a>
+        <a href="index.html#scheduleSection" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Lịch chiếu</span>
+        </a>
+        <a href="my-tickets.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+            <span>Vé của tôi</span>
+        </a>
+    </nav>
+
+    <script src="assets/js/api.js?v=18"></script>
+    <script src="assets/js/profile.js?v=18"></script>
+</body>
+</html>

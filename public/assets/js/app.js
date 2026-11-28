@@ -87,15 +87,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
     }
 
+    // Giải thích ngắn gọn 1 dòng (13px) đặt dưới tên phim ở lịch chiếu
+    function ageRatingShortLine(code) {
+        const map = {
+            P: 'Phổ biến mọi độ tuổi',
+            K: 'Dưới 13 tuổi cần giám hộ',
+            T13: 'Khán giả từ đủ 13 tuổi',
+            T16: 'Khán giả từ đủ 16 tuổi',
+            T18: 'Khán giả từ đủ 18 tuổi'
+        };
+        return map[code] || `Độ tuổi ${code}`;
+    }
+
+    // Định dạng giờ kết thúc suất chiếu: nếu qua 00:00 sang ngày kế tiếp thì hiện "~ 01:05 (hôm sau)"
+    function formatSlotEndDisplay(st) {
+        const startDate = st.start_time ? String(st.start_time).trim().slice(0, 10) : '';
+        const endDate = st.end_time ? String(st.end_time).trim().slice(0, 10) : '';
+        const isNextDay = (startDate && endDate && endDate > startDate)
+            || (st.end_clock && st.start_clock && String(st.end_clock) < String(st.start_clock));
+        return isNextDay
+            ? `~ ${e(st.end_clock)} (hôm sau)`
+            : `~ ${e(st.end_clock)}`;
+    }
+
     /**
      * Tạo HTML cho 1 chip giờ chiếu phân tầng thị giác (giờ nổi bật, chấm trạng thái + chữ)
      */
     function renderShowtimeSlotHtml(st, showDateBadge = false) {
         const avail = Number(st.available_seats);
         const datePrefix = showDateBadge ? `${e(formatDateVi(st.show_date))} • ` : '';
-        const topRightHtml = st.time_slot === 'morning'
+        const endText = formatSlotEndDisplay(st);
+        const crossesMidnight = endText.includes('(hôm sau)');
+        const topRightHtml = (st.time_slot === 'morning' && !crossesMidnight)
             ? '<span class="screen-badge morning-good">Sáng giá tốt</span>'
-            : `<span class="slot-end-clock">~ ${e(st.end_clock)}</span>`;
+            : `<span class="slot-end-clock">${endText}</span>`;
 
         let cardModifier = '';
         let seatStatusClass = '';
@@ -140,6 +165,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     /* ========================================================================
      * PHẦN 1: TRANG CHỦ (public/index.html)
      * ======================================================================== */
+    const homeMoviesById = new Map();
+
     async function initHomePage() {
         const moviesRes = await CineGoAPI.request('movies.php?action=list&status=all');
         const nowShowingGrid = document.getElementById('nowShowingGrid');
@@ -149,6 +176,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (moviesRes.success && Array.isArray(moviesRes.data.movies)) {
             const allMovies = moviesRes.data.movies;
+            homeMoviesById.clear();
+            allMovies.forEach((m) => homeMoviesById.set(Number(m.id), m));
             const nowShowing = allMovies.filter((m) => m.status === 'now_showing');
             const comingSoon = allMovies.filter((m) => m.status === 'coming_soon');
 
@@ -225,6 +254,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const actorB = document.getElementById('heroActorB');
         const actorAStatus = document.getElementById('heroActorAStatus');
         const actorBStatus = document.getElementById('heroActorBStatus');
+        const rejectCallout = document.getElementById('heroRejectCallout');
         const btnToggleMech = document.getElementById('btnToggleMechanism');
         const mechPanel = document.getElementById('heroMechanismPanel');
 
@@ -241,7 +271,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const RING_CIRCUMFERENCE = 119.38; // 2 * Math.PI * 19
+        const RING_CIRCUMFERENCE = 169.65; // 2 * Math.PI * 27
         let stepIndex = 0;
         let secElapsed = 0;
         let stepTimerId = null;
@@ -254,13 +284,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             timerEl.textContent = `${mm}:${ss}`;
             if (timerCircle) {
                 const ratio = (300 - secLeft) / 24;
-                const offset = Math.min(28, Math.round(RING_CIRCUMFERENCE * ratio * 0.22));
+                const offset = Math.min(38, Math.round(RING_CIRCUMFERENCE * ratio * 0.22));
                 timerCircle.style.strokeDashoffset = String(offset);
             }
         }
 
         function renderStep(step) {
             const isNarrow = window.innerWidth <= 520;
+            if (rejectCallout) {
+                rejectCallout.classList.toggle('is-visible', step === 1);
+            }
             if (step === 0) {
                 secElapsed = 0;
                 updateTimerUi(secElapsed);
@@ -417,10 +450,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let html = '';
         groupedByMovie.forEach((group) => {
+            const slotsHtml = group.items.map((st) => renderShowtimeSlotHtml(st, false)).join('');
+            const movieMeta = homeMoviesById.get(Number(group.movie_id)) || null;
+            const directorText = movieMeta && movieMeta.director ? movieMeta.director : 'Đang cập nhật';
+            const castText = movieMeta && movieMeta.cast_members ? movieMeta.cast_members : 'Đang cập nhật';
+
             html += `
                 <div class="movie-schedule-group">
                     <div class="schedule-movie-info">
-                        <a href="movie.html?id=${Number(group.movie_id)}">
+                        <a href="movie.html?id=${Number(group.movie_id)}" class="schedule-poster-link">
                             <img
                                 src="${e(group.poster_url)}"
                                 alt="${e(group.movie_title)}"
@@ -431,19 +469,41 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </a>
                         <div class="schedule-movie-head">
                             <div>
-                                <span class="age-badge is-static age-${e(group.age_rating)}">${e(group.age_rating)}</span>
+                                <span class="age-badge is-static age-${e(group.age_rating)}" title="${e(ageRatingHint(group.age_rating))}">${e(group.age_rating)}</span>
                             </div>
-                            <a href="movie.html?id=${Number(group.movie_id)}">
+                            <a href="movie.html?id=${Number(group.movie_id)}" class="schedule-title-link">
                                 <h3 class="schedule-movie-title">${e(group.movie_title)}</h3>
                             </a>
                             <p class="schedule-movie-meta">
                                 ${e(group.movie_genre)} • ${Number(group.duration_minutes)} phút
                             </p>
+                            <p class="schedule-age-short" title="${e(ageRatingHint(group.age_rating))}">
+                                ${e(ageRatingShortLine(group.age_rating))}
+                            </p>
                         </div>
                     </div>
+
                     <div class="showtime-slots-grid">
-                        ${group.items.map((st) => renderShowtimeSlotHtml(st, false)).join('')}
+                        ${slotsHtml}
                     </div>
+
+                    <aside class="schedule-movie-aside" aria-label="Thông tin phim ${e(group.movie_title)}">
+                        <div class="schedule-aside-body">
+                            <p class="schedule-aside-row is-director">
+                                <span class="schedule-aside-label">Đạo diễn:</span>
+                                <strong>${e(directorText)}</strong>
+                            </p>
+                            <p class="schedule-aside-row is-cast" title="${e(castText)}">
+                                <span class="schedule-aside-label">Diễn viên:</span>
+                                <span>${e(castText)}</span>
+                            </p>
+                        </div>
+                        <div class="schedule-aside-footer">
+                            <a href="movie.html?id=${Number(group.movie_id)}#movieShowtimesSection" class="btn btn-outline btn-sm schedule-all-btn">
+                                Xem tất cả suất của phim →
+                            </a>
+                        </div>
+                    </aside>
                 </div>
             `;
         });
@@ -703,3 +763,453 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
     }
 });
+
+
+/* ============================================================================
+ * === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 1: DÒNG THỜI GIAN LỊCH CHIẾU] START ===
+ * Cờ tắt nhanh: gán window.CINEGO_DISABLE_IDEA_1 = true trước khi tải trang
+ * hoặc gọi window.CineGoToggleIdea1(true) trên Console để về giao diện cũ.
+ * ============================================================================ */
+(() => {
+    function applyIdea1DisabledState() {
+        document.documentElement.classList.add('cinego-disable-idea-1');
+        const sw = document.getElementById('scheduleViewSwitch');
+        const tl = document.getElementById('homeTimelineWrap');
+        const list = document.getElementById('homeScheduleContainer');
+        if (sw) sw.classList.add('is-hidden');
+        if (tl) tl.classList.add('is-hidden');
+        if (list) list.classList.remove('is-hidden');
+    }
+
+    window.CineGoToggleIdea1 = function (disable) {
+        window.CINEGO_DISABLE_IDEA_1 = Boolean(disable);
+        if (window.CINEGO_DISABLE_IDEA_1) {
+            applyIdea1DisabledState();
+        } else {
+            document.documentElement.classList.remove('cinego-disable-idea-1');
+            const sw = document.getElementById('scheduleViewSwitch');
+            if (sw) sw.classList.remove('is-hidden');
+        }
+    };
+
+    if (window.CINEGO_DISABLE_IDEA_1) {
+        applyIdea1DisabledState();
+        document.addEventListener('DOMContentLoaded', applyIdea1DisabledState);
+        return;
+    }
+
+    const timelineState = {
+        mode: 'list', // 'list' | 'timeline'
+        loading: true,
+        error: '',
+        selectedDate: '',
+        showtimes: [],
+        knownRooms: new Map(),
+        showFullDay: false
+    };
+
+    function parseLocalTimestamp(sqlDateTime) {
+        if (!sqlDateTime) return NaN;
+        const clean = String(sqlDateTime).trim().replace(' ', 'T');
+        return Date.parse(clean);
+    }
+
+    function getLocalTodayYmd() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function syncScrollShadows() {
+        const shell = document.getElementById('tlScrollShell');
+        const vp = document.getElementById('tlScrollViewport');
+        if (!shell || !vp) return;
+        const maxScroll = vp.scrollWidth - vp.clientWidth;
+        shell.classList.toggle('has-left-fade', vp.scrollLeft > 8);
+        shell.classList.toggle('has-right-fade', maxScroll > 8 && vp.scrollLeft < maxScroll - 8);
+    }
+
+    function renderTimelineView() {
+        const wrap = document.getElementById('homeTimelineWrap');
+        if (!wrap || window.CINEGO_DISABLE_IDEA_1) return;
+        const e = CineGoAPI.escapeHtml;
+
+        if (timelineState.loading) {
+            wrap.innerHTML = CineGoAPI.renderLoadingState('Đang dựng dòng thời gian lịch chiếu theo phòng...');
+            return;
+        }
+
+        if (timelineState.error) {
+            wrap.innerHTML = `
+                <div class="empty-state state-card state-error" role="alert">
+                    <div class="state-card-title">Không thể tải dòng thời gian lịch chiếu</div>
+                    <p class="state-card-desc">${e(timelineState.error)}</p>
+                    <div class="empty-state-actions">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnRetryTimelineLoad">Thử tải lại</button>
+                    </div>
+                </div>
+            `;
+            const retryBtn = document.getElementById('btnRetryTimelineLoad');
+            if (retryBtn) {
+                retryBtn.addEventListener('click', () => {
+                    const activeTab = document.querySelector('#homeDateTabs .date-tab-item.active');
+                    if (activeTab) activeTab.click();
+                });
+            }
+            return;
+        }
+
+        const showtimes = timelineState.showtimes || [];
+        const selectedDate = timelineState.selectedDate || getLocalTodayYmd();
+
+        if (showtimes.length === 0) {
+            wrap.innerHTML = CineGoAPI.renderEmptyState(
+                `Chưa có suất chiếu mở bán ngày ${CineGoAPI.formatDateVi(selectedDate)}`,
+                'Các suất chiếu trong ngày đã khép lại hoặc chưa xếp lịch. Mời bạn chọn <strong>Ngày mai</strong> hoặc các ngày kế tiếp trên thanh ngày chiếu phía trên.'
+            );
+            return;
+        }
+
+        const dayStartTs = parseLocalTimestamp(`${selectedDate} 00:00:00`);
+        let fullDayStartHour = 9;
+        const endHour = 24;
+
+        showtimes.forEach((st) => {
+            const stTs = parseLocalTimestamp(st.start_time);
+            if (!Number.isNaN(stTs) && !Number.isNaN(dayStartTs)) {
+                const startMin = Math.round((stTs - dayStartTs) / 60000);
+                if (startMin < fullDayStartHour * 60) {
+                    fullDayStartHour = Math.max(0, Math.floor(startMin / 60));
+                }
+            }
+            if (st.room_id) {
+                timelineState.knownRooms.set(Number(st.room_id), {
+                    room_id: Number(st.room_id),
+                    room_name: st.room_name,
+                    screen_type: st.screen_type,
+                    total_seats: Number(st.total_seats || 0)
+                });
+            }
+        });
+
+        const now = new Date();
+        const isToday = selectedDate === getLocalTodayYmd();
+        const collapsedStartHour = Math.min(22, Math.max(9, now.getHours() - 1));
+        const canCollapsePast = isToday && collapsedStartHour > fullDayStartHour;
+        const startHour = (canCollapsePast && !timelineState.showFullDay)
+            ? collapsedStartHour
+            : fullDayStartHour;
+
+        const axisStartMin = startHour * 60;
+        const axisEndMin = endHour * 60;
+        const axisSpanMin = axisEndMin - axisStartMin;
+
+        // Xây dựng danh sách phòng theo thứ tự room_id tăng dần
+        const roomsMap = new Map();
+        timelineState.knownRooms.forEach((rMeta, rId) => {
+            roomsMap.set(rId, { ...rMeta, items: [] });
+        });
+        showtimes.forEach((st) => {
+            const rId = Number(st.room_id);
+            if (!roomsMap.has(rId)) {
+                roomsMap.set(rId, {
+                    room_id: rId,
+                    room_name: st.room_name,
+                    screen_type: st.screen_type,
+                    total_seats: Number(st.total_seats || 0),
+                    items: []
+                });
+            }
+            roomsMap.get(rId).items.push(st);
+        });
+
+        const sortedRooms = Array.from(roomsMap.values()).sort((a, b) => a.room_id - b.room_id);
+
+        // Vùng giờ đã qua & nhãn Hiện tại đặt ở dải riêng phía trên hàng số giờ (0% che khuất nhãn giờ)
+        let pastCurtainHtml = '';
+        let nowLaneHtml = '';
+        let hasNowMarker = false;
+        if (isToday) {
+            const nowMin = now.getHours() * 60 + now.getMinutes();
+            if (nowMin > axisStartMin) {
+                const clampedNowPct = Math.min(100, ((nowMin - axisStartMin) / axisSpanMin) * 100);
+                pastCurtainHtml = `<div class="tl-past-curtain" style="width:${clampedNowPct.toFixed(3)}%" aria-hidden="true"></div>`;
+                if (nowMin < axisEndMin) {
+                    hasNowMarker = true;
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    const edgeCls = clampedNowPct < 8 ? 'is-edge-left' : (clampedNowPct > 92 ? 'is-edge-right' : '');
+                    nowLaneHtml = `
+                        <div class="tl-now-lane">
+                            <span class="tl-now-badge ${edgeCls}" style="left:${clampedNowPct.toFixed(3)}%">Hiện tại ${hh}:${mm}</span>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Vạch chia giờ từ startHour đến 24h (nằm ở dải dưới độc lập với nhãn Hiện tại)
+        let rulerTicksHtml = '';
+        let gridLinesHtml = '';
+        for (let h = startHour; h <= endHour; h++) {
+            const pct = ((h * 60 - axisStartMin) / axisSpanMin) * 100;
+            const posClass = h === startHour ? 'is-first' : (h === endHour ? 'is-last' : '');
+            rulerTicksHtml += `<span class="tl-hour-tick ${posClass}" style="left:${pct.toFixed(3)}%">${h}h</span>`;
+            if (h > startHour && h < endHour) {
+                gridLinesHtml += `<span class="tl-grid-line" style="left:${pct.toFixed(3)}%"></span>`;
+            }
+        }
+
+        const nowMs = now.getTime();
+        const roomRowsHtml = sortedRooms.map((room) => {
+            const visibleItems = room.items.filter((st) => {
+                const sTs = parseLocalTimestamp(st.start_time);
+                const eTs = parseLocalTimestamp(st.end_time);
+                const rStart = !Number.isNaN(sTs) && !Number.isNaN(dayStartTs)
+                    ? Math.round((sTs - dayStartTs) / 60000)
+                    : axisStartMin;
+                const dur = (!Number.isNaN(eTs) && !Number.isNaN(sTs) && eTs > sTs)
+                    ? Math.round((eTs - sTs) / 60000)
+                    : Math.max(60, Number(st.duration_minutes || 90));
+                return (rStart + dur) > axisStartMin;
+            });
+
+            const blocksHtml = visibleItems.map((st) => {
+                const sTs = parseLocalTimestamp(st.start_time);
+                const eTs = parseLocalTimestamp(st.end_time);
+                const rawStartMin = !Number.isNaN(sTs) && !Number.isNaN(dayStartTs)
+                    ? Math.round((sTs - dayStartTs) / 60000)
+                    : axisStartMin;
+                const durationMin = (!Number.isNaN(eTs) && !Number.isNaN(sTs) && eTs > sTs)
+                    ? Math.round((eTs - sTs) / 60000)
+                    : Math.max(60, Number(st.duration_minutes || 90));
+                const rawEndMin = rawStartMin + durationMin;
+
+                const startDatePart = st.start_time ? String(st.start_time).trim().slice(0, 10) : '';
+                const endDatePart = st.end_time ? String(st.end_time).trim().slice(0, 10) : '';
+                const crossesMidnight = rawEndMin > axisEndMin
+                    || (startDatePart && endDatePart && endDatePart > startDatePart)
+                    || (st.end_clock && st.start_clock && String(st.end_clock) < String(st.start_clock));
+
+                const visStart = Math.max(axisStartMin, Math.min(axisEndMin - 30, rawStartMin));
+                const visEnd = crossesMidnight
+                    ? axisEndMin
+                    : Math.min(axisEndMin, Math.max(visStart + 35, rawEndMin));
+                const leftPct = ((visStart - axisStartMin) / axisSpanMin) * 100;
+                const widthPct = crossesMidnight
+                    ? Math.max(0, 100 - leftPct)
+                    : Math.min(100 - leftPct, ((visEnd - visStart) / axisSpanMin) * 100);
+
+                const isPast = !Number.isNaN(sTs) && sTs <= nowMs;
+                const avail = Math.max(0, Number(st.available_seats || 0));
+                const total = Math.max(avail, Number(st.total_seats || 0));
+                const stateCls = [
+                    isPast ? 'is-past' : (avail === 0 ? 'is-soldout' : (avail <= 10 ? 'is-low' : '')),
+                    crossesMidnight ? 'is-overnight' : ''
+                ].filter(Boolean).join(' ');
+
+                // Ưu tiên trong khối: giờ bắt đầu (+ → hôm sau nếu qua 00:00), tên phim (cắt …), số ghế ngắn gọn ("48 ghế")
+                const timeHtml = crossesMidnight
+                    ? `${e(st.start_clock)} <em class="tl-overnight-flag">→ hôm sau</em>`
+                    : `${e(st.start_clock)}`;
+                const seatShortLabel = isPast
+                    ? 'Đã qua giờ'
+                    : (avail === 0 ? 'Hết ghế' : `${avail} ghế`);
+
+                const realEndNote = crossesMidnight
+                    ? `${st.end_clock} (hôm sau)`
+                    : `${st.end_clock}`;
+                const tooltip = `${st.movie_title} (${st.age_rating}) • ${st.start_clock} – ${realEndNote} • ${room.room_name} (${room.screen_type}) • ${isPast ? 'Đã qua giờ mở bán' : `Còn ${avail}/${total} ghế`}`;
+                const posStyle = `left:${leftPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;`;
+
+                if (isPast) {
+                    return `
+                        <div class="tl-slot-block ${stateCls}" style="${posStyle}" title="${e(tooltip)}" aria-disabled="true">
+                            <span class="tl-slot-time">${timeHtml}</span>
+                            <strong class="tl-slot-title">${e(st.movie_title)}</strong>
+                            <span class="tl-slot-seats">${e(seatShortLabel)}</span>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <a
+                        href="booking.html?showtime_id=${Number(st.showtime_id)}"
+                        class="tl-slot-block ${stateCls}"
+                        style="${posStyle}"
+                        title="${e(tooltip)}"
+                    >
+                        <span class="tl-slot-time">${timeHtml}</span>
+                        <strong class="tl-slot-title">${e(st.movie_title)}</strong>
+                        <span class="tl-slot-seats">${e(seatShortLabel)}</span>
+                    </a>
+                `;
+            }).join('');
+
+            const emptyRoomHtml = visibleItems.length === 0
+                ? '<div class="tl-room-empty-note">Không còn suất mở bán trong khung giờ này.</div>'
+                : '';
+
+            return `
+                <div class="tl-room-row">
+                    <div class="tl-room-cell">
+                        <div class="tl-room-name">${e(room.room_name)}</div>
+                        <div class="tl-room-meta">${e(room.screen_type)}${room.total_seats ? ` • ${room.total_seats} ghế` : ''}</div>
+                    </div>
+                    <div class="tl-room-track">
+                        ${gridLinesHtml}
+                        ${pastCurtainHtml}
+                        ${blocksHtml}
+                        ${emptyRoomHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        const axisLabel = `${startHour}h–${endHour}h`;
+        const fullDayToggleHtml = canCollapsePast
+            ? `<button type="button" id="btnTlToggleFullDay" class="btn btn-outline btn-sm tl-fullday-btn">
+                   ${timelineState.showFullDay ? `Thu gọn quá khứ (${collapsedStartHour}h–24h)` : 'Hiện cả ngày'}
+               </button>`
+            : '';
+
+        wrap.innerHTML = `
+            <div class="tl-panel-card">
+                <div class="tl-top-meta">
+                    <div class="tl-top-left">
+                        <span>Trục giờ <strong>${e(axisLabel)}</strong> ngày <strong>${e(CineGoAPI.formatDateVi(selectedDate))}</strong> — bấm khối suất chiếu để chọn ghế.</span>
+                        ${fullDayToggleHtml}
+                    </div>
+                    <div class="tl-legend-list" aria-hidden="true">
+                        <span class="tl-legend-item"><i class="tl-dot tl-dot-open"></i> Đang mở bán</span>
+                        <span class="tl-legend-item"><i class="tl-dot tl-dot-low"></i> Sắp đầy (&le; 10 ghế)</span>
+                        <span class="tl-legend-item"><i class="tl-dot tl-dot-past"></i> Đã qua giờ</span>
+                    </div>
+                </div>
+
+                <div class="tl-scroll-hint" aria-hidden="true">
+                    <span>⇄ Vuốt ngang để xem trọn dòng thời gian (${e(axisLabel)})</span>
+                </div>
+
+                <div class="tl-scroll-shell" id="tlScrollShell">
+                    <div class="tl-edge-fade tl-fade-left" aria-hidden="true"></div>
+                    <div class="tl-edge-fade tl-fade-right" aria-hidden="true"></div>
+                    <div class="tl-scroll-viewport" id="tlScrollViewport">
+                        <div class="tl-matrix">
+                            <div class="tl-axis-row ${hasNowMarker ? 'has-now-lane' : ''}">
+                                <div class="tl-corner-cell">Phòng chiếu</div>
+                                <div class="tl-hours-ruler">
+                                    ${nowLaneHtml}
+                                    <div class="tl-ticks-lane">
+                                        ${rulerTicksHtml}
+                                    </div>
+                                </div>
+                            </div>
+                            ${roomRowsHtml}
+                        </div>
+                    </div>
+                </div>
+
+                <p class="tl-footnote">
+                    Ghi chú: Di chuột (hoặc chạm giữ) lên khối suất chiếu để xem đầy đủ giờ kết thúc thực tế và thông tin phòng chiếu.
+                </p>
+            </div>
+        `;
+
+        const btnToggleFull = document.getElementById('btnTlToggleFullDay');
+        if (btnToggleFull) {
+            btnToggleFull.addEventListener('click', () => {
+                timelineState.showFullDay = !timelineState.showFullDay;
+                renderTimelineView();
+            });
+        }
+
+        const vp = document.getElementById('tlScrollViewport');
+        if (vp) {
+            vp.addEventListener('scroll', syncScrollShadows, { passive: true });
+            requestAnimationFrame(syncScrollShadows);
+        }
+    }
+
+    // Bọc thụ động CineGoAPI.request trên Trang chủ để dùng chung 100% phản hồi từ showtimes.php (không gọi lặp API)
+    if (typeof CineGoAPI !== 'undefined' && typeof CineGoAPI.request === 'function') {
+        const origRequest = CineGoAPI.request;
+        CineGoAPI.request = async function (endpoint, options = {}) {
+            const ep = String(endpoint || '');
+            const isHomePage = document.body && document.body.getAttribute('data-page') === 'home';
+            const isDailyShowtimes = isHomePage && ep.startsWith('showtimes.php') && !ep.includes('movie_id=');
+
+            if (isDailyShowtimes && !window.CINEGO_DISABLE_IDEA_1) {
+                timelineState.loading = true;
+                timelineState.error = '';
+                renderTimelineView();
+            }
+
+            const res = await origRequest.call(this, endpoint, options);
+
+            if (isDailyShowtimes && !window.CINEGO_DISABLE_IDEA_1) {
+                timelineState.loading = false;
+                if (!res.success) {
+                    timelineState.error = res.message || 'Lỗi tải dữ liệu lịch chiếu.';
+                } else if (res.data) {
+                    timelineState.selectedDate = res.data.selected_date || '';
+                    timelineState.showtimes = Array.isArray(res.data.showtimes) ? res.data.showtimes : [];
+                }
+                renderTimelineView();
+            }
+
+            return res;
+        };
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.CINEGO_DISABLE_IDEA_1) {
+            applyIdea1DisabledState();
+            return;
+        }
+        if ((document.body.getAttribute('data-page') || 'home') !== 'home') return;
+
+        const btnList = document.getElementById('btnScheduleViewList');
+        const btnTimeline = document.getElementById('btnScheduleViewTimeline');
+        const listContainer = document.getElementById('homeScheduleContainer');
+        const timelineWrap = document.getElementById('homeTimelineWrap');
+        if (!btnList || !btnTimeline || !listContainer || !timelineWrap) return;
+
+        function setScheduleViewMode(mode) {
+            timelineState.mode = mode === 'timeline' ? 'timeline' : 'list';
+            const isTimeline = timelineState.mode === 'timeline';
+
+            btnList.classList.toggle('active', !isTimeline);
+            btnList.setAttribute('aria-selected', isTimeline ? 'false' : 'true');
+
+            btnTimeline.classList.toggle('active', isTimeline);
+            btnTimeline.setAttribute('aria-selected', isTimeline ? 'true' : 'false');
+
+            listContainer.classList.toggle('is-hidden', isTimeline);
+            timelineWrap.classList.toggle('is-hidden', !isTimeline);
+
+            if (isTimeline) {
+                renderTimelineView();
+                requestAnimationFrame(syncScrollShadows);
+            }
+        }
+
+        btnList.addEventListener('click', () => setScheduleViewMode('list'));
+        btnTimeline.addEventListener('click', () => setScheduleViewMode('timeline'));
+        window.addEventListener('resize', () => {
+            if (timelineState.mode === 'timeline') {
+                syncScrollShadows();
+            }
+        });
+
+        // Tự cập nhật làm mờ suất vừa qua giờ mỗi 30 giây khi tab đang mở
+        setInterval(() => {
+            if (!document.hidden && !window.CINEGO_DISABLE_IDEA_1 && timelineState.mode === 'timeline' && !timelineState.loading) {
+                renderTimelineView();
+            }
+        }, 30000);
+    });
+})();
+/* === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 1] END === */

@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const t = res.data.ticket;
         const isPaid = t.status === 'paid';
         const statusBadge = isPaid
-            ? '<span class="ticket-status-pill paid">Đã xác nhận — Vé hợp lệ</span>'
+            ? '<span class="ticket-status-pill paid"><span class="ticket-status-full">Đã xác nhận — Vé hợp lệ</span><span class="ticket-status-short">Vé hợp lệ</span></span>'
             : '<span class="ticket-status-pill cancelled">Đơn vé đã hủy</span>';
 
         const guideText = isPaid
@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             class="eticket-poster"
                             onerror="this.onerror=null;this.src='assets/img/no-poster.png';"
                         >
-                        <div>
+                        <div class="eticket-film-info">
                             <span class="age-badge is-static age-${e(t.age_rating)}">Độ tuổi ${e(t.age_rating)}</span>
                             <h1 class="eticket-film-title">${e(t.movie_title)}</h1>
                             <p class="eticket-film-sub">${e(t.movie_genre)} • ${Number(t.duration_minutes)} phút</p>
@@ -146,19 +146,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
 
                     <div class="eticket-specs-grid">
-                        <div>
+                        <div class="eticket-spec-item">
                             <div class="info-item-label">Phòng chiếu</div>
                             <div class="info-item-value">${e(t.room_name)} (${e(t.screen_type)})</div>
                         </div>
-                        <div>
+                        <div class="eticket-spec-item">
                             <div class="info-item-label">Ngày &amp; Giờ chiếu</div>
                             <div class="info-item-value highlight-gold">${e(t.start_clock)} ~ ${e(t.end_clock)} • ${e(CineGoAPI.formatDateVi(t.show_date))}</div>
                         </div>
-                        <div>
+                        <div class="eticket-spec-item">
                             <div class="info-item-label">Vị trí ghế</div>
                             <div class="info-item-value highlight-seat">${e(t.seat_snapshot)}</div>
                         </div>
-                        <div>
+                        <div class="eticket-spec-item">
                             <div class="info-item-label">Khách hàng &amp; Thanh toán</div>
                             <div class="info-item-value">${e(t.customer_name)} • ${e(getPaymentMethodLabel(t.payment_method))}</div>
                         </div>
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     <p class="eticket-guide">${guideText}</p>
 
-                    <div class="hero-actions eticket-actions">
+                    <div class="eticket-actions">
                         <button type="button" id="btnPrintTicket" class="btn btn-primary">In vé điện tử</button>
                         ${isPaid ? '<button type="button" id="btnDownloadIcs" class="btn btn-outline">Lưu lịch nhắc (.ics)</button>' : ''}
                         ${isPaid ? '<button type="button" id="btnOpenGatePass" class="btn btn-outline">Chế độ soát vé sáng rõ</button>' : ''}
@@ -258,7 +258,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const btnIcs = document.getElementById('btnDownloadIcs');
         if (btnIcs) {
             btnIcs.addEventListener('click', () => {
-                const toIcsUtcOrLocal = (rawDt, fallbackDate, fallbackClock) => {
+                // Escape chuẩn RFC 5545 cho tệp iCalendar (.ics): \ ; , và ký tự xuống dòng
+                const icsEscape = (val) => String(val ?? '')
+                    .replace(/\\/g, '\\\\')
+                    .replace(/;/g, '\\;')
+                    .replace(/,/g, '\\,')
+                    .replace(/\r\n|\r|\n/g, '\\n');
+
+                const toIcsLocal = (rawDt, fallbackDate, fallbackClock) => {
                     const m = String(rawDt || '').match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})/);
                     if (m) return `${m[1]}${m[2]}${m[3]}T${m[4]}${m[5]}00`;
                     const d = CineGoAPI.formatDateVi(fallbackDate).split('/');
@@ -267,27 +274,40 @@ document.addEventListener('DOMContentLoaded', async () => {
                     return '20261128T193000';
                 };
 
-                const dtStart = toIcsUtcOrLocal(t.start_time, t.show_date, t.start_clock);
-                const dtEnd = toIcsUtcOrLocal(t.end_time, t.show_date, t.end_clock);
-                const cleanIcs = (str) => String(str || '').replace(/[,;\\]/g, ' ').replace(/\r?\n/g, ' ');
+                // DTSTAMP bắt buộc là thời điểm khởi tạo tệp theo chuẩn UTC có hậu tố Z
+                const dtStampUtc = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+                const dtStart = toIcsLocal(t.start_time, t.show_date, t.start_clock);
+                const dtEnd = toIcsLocal(t.end_time, t.show_date, t.end_clock);
+                const uidSafe = String(t.booking_code || 'CINEGO').replace(/[^A-Za-z0-9._-]/g, '');
+
+                const summaryText = `Xem phim: ${t.movie_title} (${t.room_name})`;
+                const locationText = `Rạp CineGo Đà Nẵng, ${t.room_name} (${t.screen_type || '2D'})`;
+                const descriptionText = [
+                    `Mã vé: ${t.booking_code}`,
+                    `Bộ phim: ${t.movie_title}`,
+                    `Phòng chiếu: ${t.room_name} (${t.screen_type || '2D'})`,
+                    `Ghế đã đặt: ${t.seat_snapshot}`,
+                    'Lưu ý: Bạn có thể tự hủy vé trực tuyến trong mục Vé của tôi khi còn trước giờ chiếu ít nhất 2 giờ.'
+                ].join('\n');
+                const alarmText = 'Còn 3 giờ nữa chiếu, hạn hủy vé trực tuyến còn 1 giờ';
 
                 const icsLines = [
                     'BEGIN:VCALENDAR',
                     'VERSION:2.0',
-                    'PRODID:-//CineGo Da Nang//Offline Ticket Calendar//VI',
+                    'PRODID:-//CineGo Đà Nẵng//Vé Điện Tử Offline//VI',
                     'CALSCALE:GREGORIAN',
                     'BEGIN:VEVENT',
-                    `UID:${cleanIcs(t.booking_code)}@cinego.local`,
-                    `DTSTAMP:${dtStart}`,
+                    `UID:${uidSafe}@cinego.local`,
+                    `DTSTAMP:${dtStampUtc}`,
                     `DTSTART:${dtStart}`,
                     `DTEND:${dtEnd}`,
-                    `SUMMARY:Xem phim: ${cleanIcs(t.movie_title)} (${cleanIcs(t.room_name)})`,
-                    `LOCATION:CineGo Da Nang - ${cleanIcs(t.room_name)}`,
-                    `DESCRIPTION:Ma ve: ${cleanIcs(t.booking_code)} | Ghe: ${cleanIcs(t.seat_snapshot)} | Luu y: Co the huy ve truc tuyen truoc gio chieu it nhat 2 gio.`,
+                    `SUMMARY:${icsEscape(summaryText)}`,
+                    `LOCATION:${icsEscape(locationText)}`,
+                    `DESCRIPTION:${icsEscape(descriptionText)}`,
                     'BEGIN:VALARM',
-                    'TRIGGER:-PT120M',
+                    'TRIGGER:-PT180M',
                     'ACTION:DISPLAY',
-                    'DESCRIPTION:Con 2 gio truoc suat chieu CineGo (Moc han chot ho tro huy ve truc tuyen)',
+                    `DESCRIPTION:${icsEscape(alarmText)}`,
                     'END:VALARM',
                     'END:VEVENT',
                     'END:VCALENDAR'

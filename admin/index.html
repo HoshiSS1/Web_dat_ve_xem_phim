@@ -17,8 +17,11 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Bảng điều khiển Quản trị viên CineGo Đà Nẵng — thống kê doanh thu, quản lý phim, phòng chiếu, suất chiếu, giá vé và người dùng.">
+    <meta name="theme-color" content="#090c12">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c12' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M18 22h28v20H18z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpolygon points='28,26 28,38 39,32' fill='%23f59e0b'/%3E%3C/svg%3E">
     <title>Quản Trị Hệ Thống (Admin Dashboard) | CineGo Đà Nẵng</title>
-    <link rel="stylesheet" href="../public/assets/css/style.css?v=11">
+    <link rel="stylesheet" href="../public/assets/css/style.css?v=13">
 </head>
 <body>
     <!-- Thanh điều hướng Quản trị -->
@@ -77,6 +80,9 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
             </button>
             <button type="button" class="admin-tab-btn" data-panel="panel-bookings">
                 6. Vé đã bán
+            </button>
+            <button type="button" class="admin-tab-btn" data-panel="panel-users">
+                7. Người dùng
             </button>
         </nav>
 
@@ -471,6 +477,73 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
                 </table>
             </div>
         </section>
+
+        <!-- ================================================================
+             PHÂN HỆ 7: QUẢN LÝ NGƯỜI DÙNG (TÌM KIẾM, PHÂN TRANG, KHÓA/MỞ, VAI TRÒ)
+             ================================================================ -->
+        <section id="panel-users" class="admin-panel">
+            <form id="adminUserFilterForm" class="filter-toolbar">
+                <div class="search-box">
+                    <label class="form-label" for="userFilterKeyword" style="font-size: var(--fs-xs);">Tìm theo tên, email, SĐT</label>
+                    <input
+                        type="search"
+                        id="userFilterKeyword"
+                        class="form-control"
+                        placeholder="Nhập tên, email hoặc số điện thoại..."
+                    >
+                </div>
+
+                <div>
+                    <label class="form-label" for="userFilterRole" style="font-size: var(--fs-xs);">Vai trò</label>
+                    <select id="userFilterRole" class="form-control filter-select">
+                        <option value="all">Tất cả vai trò</option>
+                        <option value="member">Thành viên (member)</option>
+                        <option value="admin">Quản trị viên (admin)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label" for="userFilterStatus" style="font-size: var(--fs-xs);">Trạng thái</label>
+                    <select id="userFilterStatus" class="form-control filter-select">
+                        <option value="all">Tất cả trạng thái</option>
+                        <option value="active">Đang hoạt động</option>
+                        <option value="locked">Đã khóa</option>
+                    </select>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; gap: 8px;">
+                    <button type="submit" id="btnApplyUserFilter" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                    <button type="button" id="btnResetUserFilter" class="btn btn-outline btn-sm">Tất cả</button>
+                </div>
+
+                <div style="margin-left: auto; text-align: right;">
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">Tổng quan tài khoản:</div>
+                    <div id="usersSummaryBadge" style="font-size: 0.95rem; font-weight: 800; color: var(--accent-gold);">Đang tải...</div>
+                </div>
+            </form>
+
+            <div class="admin-card">
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Họ tên &amp; Email</th>
+                                <th>Số điện thoại</th>
+                                <th>Vai trò</th>
+                                <th>Số vé</th>
+                                <th>Ngày tạo</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminUsersTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div id="adminUsersPagination" class="admin-pagination-bar"></div>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -479,8 +552,8 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
         </div>
     </footer>
 
-    <script src="../public/assets/js/api.js?v=11"></script>
-    <script src="admin.js?v=11"></script>
+    <script src="../public/assets/js/api.js?v=13"></script>
+    <script src="admin.js?v=13"></script>
 </body>
 </html>
 

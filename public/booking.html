@@ -10,8 +10,11 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sơ đồ phòng chiếu trực quan và chọn ghế giữ tạm 5 phút theo thời gian thực tại Rạp chiếu phim CineGo Đà Nẵng.">
+    <meta name="theme-color" content="#090c12">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c12' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M18 22h28v20H18z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpolygon points='28,26 28,38 39,32' fill='%23f59e0b'/%3E%3C/svg%3E">
     <title>Chọn Ghế &amp; Thanh Toán Mô Phỏng | CineGo Đà Nẵng</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=11">
+    <link rel="stylesheet" href="assets/css/style.css?v=18">
 </head>
 <body data-page="booking" class="has-mobile-nav">
     <header class="site-header">
@@ -25,6 +28,7 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
             <ul class="nav-links">
                 <li><a href="index.html">Trang chủ</a></li>
                 <li><a href="movies.html">Danh sách phim</a></li>
+                <li class="nav-item-schedule"><a href="index.html#scheduleSection" class="active">Lịch chiếu</a></li>
                 <li><a href="my-tickets.html">Vé của tôi</a></li>
             </ul>
 
@@ -52,6 +56,19 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
                 </p>
             </div>
             <div class="header-actions-row">
+                <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2: BẢNG KIỂM TRA KỸ THUẬT HỘI ĐỒNG] START === -->
+                <button
+                    type="button"
+                    id="btnToggleJuryInspector"
+                    class="btn btn-outline btn-sm btn-jury-inspector-toggle"
+                    aria-expanded="false"
+                    aria-controls="juryTechDrawer"
+                    title="Mở bảng theo dõi trạng thái ghế và nhật ký đồng bộ thời gian thực cho Hội đồng chấm đồ án"
+                >
+                    <span class="jury-inspector-dot" aria-hidden="true"></span>
+                    <span>Chế độ hội đồng</span>
+                </button>
+                <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2] END === -->
                 <a href="concurrency-test.html" class="btn btn-outline btn-sm btn-lab-header">Lab Kiểm thử tranh ghế</a>
                 <a href="index.html" id="btnBackToMovie" class="btn btn-outline btn-sm"><span class="vf-desktop-only">Đổi suất chiếu khác</span><span class="vf-mobile-only">Đổi suất</span></a>
             </div>
@@ -258,10 +275,98 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
         </div>
     </div>
 
-    <footer class="site-footer">
-        <div class="container">
-            <div>© 2026 Rạp chiếu phim <strong>CineGo Đà Nẵng</strong> — 3 phòng chiếu, 144 ghế • <a href="concurrency-test.html">Lab Kiểm thử tranh ghế</a></div>
-            <p class="footer-disclaimer">Lưu ý đồ án: Danh mục phim, lịch chiếu, thanh toán và địa chỉ rạp là dữ liệu giả định phục vụ học tập.</p>
+    <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2: NGĂN BÊN KIỂM TRA KỸ THUẬT HỘI ĐỒNG] START === -->
+    <div id="juryDrawerBackdrop" class="jury-drawer-backdrop is-hidden" aria-hidden="true"></div>
+    <aside
+        id="juryTechDrawer"
+        class="jury-tech-drawer is-hidden"
+        role="complementary"
+        aria-label="Bảng Kiểm tra kỹ thuật cho Hội đồng"
+    >
+        <div class="jury-drawer-header">
+            <div class="jury-drawer-title-wrap">
+                <span class="jury-drawer-eyebrow">KIỂM TRA KỸ THUẬT • SEATS.PHP</span>
+                <h2 class="jury-drawer-title">Chế Độ Hội Đồng</h2>
+            </div>
+            <button
+                type="button"
+                id="btnCloseJuryDrawer"
+                class="jury-drawer-close"
+                aria-label="Đóng bảng kiểm tra kỹ thuật"
+                title="Đóng (Esc)"
+            >✕</button>
+        </div>
+
+        <div class="jury-drawer-body">
+            <div id="jurySyncStatusBanner" class="jury-sync-banner is-loading" role="status" aria-live="polite">
+                <span class="jury-sync-dot" aria-hidden="true"></span>
+                <span id="jurySyncStateLabel">Đang chờ phản hồi đầu tiên từ api/seats.php...</span>
+            </div>
+
+            <div class="jury-kpi-grid" aria-label="Thống kê số ghế theo trạng thái thực tế">
+                <div class="jury-kpi-card kpi-available">
+                    <span class="jury-kpi-label">Ghế trống</span>
+                    <strong id="juryCountAvailable" class="jury-kpi-value tabular-nums">—</strong>
+                    <span id="jurySubAvailable" class="jury-kpi-sub">status: available</span>
+                </div>
+                <div class="jury-kpi-card kpi-held">
+                    <span class="jury-kpi-label">Đang giữ (5p)</span>
+                    <strong id="juryCountHeld" class="jury-kpi-value tabular-nums">—</strong>
+                    <span id="jurySubHeld" class="jury-kpi-sub">Bạn: 0 • Khác: 0</span>
+                </div>
+                <div class="jury-kpi-card kpi-booked">
+                    <span class="jury-kpi-label">Đã đặt</span>
+                    <strong id="juryCountBooked" class="jury-kpi-value tabular-nums">—</strong>
+                    <span id="jurySubBooked" class="jury-kpi-sub">booking_seats</span>
+                </div>
+            </div>
+
+            <div class="jury-telemetry-box">
+                <div class="jury-telemetry-row">
+                    <span>Đồng bộ gần nhất:</span>
+                    <strong id="juryLastSyncClock" class="tabular-nums">Chưa có</strong>
+                </div>
+                <div class="jury-telemetry-row">
+                    <span>Chu kỳ polling:</span>
+                    <strong id="juryPollingSpec" class="tabular-nums">3 giây/lần (tạm dừng khi ẩn tab)</strong>
+                </div>
+                <div class="jury-telemetry-row">
+                    <span>Độ trễ / Số lượt:</span>
+                    <strong id="juryLatencyAndCount" class="tabular-nums">— • 0 lượt</strong>
+                </div>
+            </div>
+
+            <div class="jury-log-toolbar">
+                <h3 class="jury-log-heading">Nhật ký sự kiện thời gian thực</h3>
+                <div class="jury-log-actions">
+                    <button type="button" id="btnJurySyncNow" class="btn btn-outline btn-sm jury-mini-btn">
+                        Đồng bộ ngay
+                    </button>
+                    <button type="button" id="btnJuryClearLog" class="btn btn-outline btn-sm jury-mini-btn">
+                        Xóa nhật ký
+                    </button>
+                </div>
+            </div>
+
+            <div id="juryEventLogList" class="jury-event-log" role="log" aria-live="polite">
+                <div class="jury-log-empty">
+                    Đang chờ dữ liệu đồng bộ đầu tiên từ máy chủ...
+                </div>
+            </div>
+        </div>
+
+        <div class="jury-drawer-footer">
+            Suy ra trực tiếp từ phản hồi JSON của <code>api/seats.php</code> — mặc định tắt, không can thiệp nghiệp vụ giữ ghế/thanh toán.
+        </div>
+    </aside>
+    <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2] END === -->
+
+    <footer class="site-footer site-footer-public" id="siteFooter">
+        <div class="container footer-container">
+            <div class="footer-bottom">
+                <p class="footer-copyright">© 2026 CineGo <span class="footer-nowrap">Đà&nbsp;Nẵng</span></p>
+                <p class="footer-disclaimer">Dữ liệu phim, lịch chiếu, địa chỉ rạp và thanh toán chỉ là mô phỏng phục vụ <span class="footer-nowrap">học&nbsp;tập.</span></p>
+            </div>
         </div>
     </footer>
 
@@ -284,7 +389,7 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
         </a>
     </nav>
 
-    <script src="assets/js/api.js?v=11"></script>
-    <script src="assets/js/booking.js?v=11"></script>
+    <script src="assets/js/api.js?v=18"></script>
+    <script src="assets/js/booking.js?v=18"></script>
 </body>
 </html>

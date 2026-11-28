@@ -19,9 +19,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     const alertBox = document.getElementById('adminGlobalAlert');
     const publicRoot = window.CINEGO_PUBLIC_ROOT || '../public/';
 
-    // Biến lưu đệm danh sách phim và phòng chiếu để điền vào các ô <select>
+    // Biến lưu đệm danh sách phim, phòng chiếu và trang người dùng hiện tại
     let cachedMovies = [];
     let cachedRooms = [];
+    let currentUsersPage = 1;
+
+    // Gắn sự kiện chuyển đổi giữa các Tab Quản trị ngay khi DOM sẵn sàng
+    document.querySelectorAll('#adminTabsNav .admin-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#adminTabsNav .admin-tab-btn').forEach((b) => b.classList.remove('active'));
+            document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
+
+            btn.classList.add('active');
+            const targetId = btn.getAttribute('data-panel');
+            const panel = document.getElementById(targetId);
+            if (panel) panel.classList.add('active');
+        });
+    });
 
     // Bước 1: Đồng bộ phiên đăng nhập và kiểm tra quyền Admin
     const user = await CineGoAPI.syncSession();
@@ -36,19 +50,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('movieReleaseDate').value = todayStr;
     document.getElementById('showtimeStartTime').value = `${todayStr}T19:30`;
 
-    // Bước 2: Gắn sự kiện chuyển đổi giữa 6 Tab Quản trị
-    document.querySelectorAll('#adminTabsNav .admin-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('#adminTabsNav .admin-tab-btn').forEach((b) => b.classList.remove('active'));
-            document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
-
-            btn.classList.add('active');
-            const targetId = btn.getAttribute('data-panel');
-            const panel = document.getElementById(targetId);
-            if (panel) panel.classList.add('active');
-        });
-    });
-
     // Bước 3: Tải toàn bộ dữ liệu khởi tạo cho Dashboard và các bảng
     await Promise.all([
         loadDashboardStats(),
@@ -56,7 +57,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadAdminRooms(),
         loadAdminShowtimes(),
         loadAdminPrices(),
-        loadAdminBookings()
+        loadAdminBookings(),
+        loadAdminUsers(1)
     ]);
 
     function formatCurrency(amount) {
@@ -632,5 +634,216 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('bookingFilterStatus').value = 'all';
         loadAdminBookings();
     });
+
+    /* ========================================================================
+     * 7. QUẢN LÝ NGƯỜI DÙNG (api/admin/users.php)
+     * ======================================================================== */
+    async function loadAdminUsers(page = 1) {
+        currentUsersPage = Math.max(1, Number(page) || 1);
+        const keyword = (document.getElementById('userFilterKeyword')?.value || '').trim();
+        const roleVal = document.getElementById('userFilterRole')?.value || 'all';
+        const statusVal = document.getElementById('userFilterStatus')?.value || 'all';
+
+        const params = new URLSearchParams({
+            action: 'list',
+            q: keyword,
+            role: roleVal,
+            status: statusVal,
+            page: String(currentUsersPage),
+            per_page: '10'
+        });
+
+        const res = await CineGoAPI.request(`admin/users.php?${params.toString()}`);
+        if (!res.success) {
+            showGlobalAlert(res.message || 'Không thể tải danh sách người dùng.', 'error');
+            return;
+        }
+
+        const usersList = res.data.users || [];
+        const activeAdminsCount = Number(res.data.active_admins_count || 1);
+        const pg = res.data.pagination || { page: 1, total_pages: 1, total_items: usersList.length };
+
+        const summaryBadge = document.getElementById('usersSummaryBadge');
+        if (summaryBadge) {
+            summaryBadge.textContent = `${Number(pg.total_items)} tài khoản • ${activeAdminsCount} Admin hoạt động`;
+        }
+
+        const tbody = document.getElementById('adminUsersTableBody');
+        if (!tbody) return;
+
+        if (usersList.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-secondary);">Không tìm thấy người dùng nào khớp bộ lọc.</td></tr>';
+        } else {
+            tbody.innerHTML = usersList.map((u) => {
+                const uid = Number(u.id);
+                const isSelf = uid === Number(user.id);
+                const isAdminRole = u.role === 'admin';
+                const isActive = Number(u.is_active) === 1;
+                const isLastActiveAdmin = isAdminRole && isActive && activeAdminsCount <= 1;
+
+                const selfTag = isSelf ? ' <span class="screen-badge">Bạn</span>' : '';
+                const roleBadgeHtml = isAdminRole
+                    ? '<span class="role-badge admin">★ Quản trị</span>'
+                    : '<span class="role-badge">Thành viên</span>';
+
+                // Huy hiệu trạng thái có cả ký hiệu + chữ, không chỉ dựa vào màu
+                const statusBadgeHtml = isActive
+                    ? '<span class="ticket-status-pill paid">✓ Hoạt động</span>'
+                    : '<span class="ticket-status-pill cancelled">✕ Đã khóa</span>';
+
+                const disableLockBtn = (isSelf && isActive) || isLastActiveAdmin;
+                const lockBtnReason = isSelf
+                    ? 'Không thể tự khóa tài khoản của chính mình'
+                    : (isLastActiveAdmin ? 'Hệ thống phải còn ít nhất 1 Quản trị viên hoạt động' : '');
+
+                const disableDemoteBtn = (isSelf && isAdminRole) || isLastActiveAdmin;
+                const roleBtnReason = isSelf
+                    ? 'Không thể tự hạ quyền của chính mình'
+                    : (isLastActiveAdmin ? 'Hệ thống phải còn ít nhất 1 Quản trị viên hoạt động' : '');
+
+                const toggleActiveLabel = isActive ? 'Khóa' : 'Mở khóa';
+                const toggleActiveClass = isActive ? 'btn-danger' : 'btn-outline';
+                const nextRole = isAdminRole ? 'member' : 'admin';
+                const toggleRoleLabel = isAdminRole ? 'Hạ về TV' : 'Cấp Admin';
+
+                return `
+                    <tr>
+                        <td>#${uid}</td>
+                        <td>
+                            <strong>${e(u.full_name)}</strong>${selfTag}
+                            <div style="font-size: var(--fs-xs); color: var(--text-secondary);">${e(u.email)}</div>
+                        </td>
+                        <td>${e(u.phone)}</td>
+                        <td>${roleBadgeHtml}</td>
+                        <td><strong>${Number(u.bookings_count)}</strong> vé</td>
+                        <td style="font-size: var(--fs-xs); color: var(--text-secondary);">${e(CineGoAPI.formatDateTimeVi(u.created_at))}</td>
+                        <td>${statusBadgeHtml}</td>
+                        <td>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <button
+                                    type="button"
+                                    class="btn ${toggleActiveClass} btn-sm btn-toggle-user-active"
+                                    data-id="${uid}"
+                                    data-name="${e(u.full_name)}"
+                                    data-email="${e(u.email)}"
+                                    data-next-active="${isActive ? '0' : '1'}"
+                                    ${disableLockBtn ? `disabled title="${e(lockBtnReason)}"` : ''}
+                                >
+                                    ${toggleActiveLabel}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline btn-sm btn-toggle-user-role"
+                                    data-id="${uid}"
+                                    data-name="${e(u.full_name)}"
+                                    data-email="${e(u.email)}"
+                                    data-next-role="${nextRole}"
+                                    ${disableDemoteBtn ? `disabled title="${e(roleBtnReason)}"` : ''}
+                                >
+                                    ${toggleRoleLabel}
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.querySelectorAll('.btn-toggle-user-active').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (btn.disabled) return;
+                    const uid = Number(btn.getAttribute('data-id'));
+                    const uname = btn.getAttribute('data-name') || '';
+                    const uemail = btn.getAttribute('data-email') || '';
+                    const nextActive = Number(btn.getAttribute('data-next-active'));
+                    const verb = nextActive === 0 ? 'KHÓA' : 'MỞ KHÓA';
+
+                    const ok = window.confirm(
+                        `Bạn có chắc chắn muốn ${verb} tài khoản "${uname}" (${uemail}) không?`
+                    );
+                    if (!ok) return;
+
+                    btn.disabled = true;
+                    const r = await CineGoAPI.request('admin/users.php?action=set_active', {
+                        method: 'POST',
+                        body: { user_id: uid, is_active: nextActive }
+                    });
+                    btn.disabled = false;
+
+                    showGlobalAlert(r.message, r.success ? 'success' : 'error');
+                    if (r.success) {
+                        await loadAdminUsers(currentUsersPage);
+                        await loadDashboardStats();
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.btn-toggle-user-role').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (btn.disabled) return;
+                    const uid = Number(btn.getAttribute('data-id'));
+                    const uname = btn.getAttribute('data-name') || '';
+                    const uemail = btn.getAttribute('data-email') || '';
+                    const nextRole = btn.getAttribute('data-next-role');
+                    const roleText = nextRole === 'admin' ? 'Quản trị viên (Admin)' : 'Thành viên (Member)';
+
+                    const ok = window.confirm(
+                        `Bạn có chắc chắn muốn đổi vai trò của "${uname}" (${uemail}) thành ${roleText} không?`
+                    );
+                    if (!ok) return;
+
+                    btn.disabled = true;
+                    const r = await CineGoAPI.request('admin/users.php?action=set_role', {
+                        method: 'POST',
+                        body: { user_id: uid, role: nextRole }
+                    });
+                    btn.disabled = false;
+
+                    showGlobalAlert(r.message, r.success ? 'success' : 'error');
+                    if (r.success) {
+                        await loadAdminUsers(currentUsersPage);
+                    }
+                });
+            });
+        }
+
+        const pgBar = document.getElementById('adminUsersPagination');
+        if (pgBar) {
+            const totalPages = Math.max(1, Number(pg.total_pages) || 1);
+            const curPage = Math.min(totalPages, Math.max(1, Number(pg.page) || 1));
+            if (totalPages <= 1) {
+                pgBar.innerHTML = `<span class="admin-pg-info">Hiển thị ${usersList.length} / ${Number(pg.total_items)} người dùng</span>`;
+            } else {
+                pgBar.innerHTML = `
+                    <span class="admin-pg-info">Trang ${curPage} / ${totalPages} (${Number(pg.total_items)} người dùng)</span>
+                    <div class="admin-pg-btns">
+                        <button type="button" class="btn btn-outline btn-sm" id="btnUsersPrevPage" ${curPage <= 1 ? 'disabled' : ''}>← Trước</button>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnUsersNextPage" ${curPage >= totalPages ? 'disabled' : ''}>Sau →</button>
+                    </div>
+                `;
+                document.getElementById('btnUsersPrevPage')?.addEventListener('click', () => {
+                    if (curPage > 1) loadAdminUsers(curPage - 1);
+                });
+                document.getElementById('btnUsersNextPage')?.addEventListener('click', () => {
+                    if (curPage < totalPages) loadAdminUsers(curPage + 1);
+                });
+            }
+        }
+    }
+
+    const adminUserFilterForm = document.getElementById('adminUserFilterForm');
+    if (adminUserFilterForm) {
+        adminUserFilterForm.addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            loadAdminUsers(1);
+        });
+        document.getElementById('userFilterRole')?.addEventListener('change', () => loadAdminUsers(1));
+        document.getElementById('userFilterStatus')?.addEventListener('change', () => loadAdminUsers(1));
+        document.getElementById('btnResetUserFilter')?.addEventListener('click', () => {
+            document.getElementById('userFilterKeyword').value = '';
+            document.getElementById('userFilterRole').value = 'all';
+            document.getElementById('userFilterStatus').value = 'all';
+            loadAdminUsers(1);
+        });
+    }
 });
 
