@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<!--
+============================================================================
+TÊN FILE: public/index.html
+MỤC ĐÍCH: Trang chủ Rạp chiếu phim CineGo Đà Nẵng — Thiết kế "Điện ảnh có tiết chế"
+============================================================================
+-->
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineGo Đà Nẵng | Đặt Vé Xem Phim Trực Tuyến</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=11">
+</head>
+<body data-page="home" class="has-mobile-nav">
+    <header class="site-header">
+        <div class="container navbar">
+            <a href="index.html" class="brand-logo">
+                <span class="logo-badge">CineGo</span>
+                <span>Cinema</span>
+                <span class="city-tag">Đà Nẵng</span>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="index.html" class="active">Trang chủ</a></li>
+                <li><a href="movies.html">Danh sách phim</a></li>
+                <li class="nav-item-schedule"><a href="#scheduleSection">Lịch chiếu</a></li>
+                <li><a href="my-tickets.html">Vé của tôi</a></li>
+            </ul>
+
+            <div class="nav-auth" id="navAuthArea"></div>
+        </div>
+    </header>
+
+    <!-- 1. HERO FULL-BLEED: Khối mô phỏng tranh ghế 4x8 là nhân vật chính -->
+    <section class="hero-banner">
+        <img
+            id="heroBackdropImg"
+            src="assets/img/posters/movie1.png"
+            alt=""
+            aria-hidden="true"
+            class="hero-backdrop-img"
+        >
+        <div class="container hero-grid">
+            <div class="hero-copy-col">
+                <div class="hero-copy-main">
+                    <div class="hero-tag">CineGo Đà Nẵng • 3 phòng chiếu • 144 ghế</div>
+                    <h1 class="hero-title">
+                        Chọn ghế trực tiếp, <span>không lo trùng chỗ</span>
+                    </h1>
+                    <p class="hero-desc">
+                        Ghế bạn chạm được khóa tạm riêng trong 5 phút, báo đúng giá theo khung giờ và hỗ trợ tự hủy vé trước giờ chiếu 2 giờ.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="#scheduleSection" class="btn btn-primary btn-lg">Chọn suất chiếu hôm nay</a>
+                        <a href="movies.html" class="btn btn-hero-ghost btn-lg">Xem danh sách phim</a>
+                    </div>
+                </div>
+
+                <!-- Dải phim tiêu điểm mỏng (<= 72px: poster nhỏ + tên phim + Chọn suất, không lặp nút vàng) -->
+                <div id="heroFeatureBox" class="hero-feature-strip">
+                    <img
+                        src="assets/img/posters/movie1.png"
+                        alt="Đêm Sao Rơi"
+                        class="hero-feature-poster"
+                    >
+                    <div class="hero-feature-info">
+                        <span class="hero-feature-eyebrow">Phim tiêu điểm</span>
+                        <h3 class="hero-feature-title">Đêm Sao Rơi</h3>
+                        <p class="hero-feature-meta">Giả tưởng • 118 phút • T13</p>
+                    </div>
+                    <a href="movie.html?id=1" class="hero-feature-action">Chọn suất →</a>
+                </div>
+            </div>
+
+            <div class="hero-showcase-stack">
+                <!-- Sân khấu mô phỏng giữ ghế 4 hàng x 8 ghế (Nhân vật chính chiếm trọn cột phải) -->
+                <div class="hero-hold-stage" aria-label="Mô phỏng hai người cùng tranh một ghế, hệ thống khóa giữ 5 phút cho người chạm trước">
+                    <div class="hero-actors-bar">
+                        <div class="hero-actors-pair">
+                            <div class="hero-actor-chip actor-a is-active" id="heroActorA">
+                                <span class="hero-actor-avatar" aria-hidden="true">A</span>
+                                <div class="hero-actor-meta">
+                                    <strong>Minh Hưng</strong>
+                                    <span id="heroActorAStatus">Giữ ghế C3</span>
+                                </div>
+                            </div>
+                            <div class="hero-actor-chip actor-b" id="heroActorB">
+                                <span class="hero-actor-avatar" aria-hidden="true">B</span>
+                                <div class="hero-actor-meta">
+                                    <strong>Gia Huy</strong>
+                                    <span id="heroActorBStatus">Đang chọn chỗ</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hero-timer-dial" id="heroSimTimerWrap" title="Đồng hồ giữ chỗ riêng 5 phút">
+                            <svg class="hero-timer-svg" viewBox="0 0 44 44" aria-hidden="true">
+                                <circle class="hero-timer-track" cx="22" cy="22" r="19"></circle>
+                                <circle class="hero-timer-progress" id="heroSimTimerCircle" cx="22" cy="22" r="19"></circle>
+                            </svg>
+                            <span id="heroSimTimer" class="hero-timer-digits">05:00</span>
+                        </div>
+                    </div>
+
+                    <div class="hero-mini-screen" aria-hidden="true">
+                        <span>MÀN HÌNH PHÒNG CHIẾU</span>
+                    </div>
+
+                    <div class="hero-sim-auditorium" aria-hidden="true">
+                        <!-- Hàng A (8 ghế) -->
+                        <div class="hero-mini-grid">
+                            <span class="hero-mini-row-label">A</span>
+                            <span class="hero-mini-seat">A1</span>
+                            <span class="hero-mini-seat">A2</span>
+                            <span class="hero-mini-seat">A3</span>
+                            <span class="hero-mini-seat">A4</span>
+                            <span class="hero-mini-aisle"></span>
+                            <span class="hero-mini-seat">A5</span>
+                            <span class="hero-mini-seat is-booked" title="Ghế đã đặt"><svg class="seat-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                            <span class="hero-mini-seat">A7</span>
+                            <span class="hero-mini-seat">A8</span>
+                            <span class="hero-mini-row-label">A</span>
+                        </div>
+                        <!-- Hàng B (8 ghế) -->
+                        <div class="hero-mini-grid">
+                            <span class="hero-mini-row-label">B</span>
+                            <span class="hero-mini-seat">B1</span>
+                            <span class="hero-mini-seat">B2</span>
+                            <span class="hero-mini-seat">B3</span>
+                            <span class="hero-mini-seat is-booked" title="Ghế đã đặt"><svg class="seat-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                            <span class="hero-mini-aisle"></span>
+                            <span class="hero-mini-seat is-booked" title="Ghế đã đặt"><svg class="seat-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                            <span class="hero-mini-seat">B6</span>
+                            <span class="hero-mini-seat">B7</span>
+                            <span class="hero-mini-seat">B8</span>
+                            <span class="hero-mini-row-label">B</span>
+                        </div>
+                        <!-- Hàng C (8 ghế — C3 và C4 là tâm điểm kịch bản) -->
+                        <div class="hero-mini-grid">
+                            <span class="hero-mini-row-label is-focus-row">C</span>
+                            <span class="hero-mini-seat">C1</span>
+                            <span class="hero-mini-seat is-booked" title="Ghế đã đặt"><svg class="seat-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                            <span class="hero-mini-seat is-held-a" id="heroSeatC3" data-actor="A">
+                                <span class="hero-seat-code">C3</span>
+                                <span class="hero-seat-callout" id="heroRejectCallout">Ghế đang có người giữ</span>
+                            </span>
+                            <span class="hero-mini-seat" id="heroSeatC4">
+                                <span class="hero-seat-code">C4</span>
+                            </span>
+                            <span class="hero-mini-aisle"></span>
+                            <span class="hero-mini-seat">C5</span>
+                            <span class="hero-mini-seat is-booked" title="Ghế đã đặt"><svg class="seat-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                            <span class="hero-mini-seat">C7</span>
+                            <span class="hero-mini-seat">C8</span>
+                            <span class="hero-mini-row-label is-focus-row">C</span>
+                        </div>
+                        <!-- Hàng D (8 ghế) -->
+                        <div class="hero-mini-grid">
+                            <span class="hero-mini-row-label">D</span>
+                            <span class="hero-mini-seat">D1</span>
+                            <span class="hero-mini-seat">D2</span>
+                            <span class="hero-mini-seat is-booked" title="Ghế đã đặt"><svg class="seat-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                            <span class="hero-mini-seat">D4</span>
+                            <span class="hero-mini-aisle"></span>
+                            <span class="hero-mini-seat">D5</span>
+                            <span class="hero-mini-seat">D6</span>
+                            <span class="hero-mini-seat is-booked" title="Ghế đã đặt"><svg class="seat-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span>
+                            <span class="hero-mini-seat">D8</span>
+                            <span class="hero-mini-row-label">D</span>
+                        </div>
+                    </div>
+
+                    <div class="hero-stage-legend" aria-hidden="true">
+                        <span><i class="h-dot h-dot-a"></i> A đang giữ</span>
+                        <span><i class="h-dot h-dot-b"></i> B giữ thành công</span>
+                        <span><i class="h-dot h-dot-booked"></i> Đã đặt (khóa)</span>
+                    </div>
+
+                    <div class="hero-stage-bottom">
+                        <p id="heroSimStory" class="hero-sim-story">
+                            A chạm ghế C3 • Giữ chỗ riêng 05:00
+                        </p>
+
+                        <div id="heroMechanismPanel" class="hero-behind-scenes is-hidden">
+                            <span class="behind-scenes-text">Khóa tạm <code>seat_holds</code> (5 phút) • Khóa dòng <code>SELECT ... FOR UPDATE</code></span>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="btnToggleMechanism"
+                            class="btn-mechanism-toggle"
+                            aria-expanded="false"
+                            aria-controls="heroMechanismPanel"
+                        >
+                            Xem cơ chế
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main>
+        <!-- 2. KHỐI GỌN: Phim Đang Chiếu (Dải cuộn ngang snap trên mobile, 4 cột trên desktop) -->
+        <section class="section-block">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">
+                            <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                                <line x1="7" y1="2" x2="7" y2="22"></line>
+                                <line x1="17" y1="2" x2="17" y2="22"></line>
+                                <line x1="2" y1="12" x2="22" y2="12"></line>
+                            </svg>
+                            Phim Đang Chiếu
+                        </h2>
+                        <p class="section-subtitle">Danh mục phim giả định đang mở lịch chiếu tại 3 phòng chiếu CineGo</p>
+                    </div>
+                    <a href="movies.html?status=now_showing" class="btn btn-outline btn-sm">Xem tất cả</a>
+                </div>
+
+                <div id="nowShowingGrid" class="movie-grid">
+                    <div class="empty-state empty-state-full">Đang tải danh sách phim đang chiếu...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. DẢI RỘNG FULL-BLEED: Lịch Chiếu Theo Ngày (Bỏ thẻ lồng thẻ, dùng chip giờ chiếu) -->
+        <section class="section-band-alt" id="scheduleSection">
+            <div class="container">
+                <div class="section-header section-header-compact">
+                    <div>
+                        <h2 class="section-title">
+                            <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            Lịch Chiếu Theo Ngày
+                        </h2>
+                        <p class="section-subtitle">
+                            Các suất đã qua giờ tự động ẩn khỏi danh sách. Chạm vào chip giờ chiếu để mở sơ đồ ghế.
+                        </p>
+                    </div>
+                </div>
+
+                <div id="homeDateTabs" class="date-tabs-bar"></div>
+
+                <div id="homeScheduleContainer">
+                    <div class="empty-state">Đang tải lịch chiếu...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. KHỐI GỌN: Phim Sắp Chiếu -->
+        <section class="section-block">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">
+                            <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            Phim Sắp Chiếu
+                        </h2>
+                        <p class="section-subtitle">Các bộ phim dự kiến mở lịch chiếu trong thời gian tới</p>
+                    </div>
+                    <a href="movies.html?status=coming_soon" class="btn btn-outline btn-sm">Xem tất cả</a>
+                </div>
+
+                <div id="comingSoonGrid" class="movie-grid">
+                    <div class="empty-state empty-state-full">Đang tải danh sách phim sắp chiếu...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. DẢI RỘNG FULL-BLEED GỘP GỌN: Vì sao đặt vé tại CineGo + FAQ 2 cột -->
+        <section class="section-band-alt" id="whyCineGoSection">
+            <div class="container">
+                <div class="section-header section-header-compact">
+                    <div>
+                        <h2 class="section-title">
+                            <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                            Vì sao đặt vé tại CineGo
+                        </h2>
+                        <p class="section-subtitle">
+                            Chọn chỗ rõ ràng, giá báo trước khi trả tiền, đổi ý vẫn hủy được.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="trust-pillars">
+                    <article class="trust-card">
+                        <div class="trust-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="13" r="8"></circle>
+                                <path d="M12 9v4l2.5 2.5"></path>
+                                <path d="M9 2h6"></path>
+                            </svg>
+                        </div>
+                        <h3 class="trust-title">Giữ ghế 5 phút</h3>
+                        <p class="trust-desc">
+                            Ghế vừa bấm được khóa tạm riêng cho bạn kèm đồng hồ đếm ngược, đủ thời gian kiểm tra trước khi chốt vé.
+                        </p>
+                    </article>
+
+                    <article class="trust-card">
+                        <div class="trust-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                <path d="m9 12 2 2 4-4"></path>
+                            </svg>
+                        </div>
+                        <h3 class="trust-title">Không lo trùng ghế</h3>
+                        <p class="trust-desc">
+                            Hai người bấm cùng một ghế tại một thời điểm thì chỉ một giao dịch thành công, người còn lại được báo ngay.
+                        </p>
+                    </article>
+
+                    <article class="trust-card">
+                        <div class="trust-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                            </svg>
+                        </div>
+                        <h3 class="trust-title">Chủ động hủy vé</h3>
+                        <p class="trust-desc">
+                            Đổi kế hoạch trước giờ chiếu ít nhất 2 giờ, bạn tự hủy trực tuyến và ghế lập tức mở trống lại trên sơ đồ.
+                        </p>
+                    </article>
+
+                    <article class="trust-card">
+                        <div class="trust-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                                <path d="M13 5v2"></path>
+                                <path d="M13 17v2"></path>
+                                <path d="M13 11v2"></path>
+                            </svg>
+                        </div>
+                        <h3 class="trust-title">Mã vé duy nhất</h3>
+                        <p class="trust-desc">
+                            Mỗi vé có một mã riêng kèm mã QR mô phỏng, dùng để tra cứu hoặc in vé.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="sim-payment-note" role="note">
+                    <strong>Thanh toán có thật không?</strong>
+                    <span>
+                        Không trừ tiền thật — bước thanh toán trên CineGo là môi trường mô phỏng phục vụ đồ án (VietQR, MoMo, ATM giả lập) để trải nghiệm trọn vẹn quy trình khóa ghế và cấp vé điện tử.
+                    </span>
+                </div>
+
+                <!-- Câu hỏi thường gặp gộp gọn 2 cột trên Desktop -->
+                <div class="faq-subblock" id="faqSection">
+                    <div class="section-header section-header-compact">
+                        <div>
+                            <h2 class="section-title">Câu hỏi thường gặp</h2>
+                            <p class="section-subtitle">Những điều khách hay hỏi trước khi đặt vé</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-list">
+                        <details class="faq-item" open>
+                            <summary>Hết 5 phút giữ ghế thì sao?</summary>
+                            <p class="faq-answer">
+                                Khi đồng hồ chạm 00:00 mà đơn chưa xác nhận, hộp thoại thanh toán tự đóng và ghế mở trống lại mà không phát sinh chi phí. Nếu ghế chưa có ai chọn, bạn bấm lại để giữ lượt 5 phút mới.
+                            </p>
+                        </details>
+
+                        <details class="faq-item">
+                            <summary>Hai người cùng chọn một ghế thì ai được?</summary>
+                            <p class="faq-answer">
+                                Người bấm trước giữ được ghế. Người bấm sau được báo ngay "ghế đang có người giữ" và sơ đồ tự cập nhật để chọn ghế khác.
+                            </p>
+                        </details>
+
+                        <details class="faq-item">
+                            <summary>Có hủy vé được không, đến khi nào?</summary>
+                            <p class="faq-answer">
+                                Bạn tự hủy vé trực tuyến trong mục Vé của tôi khi còn cách giờ chiếu ít nhất 2 giờ (120 phút). Ghế lập tức mở trống lại cho khách khác, còn vé đã hủy vẫn lưu trong lịch sử.
+                            </p>
+                        </details>
+
+                        <details class="faq-item">
+                            <summary>Vì sao giá vé khác nhau giữa các suất?</summary>
+                            <p class="faq-answer">
+                                Giá phụ thuộc loại ghế (Thường hàng A–B, VIP hàng C–E, Ghế đôi hàng F cho 2 người) và giờ chiếu. Suất sáng trước 12:00 rẻ nhất (từ 55.000 đ), giá tăng dần vào buổi chiều, tối và cuối tuần.
+                            </p>
+                        </details>
+                    </div>
+
+                    <!-- Khối riêng cho hội đồng: giữ nguyên phần giải thích kỹ thuật, tách khỏi luồng của khách, mặc định thu gọn -->
+                    <details class="jury-panel" id="juryPanel">
+                        <summary>Dành cho hội đồng — Cơ chế phía sau</summary>
+                        <div class="jury-panel-body">
+                            <ul class="jury-panel-list">
+                                <li><strong>Giữ ghế 5 phút:</strong> mỗi lần chạm ghế tạo một dòng trong bảng <code>seat_holds</code> có hạn 5 phút; dòng hết hạn được dọn tự động.</li>
+                                <li><strong>Chống trùng ghế:</strong> giữ ghế và chốt vé chạy trong Transaction, khóa dòng bằng <code>SELECT ... FOR UPDATE</code>, chốt chặn cuối là khóa <code>UNIQUE(showtime_id, seat_id)</code> trên bảng ghế đã bán.</li>
+                                <li><strong>Tính giá tại máy chủ:</strong> đơn giá lấy theo loại ghế và khung giờ trong CSDL, không nhận số tiền từ trình duyệt gửi lên.</li>
+                                <li><strong>Hủy vé:</strong> máy chủ kiểm tra lại điều kiện còn ít nhất 120 phút trước giờ chiếu.</li>
+                            </ul>
+                            <div class="jury-panel-actions">
+                                <a href="concurrency-test.html" class="btn btn-outline btn-sm">Mở Lab: 2 người cùng đặt 1 ghế</a>
+                                <a href="#scheduleSection" class="btn btn-outline btn-sm">Thử đặt vé từ lịch chiếu</a>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. DẢI KẾT TRANG GỌN -->
+        <section class="container">
+            <div class="bottom-cta-strip">
+                <div>
+                    <h2 class="section-title">Sẵn sàng chọn vị trí ngồi cho buổi chiếu tới?</h2>
+                    <p class="bottom-cta-trust">
+                        Thanh toán mô phỏng không trừ tiền thật • Chủ động hủy vé trước giờ chiếu ít nhất 2 giờ
+                    </p>
+                </div>
+                <a href="#scheduleSection" class="btn btn-primary btn-lg">Xem lịch chiếu hôm nay</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div>© 2026 Rạp chiếu phim <strong>CineGo Đà Nẵng</strong> — 3 phòng chiếu, 144 ghế • <a href="concurrency-test.html">Lab Chống Trùng Ghế</a></div>
+            <p class="footer-disclaimer">
+                Lưu ý đồ án: Danh mục phim, lịch chiếu, giao dịch thanh toán và địa chỉ rạp (123 Đường Bạch Đằng, Quận Hải Châu, TP. Đà Nẵng) là dữ liệu giả định phục vụ học tập.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Thanh điều hướng cố định dưới đáy cho Mobile & Tablet -->
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
+        <a href="index.html" class="mobile-nav-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Trang chủ</span>
+        </a>
+        <a href="movies.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>
+            <span>Phim</span>
+        </a>
+        <a href="#scheduleSection" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Lịch chiếu</span>
+        </a>
+        <a href="my-tickets.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+            <span>Vé của tôi</span>
+        </a>
+    </nav>
+
+    <script src="assets/js/api.js?v=11"></script>
+    <script src="assets/js/app.js?v=11"></script>
+</body>
+</html>

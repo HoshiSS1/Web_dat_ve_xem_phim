@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!--
+============================================================================
+TÊN FILE: public/concurrency-test.html
+MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / Race Condition)
+============================================================================
+-->
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Kiểm Thử 2 Người Cùng Đặt 1 Ghế | CineGo Đà Nẵng</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=11">
+</head>
+<body class="has-mobile-nav">
+    <header class="site-header">
+        <div class="container navbar">
+            <a href="index.html" class="brand-logo">
+                <span class="logo-badge">CineGo</span>
+                <span>Cinema</span>
+                <span class="city-tag">Đà Nẵng</span>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="index.html">Trang chủ</a></li>
+                <li><a href="booking.html?showtime_id=7" id="navSeatMapLink">Sơ đồ ghế (Suất #7)</a></li>
+                <li><a href="concurrency-test.html" class="active">Lab Chống Trùng Ghế</a></li>
+            </ul>
+
+            <div class="nav-auth" id="navAuthArea"></div>
+        </div>
+    </header>
+
+    <main class="container section-block">
+        <div class="section-header section-header-compact">
+            <div>
+                <h1 class="section-title page-main-title">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    Mô Phỏng 2 Người Cùng Đặt 1 Ghế
+                </h1>
+                <p class="section-subtitle">
+                    Kiểm chứng yêu cầu kỹ thuật cốt lõi: Dùng <code>TRANSACTION</code> + khóa dòng <code>SELECT ... FOR UPDATE</code>
+                    + <code>UNIQUE(showtime_id, seat_id)</code>. Hai yêu cầu song song vào 1 ghế chỉ có <strong>1 người thành công</strong>.
+                </p>
+            </div>
+        </div>
+
+        <div class="filter-toolbar">
+            <div class="lab-controls-grid">
+                <div>
+                    <label class="form-label form-label-xs" for="simShowtimeId">Suất chiếu kiểm thử</label>
+                    <select id="simShowtimeId" class="form-control">
+                        <option value="7">Suất #7 — Đêm Sao Rơi (Phòng 01)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label form-label-xs" for="simSeatId">Ghế tranh chấp</label>
+                    <select id="simSeatId" class="form-control">
+                        <option value="22">Ghế VIP C6 (seat_id = 22)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label form-label-xs" for="simMode">Chế độ tranh chấp</label>
+                    <select id="simMode" class="form-control">
+                        <option value="hold_only">Chế độ 1: Hai người cùng giữ ghế 5 phút (holdSeat)</option>
+                        <option value="hold_and_book">Chế độ 2: Hai người cùng giữ và chốt vé (confirmBooking)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="button" id="btnRunConcurrencyTest" class="btn btn-primary">
+                Bắn 2 Request Đồng Thời (Promise.all)
+            </button>
+        </div>
+
+        <div class="concurrency-grid" id="simResultGrid">
+            <div class="actor-card" id="actorCard1">
+                <span class="role-badge">Request #1 — Thành viên A</span>
+                <h3 class="actor-card-heading">Nguyễn Minh Hưng (user_id = 2)</h3>
+                <p class="section-subtitle">
+                    Nhấn nút <strong>"Bắn 2 Request Đồng Thời (Promise.all)"</strong> ở trên để bắt đầu mô phỏng.
+                </p>
+            </div>
+
+            <div class="actor-card" id="actorCard2">
+                <span class="role-badge">Request #2 — Thành viên B</span>
+                <h3 class="actor-card-heading">Trần Gia Huy (user_id = 3)</h3>
+                <p class="section-subtitle">
+                    Nhấn nút <strong>"Bắn 2 Request Đồng Thời (Promise.all)"</strong> ở trên để bắt đầu mô phỏng.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div>© 2026 Rạp chiếu phim <strong>CineGo Đà Nẵng</strong> — Công cụ kiểm thử Concurrency phục vụ Báo cáo Đồ án</div>
+            <p class="footer-disclaimer">Lưu ý đồ án: Danh mục phim, lịch chiếu, thanh toán và địa chỉ rạp là dữ liệu giả định phục vụ học tập.</p>
+        </div>
+    </footer>
+
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
+        <a href="index.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <span>Trang chủ</span>
+        </a>
+        <a href="movies.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>
+            <span>Phim</span>
+        </a>
+        <a href="index.html#scheduleSection" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>Lịch chiếu</span>
+        </a>
+        <a href="my-tickets.html" class="mobile-nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+            <span>Vé của tôi</span>
+        </a>
+    </nav>
+
+    <script src="assets/js/api.js?v=11"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const e = CineGoAPI.escapeHtml;
+            const currentUser = await CineGoAPI.syncSession();
+
+            const btnRun = document.getElementById('btnRunConcurrencyTest');
+            if (!currentUser || currentUser.role !== 'admin') {
+                btnRun.disabled = true;
+                const mainEl = document.querySelector('main');
+                const warnBox = document.createElement('div');
+                warnBox.className = 'alert-box show alert-error';
+                warnBox.setAttribute('role', 'alert');
+                warnBox.innerHTML = '<strong>Lưu ý phân quyền:</strong> Chức năng bắn mô phỏng tranh chấp có can thiệp bảng <code>seat_holds</code> nên yêu cầu đăng nhập tài khoản <strong>Quản trị viên (admin@cinego.vn / 123456)</strong>. <a href="login.html?return_url=concurrency-test.html" class="alert-inline-link">Đăng nhập Admin tại đây</a>';
+                mainEl.insertBefore(warnBox, mainEl.children[1]);
+            }
+            const card1 = document.getElementById('actorCard1');
+            const card2 = document.getElementById('actorCard2');
+            const selShowtime = document.getElementById('simShowtimeId');
+            const selSeat = document.getElementById('simSeatId');
+            const navSeatMapLink = document.getElementById('navSeatMapLink');
+            let targetShowtimes = [];
+
+            function renderSeatOptions() {
+                const st = targetShowtimes.find((x) => String(x.showtime_id) === selShowtime.value);
+                selSeat.innerHTML = st
+                    ? st.seats.map((s) => `<option value="${s.seat_id}">${e(s.label)}</option>`).join('')
+                    : '';
+                if (st && navSeatMapLink) {
+                    navSeatMapLink.href = `booking.html?showtime_id=${st.showtime_id}`;
+                    navSeatMapLink.textContent = `Sơ đồ ghế (Suất #${st.showtime_id})`;
+                }
+            }
+
+            const targetRes = await CineGoAPI.request('concurrency_test.php?action=targets', { method: 'GET' });
+            if (targetRes.success && targetRes.data.showtimes && targetRes.data.showtimes.length) {
+                targetShowtimes = targetRes.data.showtimes;
+                selShowtime.innerHTML = targetShowtimes
+                    .map((st) => `<option value="${st.showtime_id}">${e(st.label)}</option>`).join('');
+                renderSeatOptions();
+            } else {
+                selShowtime.innerHTML = '<option value="">Không có suất chiếu sắp tới — hãy thêm suất chiếu trong trang Admin</option>';
+                selSeat.innerHTML = '';
+                btnRun.disabled = true;
+            }
+            selShowtime.addEventListener('change', renderSeatOptions);
+
+            btnRun.addEventListener('click', async () => {
+                const showtimeId = Number(document.getElementById('simShowtimeId').value);
+                const seatId = Number(document.getElementById('simSeatId').value);
+                const mode = document.getElementById('simMode').value;
+
+                btnRun.disabled = true;
+                btnRun.classList.add('is-loading');
+                btnRun.textContent = 'Đang bắn 2 request song song...';
+
+                await CineGoAPI.request('concurrency_test.php?action=prepare_seat', {
+                    method: 'POST',
+                    body: { showtime_id: showtimeId, seat_id: seatId }
+                });
+
+                const [res1, res2] = await Promise.all([
+                    CineGoAPI.request('concurrency_test.php?action=race_hold_and_book', {
+                        method: 'POST',
+                        body: { showtime_id: showtimeId, seat_id: seatId, actor_user_id: 2, mode: mode }
+                    }),
+                    CineGoAPI.request('concurrency_test.php?action=race_hold_and_book', {
+                        method: 'POST',
+                        body: { showtime_id: showtimeId, seat_id: seatId, actor_user_id: 3, mode: mode }
+                    })
+                ]);
+
+                renderActorCard(card1, 'Request #1 — Nguyễn Minh Hưng (user_id = 2)', res1);
+                renderActorCard(card2, 'Request #2 — Trần Gia Huy (user_id = 3)', res2);
+
+                btnRun.disabled = false;
+                btnRun.classList.remove('is-loading');
+                btnRun.textContent = 'Bắn 2 Request Đồng Thời (Promise.all)';
+            });
+
+            function renderActorCard(cardEl, title, res) {
+                const d = res.data || {};
+                const isWinner = res.success;
+                cardEl.className = `actor-card ${isWinner ? 'winner' : 'blocked'}`;
+
+                const statusBadge = isWinner
+                    ? `<span class="ticket-status-pill paid">THÀNH CÔNG (HTTP ${Number(d.http_code || res.status)})</span>`
+                    : `<span class="ticket-status-pill cancelled">BỊ CHẶN AN TOÀN (HTTP ${Number(d.http_code || res.status)})</span>`;
+
+                const bookingRow = d.booking
+                    ? `<div class="actor-booking-link">
+                           Mã vé cấp phát: <a href="ticket-result.html?code=${encodeURIComponent(d.booking.booking_code)}" class="alert-inline-link">${e(d.booking.booking_code)}</a>
+                       </div>`
+                    : '';
+
+                cardEl.innerHTML = `
+                    <div class="actor-card-top">
+                        <span class="role-badge">${e(title)}</span>
+                        ${statusBadge}
+                    </div>
+                    <h3 class="actor-card-heading">
+                        ${isWinner ? 'Giành được quyền khóa dòng (FOR UPDATE)' : 'Bị chặn bởi khóa Transaction / UNIQUE'}
+                    </h3>
+                    <div class="alert-box show ${isWinner ? 'alert-success' : 'alert-error'}">
+                        <strong>Thông báo từ Server:</strong><br>${e(res.message)}
+                        ${bookingRow}
+                    </div>
+                    <div class="actor-metrics">
+                        <span>Bắt đầu xử lý tại Server: <code>${e(d.started_at || '-')}</code></span>
+                        <span>Kết thúc xử lý tại Server: <code>${e(d.finished_at || '-')}</code></span>
+                        <span>Thời gian thực thi Transaction: <strong>${Number(d.duration_ms || 0)} ms</strong></span>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

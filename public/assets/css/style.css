@@ -1,0 +1,5083 @@
+/* ============================================================================
+ * TÊN FILE: public/assets/css/style.css
+ * HƯỚNG THIẾT KẾ: "Điện ảnh có tiết chế" (Restrained Cinema)
+ * - Nền gần đen giàu chiều sâu (#06080d / #090c14 / #0e1320 / #141c2b)
+ * - Điểm nhấn duy nhất: Vàng hổ phách #f59e0b cho hành động chính
+ * - Đỏ #e11d48 chỉ dành riêng cho cảnh báo, lỗi và giới hạn T18
+ * - Font Be Vietnam Pro self-host (400 / 600 / 800) chạy 100% offline
+ * - Thang khoảng cách: 4 / 8 / 16 / 24 / 40 / 64 / 96px
+ * ============================================================================ */
+
+@font-face {
+    font-family: 'Be Vietnam Pro';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: local('Be Vietnam Pro'), url('../fonts/BeVietnamPro-400-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+    font-family: 'Be Vietnam Pro';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: local('Be Vietnam Pro'), url('../fonts/BeVietnamPro-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Be Vietnam Pro';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: local('Be Vietnam Pro SemiBold'), url('../fonts/BeVietnamPro-600-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+    font-family: 'Be Vietnam Pro';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: local('Be Vietnam Pro SemiBold'), url('../fonts/BeVietnamPro-600-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Be Vietnam Pro';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: local('Be Vietnam Pro ExtraBold'), url('../fonts/BeVietnamPro-800-vietnamese.woff2') format('woff2');
+    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+    font-family: 'Be Vietnam Pro';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: local('Be Vietnam Pro ExtraBold'), url('../fonts/BeVietnamPro-800-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ============================================================================
+ * 1. DESIGN SYSTEM TOKENS (:root)
+ * ============================================================================ */
+:root {
+    /* Bề mặt nền tối điện ảnh (giảm sắc xanh xám đơn điệu) */
+    --bg-void: #05070b;
+    --bg-primary: #090c12;
+    --bg-secondary: #0e131d;
+    --bg-surface: #121824;
+    --bg-card: #141b27;
+    --bg-elevated: #1b2434;
+    --bg-input: #0b0f18;
+
+    /* Độ trong suốt kính mờ (Glass & Scrims) */
+    --glass-header: rgba(9, 12, 18, 0.88);
+    --glass-bar: rgba(14, 19, 29, 0.94);
+    --scrim-modal: rgba(5, 7, 11, 0.84);
+
+    /* Đường viền tiết chế */
+    --border-subtle: rgba(148, 163, 184, 0.12);
+    --border-color: rgba(148, 163, 184, 0.2);
+    --border-strong: rgba(148, 163, 184, 0.34);
+    --border-accent: rgba(245, 158, 11, 0.45);
+
+    /* Chữ (Độ tương phản kiểm chứng >= WCAG AA/AAA) */
+    --text-primary: #f8fafc;
+    /* 18.4:1 trên #090c12 */
+    --text-secondary: #b0bdd0;
+    /* 8.1:1 trên #141b27 */
+    --text-muted: #8494ab;
+    /* 5.2:1 trên #090c12 */
+    --text-on-gold: #090c12;
+    /* 10.2:1 trên #f59e0b */
+
+    /* Điểm nhấn duy nhất & Ngữ nghĩa trạng thái */
+    --accent-gold: #f59e0b;
+    --accent-gold-hover: #fbbf24;
+    --accent-gold-soft: rgba(245, 158, 11, 0.12);
+
+    --accent-red: #e11d48;
+    --danger: #e11d48;
+    --danger-text: #fda4af;
+    --danger-soft: rgba(225, 29, 72, 0.14);
+
+    --success: #10b981;
+    --success-text: #6ee7b7;
+    --success-soft: rgba(16, 185, 129, 0.14);
+
+    --warning: #f59e0b;
+    --info: #94a3b8;
+    --accent-blue: #2563eb;
+    --accent-blue-border: #93c5fd;
+
+    /* Thang chữ (Be Vietnam Pro: chỉ dùng 400 / 600 / 800; nội dung >= 16px, chú thích >= 13px) */
+    --font-sans: 'Be Vietnam Pro', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+    --fw-regular: 400;
+    --fw-semibold: 600;
+    --fw-extrabold: 800;
+
+    --fs-hero: clamp(2.4rem, 4.6vw, 4rem);
+    --fs-h1: clamp(1.65rem, 2.6vw, 2.25rem);
+    --fs-h2: clamp(1.32rem, 1.9vw, 1.65rem);
+    --fs-h3: 1.08rem;
+    --fs-body: 1rem; /* cũ: 0.95rem */
+    --fs-sm: 0.875rem; /* cũ: 0.85rem */
+    --fs-xs: 0.8125rem; /* cũ: 0.76rem */
+
+    /* Thang khoảng cách chuẩn: 4 / 8 / 16 / 24 / 40 / 64 / 96px */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-10: 40px;
+    --space-16: 64px;
+    --space-24: 96px;
+
+    /* Bán kính bo góc & Đổ bóng */
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 20px 48px rgba(0, 0, 0, 0.58);
+    --shadow-glow-gold: 0 8px 26px rgba(245, 158, 11, 0.24);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ============================================================================
+ * 2. RESET & BASE TYPOGRAPHY
+ * ============================================================================ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-primary);
+}
+
+body {
+    font-family: var(--font-sans);
+    font-weight: var(--fw-regular);
+    font-size: var(--fs-body);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+strong,
+b {
+    font-weight: var(--fw-extrabold);
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+.container {
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 0 var(--space-6);
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+.hero-backdrop-img,
+.movie-detail-backdrop-img {
+    position: absolute;
+    inset: -36px;
+    width: calc(100% + 72px);
+    height: calc(100% + 72px);
+    object-fit: cover;
+    transform: scale(1.06);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.hero-backdrop-img {
+    inset: -24px -36px -24px auto;
+    width: 66%;
+    height: calc(100% + 48px);
+    object-position: center 22%;
+    filter: blur(22px) saturate(1.22) brightness(0.66) contrast(1.06);
+    opacity: 0.84;
+    -webkit-mask-image: radial-gradient(ellipse 86% 82% at 68% 48%, #000000 32%, transparent 90%);
+    mask-image: radial-gradient(ellipse 86% 82% at 68% 48%, #000000 32%, transparent 90%);
+}
+
+.movie-detail-backdrop-img {
+    filter: blur(42px) saturate(1.15) brightness(0.32);
+}
+
+/* Trạng thái Focus bàn phím rõ ràng trên toàn hệ thống */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+ * 3. HEADER NAVBAR & MOBILE BOTTOM NAVIGATION
+ * ============================================================================ */
+.site-header {
+    background: var(--glass-header);
+    border-bottom: 1px solid var(--border-subtle);
+    position: sticky;
+    top: 0;
+    z-index: 120;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 68px;
+    gap: var(--space-4);
+}
+
+.brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1.22rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.brand-logo:hover {
+    color: var(--text-primary);
+}
+
+.brand-logo .logo-badge {
+    background: var(--accent-gold);
+    color: var(--text-on-gold);
+    padding: 4px 10px;
+    border-radius: var(--radius-xs);
+    font-size: 0.96rem;
+    font-weight: var(--fw-extrabold);
+    letter-spacing: -0.01em;
+}
+
+.brand-logo .city-tag {
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    list-style: none;
+}
+
+.nav-links a {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-secondary);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-sm);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.nav-links a:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.nav-links a.active {
+    color: var(--accent-gold);
+    background: var(--accent-gold-soft);
+}
+
+.nav-auth {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+}
+
+.user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-sm);
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.user-pill-name {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--fw-semibold);
+}
+
+.inline-svg-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    stroke: currentColor;
+}
+
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: 0.7rem;
+    font-weight: var(--fw-extrabold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.role-badge.admin {
+    background: var(--danger-soft);
+    color: var(--danger-text);
+    border: 1px solid rgba(225, 29, 72, 0.35);
+}
+
+/* Thanh điều hướng cố định dưới đáy màn hình cho Mobile/Tablet (<= 860px) */
+.mobile-bottom-nav {
+    display: none;
+}
+
+/* ============================================================================
+ * 4. HỆ THỐNG NÚT BẤM (BUTTONS — HOVER / ACTIVE / DISABLED / LOADING)
+ * ============================================================================ */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 10px 18px;
+    min-height: 40px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.btn-primary {
+    background: var(--accent-gold);
+    color: var(--text-on-gold);
+    font-weight: var(--fw-extrabold);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--accent-gold-hover);
+    color: var(--text-on-gold);
+    box-shadow: var(--shadow-glow-gold);
+}
+
+.btn-outline {
+    background: rgba(255, 255, 255, 0.02);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.btn-outline:hover:not(:disabled) {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+    background: var(--accent-gold-soft);
+}
+
+.btn-danger {
+    background: var(--danger-soft);
+    border-color: rgba(225, 29, 72, 0.38);
+    color: var(--danger-text);
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #ffffff;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    min-height: 34px;
+    font-size: var(--fs-xs); /* cũ: 0.8rem */
+}
+
+.btn-lg {
+    padding: 14px 26px;
+    min-height: 48px;
+    font-size: var(--fs-body);
+}
+
+.btn-block {
+    width: 100%;
+    padding: 13px 20px;
+    min-height: 46px;
+    font-size: var(--fs-body);
+}
+
+@keyframes btnSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.btn.is-loading {
+    pointer-events: none;
+    opacity: 0.85;
+}
+
+.btn.is-loading::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: btnSpin 0.65s linear infinite;
+}
+
+/* ============================================================================
+ * 5. FORMS, ALERTS, BADGES, EMPTY STATES & TOASTS
+ * ============================================================================ */
+.form-group {
+    margin-bottom: var(--space-4);
+}
+
+.form-label {
+    display: block;
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-sm);
+    margin-bottom: 6px;
+    color: var(--text-primary);
+}
+
+.form-label-xs {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+}
+
+.form-control {
+    width: 100%;
+    max-width: 100%;
+    min-height: 42px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+}
+
+.form-control:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 1px;
+}
+
+.form-control.is-invalid {
+    border-color: var(--danger);
+}
+
+.field-error {
+    color: var(--danger-text);
+    font-size: var(--fs-xs);
+    margin-top: var(--space-1);
+    min-height: 18px;
+    display: none;
+}
+
+.field-error.visible {
+    display: block;
+}
+
+.alert-box {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-4);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+    display: none;
+    scroll-margin-top: 88px;
+}
+
+#scheduleSection,
+#movieShowtimesSection {
+    scroll-margin-top: 76px;
+}
+
+.alert-box.show {
+    display: block;
+}
+
+.alert-error {
+    background: var(--danger-soft);
+    border: 1px solid rgba(225, 29, 72, 0.42);
+    color: #fecdd3;
+}
+
+.alert-success {
+    background: var(--success-soft);
+    border: 1px solid rgba(16, 185, 129, 0.42);
+    color: #a7f3d0;
+}
+
+.alert-inline-link {
+    font-weight: var(--fw-extrabold);
+    color: var(--accent-gold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.empty-state {
+    background: rgba(20, 27, 39, 0.55);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: var(--space-10) var(--space-6);
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.empty-state-full {
+    grid-column: 1 / -1;
+}
+
+.empty-state-actions {
+    margin-top: var(--space-4);
+}
+
+.state-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.state-card.state-error {
+    background: rgba(225, 29, 72, 0.06);
+    border: 1px solid rgba(225, 29, 72, 0.35);
+}
+
+.state-card-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    color: var(--accent-gold);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2px;
+}
+
+.state-card-icon.is-danger {
+    background: var(--danger-soft);
+    border-color: rgba(225, 29, 72, 0.45);
+    color: var(--danger-text);
+}
+
+.state-card-title {
+    font-size: 1rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--text-primary);
+}
+
+.state-card-desc {
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+    max-width: 520px;
+    line-height: 1.55;
+}
+
+@keyframes stateSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.loading-spinner {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(245, 158, 11, 0.22);
+    border-top-color: var(--accent-gold);
+    animation: stateSpin 0.8s linear infinite;
+    margin-bottom: 4px;
+}
+
+/* Toast thông báo nhẹ không chặn thao tác (dùng cho đồng bộ ghế 3 giây) */
+.cinego-toast-stack {
+    position: fixed;
+    top: 82px;
+    right: var(--space-6);
+    z-index: 950;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    pointer-events: none;
+    max-width: 340px;
+}
+
+@keyframes toastSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.cinego-toast {
+    background: var(--glass-bar);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--accent-gold);
+    color: var(--text-primary);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+    font-size: var(--fs-xs);
+    line-height: 1.45;
+    backdrop-filter: blur(10px);
+    animation: toastSlideIn 0.22s var(--ease-out);
+}
+
+.cinego-toast.toast-warn {
+    border-left-color: var(--danger);
+}
+
+/* Badges phân loại độ tuổi & định dạng phòng */
+.age-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 3;
+    font-weight: var(--fw-extrabold);
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    padding: 3px 8px;
+    border-radius: var(--radius-xs);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+}
+
+.age-badge.is-static {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    box-shadow: none;
+}
+
+.age-P {
+    background: #059669;
+}
+
+.age-K {
+    background: #2563eb;
+}
+
+.age-T13 {
+    background: var(--accent-gold);
+    color: var(--text-on-gold);
+}
+
+.age-T16 {
+    background: #ea580c;
+}
+
+.age-T18 {
+    background: var(--danger);
+}
+
+.status-ribbon {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    font-size: 0.72rem;
+    font-weight: var(--fw-semibold);
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    background: rgba(9, 12, 18, 0.84);
+    border: 1px solid var(--border-color);
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+}
+
+.status-ribbon.is-static {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+}
+
+.status-ribbon.now_showing {
+    color: var(--success-text);
+    border-color: rgba(16, 185, 129, 0.38);
+}
+
+.status-ribbon.coming_soon {
+    color: var(--accent-gold);
+    border-color: rgba(245, 158, 11, 0.38);
+}
+
+.status-ribbon.ended {
+    color: var(--text-muted);
+}
+
+.screen-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    font-weight: var(--fw-semibold);
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+.screen-badge.morning-good {
+    background: var(--accent-gold-soft);
+    border-color: rgba(245, 158, 11, 0.32);
+    color: var(--accent-gold);
+}
+
+/* ============================================================================
+ * 6. NHỊP ĐIỆU SECTION & FOOTER
+ * ============================================================================ */
+.section-block {
+    padding: var(--space-16) 0;
+}
+
+.section-band-alt {
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: var(--space-16) 0;
+}
+
+.section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-bottom: var(--space-10);
+}
+
+.section-header-compact {
+    margin-bottom: var(--space-6);
+}
+
+.section-title {
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-extrabold);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.page-main-title {
+    font-size: var(--fs-h1);
+}
+
+.section-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--accent-gold);
+    flex-shrink: 0;
+}
+
+.section-subtitle {
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+    margin-top: 6px;
+    max-width: 680px;
+}
+
+.header-actions-row {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.site-footer {
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-void);
+    padding: var(--space-10) 0;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+    margin-top: auto;
+}
+
+.site-footer a {
+    color: var(--accent-gold);
+    font-weight: var(--fw-semibold);
+}
+
+.footer-disclaimer {
+    margin-top: var(--space-2);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    max-width: 780px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* ============================================================================
+ * 7. HERO BANNER ĐIỆN ẢNH & SÂN KHẤU MÔ PHỎNG TRANH GHẾ 4×8 (NHÂN VẬT CHÍNH)
+ * ============================================================================ */
+.hero-banner {
+    position: relative;
+    min-height: clamp(540px, 74vh, 690px);
+    display: flex;
+    align-items: center;
+    padding: var(--space-10) 0;
+    border-bottom: 1px solid var(--border-subtle);
+    overflow: hidden;
+    background-color: var(--bg-void);
+}
+
+/* Chùm sáng máy chiếu hướng xiên từ góc trên về khối mô phỏng 4×8 bên phải */
+.hero-banner::before {
+    content: "";
+    position: absolute;
+    inset: -12% -6% -8% 18%;
+    background:
+        conic-gradient(from 114deg at 26% -4%, transparent 0deg, rgba(248, 250, 252, 0.04) 12deg, rgba(245, 158, 11, 0.2) 25deg, rgba(248, 250, 252, 0.09) 34deg, transparent 50deg),
+        radial-gradient(ellipse 56% 62% at 72% 52%, rgba(245, 158, 11, 0.14) 0%, rgba(37, 99, 235, 0.07) 48%, transparent 76%);
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* Lớp che bảo vệ chữ cột trái luôn đạt tương phản cao WCAG AAA, triệt tiêu quầng tím lan đều */
+.hero-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(94deg, #05070b 0%, rgba(5, 7, 11, 0.96) 38%, rgba(8, 11, 18, 0.56) 68%, rgba(8, 11, 18, 0.78) 100%),
+        linear-gradient(180deg, rgba(5, 7, 11, 0.28) 0%, rgba(9, 12, 18, 0.06) 62%, var(--bg-primary) 100%);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.hero-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    gap: var(--space-10);
+    align-items: stretch;
+}
+
+.hero-copy-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-6);
+    min-width: 0;
+}
+
+.hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-xs);
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    margin-bottom: var(--space-4);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.hero-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-gold);
+}
+
+.hero-title {
+    font-size: var(--fs-hero);
+    line-height: 1.08;
+    font-weight: var(--fw-extrabold);
+    letter-spacing: -0.03em;
+    margin-bottom: var(--space-4);
+    max-width: 15ch;
+}
+
+.hero-title span {
+    color: var(--accent-gold);
+}
+
+.hero-desc {
+    color: var(--text-secondary);
+    font-size: 1.03rem;
+    line-height: 1.62;
+    margin-bottom: var(--space-6);
+    max-width: 520px;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+/* Nút phụ kiểu Ghost có viền sáng rõ (rgba(255,255,255,0.35)), chữ #f8fafc, hover nổi bật */
+.btn-hero-ghost {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    color: #f8fafc;
+}
+
+.btn-hero-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.78);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+/* Dải mỏng Phim tiêu điểm (cao tối đa 72px, không lặp nút vàng) */
+.hero-feature-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-height: 72px;
+    height: 66px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    background: rgba(15, 21, 33, 0.82);
+    border: 1px solid var(--border-color);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    max-width: 520px;
+}
+
+.hero-feature-poster {
+    width: 36px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 5px;
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+}
+
+.hero-feature-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+}
+
+.hero-feature-eyebrow {
+    font-size: 0.65rem;
+    font-weight: var(--fw-extrabold);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--accent-gold);
+    line-height: 1.38;
+    padding-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hero-feature-title {
+    font-size: 0.94rem;
+    font-weight: var(--fw-extrabold);
+    line-height: 1.2;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.hero-feature-meta {
+    color: var(--text-secondary);
+    font-size: 0.73rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.hero-feature-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    min-width: 40px;
+    padding: 7px 12px;
+    border-radius: var(--radius-xs);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.05);
+    color: #f8fafc;
+    font-size: 0.8rem;
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.hero-feature-action:hover {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: #f8fafc;
+    color: #ffffff;
+}
+
+/* Cột phải Hero: Sân khấu mô phỏng giữ ghế chiếm toàn bộ chiều cao cột phải */
+.hero-showcase-stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+}
+
+.hero-hold-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(14, 20, 33, 0.94) 0%, rgba(9, 13, 22, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px 18px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Hàng trên: Hai nhân vật A (vàng) & B (xanh dương) + Vòng đồng hồ đếm ngược 05:00 lớn */
+.hero-actors-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.hero-actors-pair {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.hero-actor-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 11px 5px 6px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hero-actor-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.96rem;
+    font-weight: var(--fw-extrabold);
+    flex-shrink: 0;
+}
+
+.hero-actor-chip.actor-a .hero-actor-avatar {
+    background: var(--accent-gold);
+    color: var(--text-on-gold);
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.42);
+}
+
+.hero-actor-chip.actor-b .hero-actor-avatar {
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(37, 99, 235, 0.42);
+}
+
+.hero-actor-chip.actor-a.is-active {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.09);
+}
+
+.hero-actor-chip.actor-b.is-active {
+    border-color: rgba(59, 130, 246, 0.65);
+    background: rgba(37, 99, 235, 0.14);
+}
+
+.hero-actor-chip.actor-b.is-rejected {
+    border-color: rgba(225, 29, 72, 0.65);
+    background: rgba(225, 29, 72, 0.12);
+}
+
+.hero-actor-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.18;
+}
+
+.hero-actor-meta strong {
+    font-size: 0.8rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.hero-actor-meta span {
+    font-size: 0.7rem;
+    font-weight: var(--fw-semibold);
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.hero-actor-chip.actor-b.is-rejected .hero-actor-meta span {
+    color: var(--danger-text);
+}
+
+/* Vòng đếm ngược lớn 05:00 */
+.hero-timer-dial {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.hero-timer-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.hero-timer-track {
+    fill: rgba(245, 158, 11, 0.08);
+    stroke: rgba(255, 255, 255, 0.12);
+    stroke-width: 3.4;
+}
+
+.hero-timer-progress {
+    fill: none;
+    stroke: var(--accent-gold);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-dasharray: 119.38;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.45s linear;
+}
+
+.hero-timer-digits {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--accent-gold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+}
+
+.hero-mini-screen {
+    text-align: center;
+    margin: 0 auto 14px;
+    width: 84%;
+}
+
+.hero-mini-screen::before {
+    content: "";
+    display: block;
+    height: 6px;
+    border-radius: 50% 50% 0 0;
+    background: linear-gradient(90deg, transparent, rgba(248, 250, 252, 0.84), transparent);
+    box-shadow: 0 8px 22px rgba(248, 250, 252, 0.18);
+    margin-bottom: 5px;
+}
+
+.hero-mini-screen span {
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    color: var(--text-secondary);
+    font-weight: var(--fw-semibold);
+}
+
+/* Sơ đồ 4 hàng × 8 ghế (Ghế tối thiểu 44px trên Desktop, có lối đi giữa & nhãn hàng 2 bên) */
+.hero-sim-auditorium {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 4px 0 12px;
+}
+
+.hero-mini-grid {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+.hero-mini-row-label {
+    width: 18px;
+    font-size: 0.78rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--text-secondary);
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.hero-mini-row-label.is-focus-row {
+    color: var(--accent-gold);
+}
+
+.hero-mini-aisle {
+    width: 14px;
+    flex-shrink: 0;
+}
+
+.hero-mini-seat {
+    width: 46px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 8px 8px 4px 4px;
+    border: 1.5px solid rgba(148, 163, 184, 0.34);
+    background: #131b2b;
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: var(--fw-semibold);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* Ghế đã đặt: nền xám đặc + biểu tượng khóa nhỏ, KHÔNG gạch ngang chữ */
+.hero-mini-seat.is-booked {
+    background: #263245;
+    border-color: #3e4d67;
+    color: #94a3b8;
+    text-decoration: none;
+}
+
+.seat-lock-icon {
+    width: 15px;
+    height: 15px;
+    stroke: #94a3b8;
+}
+
+/* Ghế A đang giữ (Màu vàng #f59e0b nổi bật) */
+.hero-mini-seat.is-held-a {
+    background: var(--accent-gold);
+    border-color: #fde68a;
+    color: var(--text-on-gold);
+    font-weight: var(--fw-extrabold);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.42);
+    z-index: 3;
+}
+
+/* Ghế B chọn thành công (Màu xanh dương rõ rệt) */
+.hero-mini-seat.is-held-b {
+    background: #2563eb;
+    border-color: #93c5fd;
+    color: #ffffff;
+    font-weight: var(--fw-extrabold);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
+    z-index: 3;
+}
+
+.hero-mini-seat[data-actor]::after {
+    content: attr(data-actor);
+    position: absolute;
+    top: -8px;
+    right: -7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #090c12;
+    border: 2px solid var(--accent-gold);
+    color: var(--accent-gold);
+    font-size: 0.66rem;
+    font-weight: var(--fw-extrabold);
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    z-index: 4;
+}
+
+.hero-mini-seat.is-held-b[data-actor]::after {
+    border-color: #93c5fd;
+    color: #93c5fd;
+}
+
+/* Nhãn nổi "Ghế đang có người giữ" + hiệu ứng rung nhẹ khi B bấm trùng C3 ở Bước 2 */
+.hero-seat-callout {
+    position: absolute;
+    bottom: calc(100% + 9px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.92);
+    background: #be123c;
+    border: 1px solid #fda4af;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: var(--fw-extrabold);
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 6;
+}
+
+@keyframes heroSeatRejectShake {
+    0%, 100% { transform: translateY(-2px) translateX(0); }
+    20% { transform: translateY(-2px) translateX(-4px); }
+    40% { transform: translateY(-2px) translateX(4px); }
+    60% { transform: translateY(-2px) translateX(-3px); }
+    80% { transform: translateY(-2px) translateX(3px); }
+}
+
+.hero-mini-seat.is-held-a.is-rejected-b {
+    border-color: #fda4af;
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.55), 0 6px 18px rgba(245, 158, 11, 0.35);
+    animation: heroSeatRejectShake 0.44s ease-in-out;
+}
+
+.hero-mini-seat.is-held-a.is-rejected-b .hero-seat-callout {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+}
+
+.hero-stage-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+}
+
+.hero-stage-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.h-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.h-dot-a {
+    background: var(--accent-gold);
+}
+
+.h-dot-b {
+    background: #2563eb;
+}
+
+.h-dot-booked {
+    background: #263245;
+    border: 1px solid #475569;
+}
+
+/* Chân sân khấu: 1 dòng chú thích to (>= 16px) HOẶC Cơ chế phía sau (ẩn mặc định, không bao giờ hiện cùng lúc) */
+.hero-stage-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    min-height: 52px;
+}
+
+.hero-sim-story {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.02rem;
+    font-weight: var(--fw-extrabold);
+    line-height: 1.35;
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 3px solid var(--accent-gold);
+    padding: 8px 12px;
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hero-sim-story.step-2 {
+    border-left-color: var(--danger);
+    background: rgba(225, 29, 72, 0.1);
+}
+
+.hero-sim-story.step-3 {
+    border-left-color: #3b82f6;
+    background: rgba(37, 99, 235, 0.12);
+}
+
+.hero-behind-scenes {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: var(--radius-xs);
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border-color);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.behind-scenes-text code {
+    color: #f8fafc;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+}
+
+.btn-mechanism-toggle {
+    min-height: 40px;
+    min-width: 40px;
+    padding: 7px 11px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.btn-mechanism-toggle:hover,
+.btn-mechanism-toggle[aria-expanded="true"] {
+    border-color: var(--accent-gold);
+    color: #f8fafc;
+    background: rgba(245, 158, 11, 0.12);
+}
+
+/* ============================================================================
+ * 8. LƯỚI PHIM & THẺ PHIM BIÊN TẬP (EDITORIAL MOVIE CARDS — BỎ HỘP NẶNG)
+ * ============================================================================ */
+.movie-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-6);
+}
+
+.movie-card {
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.movie-poster-wrap {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    background: var(--bg-surface);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+    transition: border-color 0.22s ease, transform 0.24s var(--ease-out), box-shadow 0.24s ease;
+}
+
+.movie-card:hover .movie-poster-wrap {
+    border-color: var(--border-accent);
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card);
+}
+
+.movie-poster {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s var(--ease-out);
+}
+
+.movie-card:hover .movie-poster {
+    transform: scale(1.03);
+}
+
+.movie-card-body {
+    padding: 12px 2px 0;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.movie-card-title {
+    font-size: 1.05rem;
+    font-weight: var(--fw-extrabold);
+    line-height: 1.3;
+    margin-bottom: var(--space-1);
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.18s ease;
+}
+
+.movie-card:hover .movie-card-title {
+    color: var(--accent-gold);
+}
+
+.movie-meta-list {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    margin-bottom: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.movie-card-footer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.movie-card-footer .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.showtime-count-pill {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.pill-mobile {
+    display: none;
+}
+
+/* ============================================================================
+ * 9. LỊCH CHIẾU BỎ THẺ LỒNG THẺ & CHIP GIỜ CHIẾU PHÂN TẦNG
+ * ============================================================================ */
+.filter-toolbar {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    margin-bottom: var(--space-10);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.filter-toolbar .search-box {
+    flex: 1;
+    min-width: 220px;
+}
+
+.filter-toolbar .filter-select {
+    width: auto;
+    min-width: 170px;
+    max-width: 100%;
+}
+
+.date-tabs-bar {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-6);
+    scrollbar-width: thin;
+}
+
+.date-tab-item {
+    min-width: 104px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 9px 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+    color: var(--text-primary);
+    flex-shrink: 0;
+}
+
+.date-tab-item:hover {
+    border-color: var(--accent-gold);
+}
+
+.date-tab-item.active {
+    background: var(--accent-gold);
+    border-color: var(--accent-gold);
+    color: var(--text-on-gold);
+}
+
+.date-tab-day {
+    font-size: 0.74rem;
+    font-weight: var(--fw-semibold);
+    opacity: 0.85;
+    display: block;
+}
+
+.date-tab-dm {
+    font-size: 1.08rem;
+    font-weight: var(--fw-extrabold);
+    font-variant-numeric: tabular-nums;
+    display: block;
+    margin-top: 1px;
+}
+
+/* Mỗi phim trong lịch chiếu là 1 hàng biên tập thoáng (không đóng hộp lồng hộp) */
+.movie-schedule-group {
+    padding: var(--space-6) 0;
+    border-bottom: 1px solid var(--border-subtle);
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: var(--space-10);
+    align-items: start;
+}
+
+.movie-schedule-group:first-child {
+    padding-top: var(--space-2);
+}
+
+.movie-schedule-group:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.schedule-movie-info {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: var(--space-4);
+    align-items: start;
+}
+
+.movie-schedule-thumb {
+    width: 76px;
+    height: 112px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+}
+
+.schedule-movie-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.schedule-movie-title {
+    font-size: 1.12rem;
+    line-height: 1.3;
+    color: var(--text-primary);
+    transition: color 0.18s ease;
+}
+
+.schedule-movie-title:hover {
+    color: var(--accent-gold);
+}
+
+.schedule-movie-meta {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+}
+
+/* Lưới Chip giờ chiếu gọn gàng, có phân tầng rõ rệt */
+.showtime-slots-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.showtime-slot-card {
+    min-width: 246px;
+    flex: 0 1 254px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+    color: var(--text-primary);
+}
+
+.showtime-slot-card:hover {
+    border-color: var(--accent-gold);
+    background: var(--bg-elevated);
+    transform: translateY(-2px);
+}
+
+.showtime-slot-card.is-low-seats {
+    border-color: rgba(245, 158, 11, 0.42);
+}
+
+.showtime-slot-card.is-sold-out {
+    background: rgba(14, 19, 29, 0.55);
+    border-style: dashed;
+    border-color: var(--border-subtle);
+    opacity: 0.65;
+}
+
+.slot-time-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.slot-start-clock {
+    font-size: 1.28rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.showtime-slot-card:hover .slot-start-clock {
+    color: var(--accent-gold);
+}
+
+.showtime-slot-card.is-sold-out .slot-start-clock {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.slot-end-clock {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.slot-room-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.slot-room-sep {
+    color: var(--text-muted);
+}
+
+.slot-bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+    margin-top: 2px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.76rem;
+}
+
+.slot-price {
+    color: var(--text-primary);
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.slot-seats {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.slot-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    flex-shrink: 0;
+}
+
+.slot-seats.low {
+    color: var(--accent-gold);
+    font-weight: var(--fw-semibold);
+}
+
+.slot-seats.low .slot-status-dot {
+    background: transparent;
+    border: 2px solid var(--accent-gold);
+}
+
+.slot-seats.empty {
+    color: var(--danger-text);
+    font-weight: var(--fw-semibold);
+}
+
+.slot-seats.empty .slot-status-dot {
+    width: 7px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--danger);
+}
+
+/* ============================================================================
+ * 10. TRANG CHI TIẾT PHIM (public/movie.html — SỬA LỖI POSTER 1065px TABLET)
+ * ============================================================================ */
+.movie-detail-stage {
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-secondary);
+}
+
+.movie-detail-backdrop {
+    position: absolute;
+    inset: -32px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(44px) brightness(0.24);
+    transform: scale(1.1);
+    pointer-events: none;
+}
+
+.movie-detail-card {
+    position: relative;
+    z-index: 1;
+    padding: var(--space-10);
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: var(--space-10);
+    align-items: start;
+}
+
+.movie-detail-poster-frame {
+    width: 250px;
+    max-width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+.movie-detail-title {
+    font-size: var(--fs-h1);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: var(--space-4);
+}
+
+.movie-badges-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: 12px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: var(--space-6);
+}
+
+.info-item-wide {
+    grid-column: 1 / -1;
+}
+
+.info-item-label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    margin-bottom: 2px;
+}
+
+.info-item-value {
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-body);
+    color: var(--text-primary);
+}
+
+.info-item-value.highlight-gold {
+    color: var(--accent-gold);
+    font-weight: var(--fw-extrabold);
+    font-variant-numeric: tabular-nums;
+}
+
+.info-item-value.highlight-seat {
+    color: var(--success-text);
+    font-weight: var(--fw-extrabold);
+    font-size: 1.1rem;
+}
+
+.movie-synopsis-heading {
+    font-size: var(--fs-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: var(--space-2);
+}
+
+.movie-description-box {
+    color: var(--text-secondary);
+    line-height: 1.72;
+    margin-bottom: var(--space-6);
+    max-width: 70ch;
+}
+
+.price-matrix-details {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 12px 18px;
+    margin-bottom: var(--space-6);
+}
+
+.price-matrix-details summary {
+    cursor: pointer;
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-sm);
+    color: var(--accent-gold);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.price-matrix-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.price-matrix-details summary::after {
+    content: "+";
+    font-weight: var(--fw-extrabold);
+    font-size: 1.1rem;
+}
+
+.price-matrix-details[open] summary::after {
+    content: "−";
+}
+
+.price-matrix-scroll {
+    overflow-x: auto;
+    margin-top: var(--space-4);
+}
+
+.price-matrix-note {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    margin-top: var(--space-2);
+}
+
+/* ============================================================================
+ * 11. TRANG SƠ ĐỒ GHẾ (public/booking.html — LỐI ĐI, ĐỒNG HỒ VÒNG, THANH NỔI)
+ * ============================================================================ */
+.booking-layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: var(--space-6);
+    align-items: start;
+}
+
+.seat-map-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    min-width: 0;
+}
+
+.seat-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.polling-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+}
+
+@keyframes pulseDot {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+        opacity: 1;
+    }
+
+    50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.3);
+        opacity: 0.78;
+    }
+}
+
+.pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulseDot 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+.polling-indicator.is-offline {
+    color: var(--accent-gold);
+}
+
+.polling-indicator.is-offline .pulse-dot {
+    background: var(--danger);
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.25);
+    animation: none;
+}
+
+/* Đồng hồ đếm ngược 5 phút kèm vòng tiến trình conic-gradient */
+.hold-timer-box {
+    --hold-angle: 360deg;
+    --ring-color: var(--accent-gold);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: var(--accent-gold-soft);
+    border: 1px solid var(--border-accent);
+    color: var(--text-primary);
+    padding: 6px 14px 6px 8px;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+}
+
+.hold-timer-box.active {
+    display: inline-flex;
+}
+
+.hold-ring {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: conic-gradient(var(--ring-color) var(--hold-angle), rgba(255, 255, 255, 0.1) 0deg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.hold-ring::after {
+    content: "";
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+}
+
+.hold-timer-clock {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--accent-gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.hold-timer-box.under-minute {
+    --ring-color: var(--danger);
+    background: var(--danger-soft);
+    border-color: rgba(225, 29, 72, 0.55);
+    color: #fecdd3;
+}
+
+.hold-timer-box.under-minute .hold-timer-clock {
+    color: var(--danger-text);
+}
+
+.hold-subminute-hint {
+    display: none;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--danger-text);
+    background: var(--danger-soft);
+    border-left: 3px solid var(--danger);
+    padding: 8px 12px;
+    border-radius: var(--radius-xs);
+    margin-bottom: 12px;
+}
+
+.hold-subminute-hint.visible {
+    display: block;
+}
+
+/* Màn hình chiếu cong chân thực */
+.cinema-screen-wrap {
+    text-align: center;
+    margin: var(--space-2) auto var(--space-10);
+    max-width: 560px;
+}
+
+.cinema-screen-arc {
+    height: 14px;
+    background: linear-gradient(90deg, rgba(248, 250, 252, 0.06), rgba(248, 250, 252, 0.75), rgba(248, 250, 252, 0.06));
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    box-shadow: 0 16px 34px rgba(248, 250, 252, 0.16);
+    margin-bottom: 10px;
+}
+
+.cinema-screen-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: var(--fw-semibold);
+}
+
+/* Khung cuộn ngang sơ đồ ghế có bóng mờ hai cạnh (Scroll Shadow) & gợi ý vuốt ngang */
+.seat-scroll-shell {
+    position: relative;
+    width: 100%;
+}
+
+.seat-scroll-shell::before,
+.seat-scroll-shell::after {
+    content: "";
+    position: absolute;
+    top: 24px;
+    bottom: 8px;
+    width: 28px;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.seat-scroll-shell::before {
+    left: 0;
+    background: linear-gradient(90deg, var(--bg-secondary) 12%, rgba(15, 21, 33, 0));
+    border-left: 2px solid rgba(245, 158, 11, 0.35);
+}
+
+.seat-scroll-shell::after {
+    right: 0;
+    background: linear-gradient(270deg, var(--bg-secondary) 12%, rgba(15, 21, 33, 0));
+    border-right: 2px solid rgba(245, 158, 11, 0.35);
+}
+
+.seat-scroll-shell.can-scroll-left::before {
+    opacity: 1;
+}
+
+.seat-scroll-shell.can-scroll-right::after {
+    opacity: 1;
+}
+
+.seat-scroll-hint {
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    font-size: 0.73rem;
+    font-weight: var(--fw-semibold);
+    color: var(--accent-gold);
+    margin-bottom: 6px;
+}
+
+.seat-scroll-hint.visible {
+    display: flex;
+}
+
+.seat-scroll-viewport {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+/* Sơ đồ ghế khán phòng kèm lối đi trung tâm (Center Aisle) — tự co theo --seat-w */
+.seat-rows-container {
+    --seat-w: 44px;
+    --seat-h: 40px;
+    --seat-gap: 7px;
+    --seat-aisle-w: 20px;
+    --row-label-w: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    align-items: center;
+    min-width: 100%;
+    width: max-content;
+    margin: 0 auto;
+    padding: var(--space-2) 0 var(--space-6);
+}
+
+.seat-row {
+    display: flex;
+    align-items: center;
+    gap: var(--seat-gap);
+}
+
+.seat-aisle {
+    width: var(--seat-aisle-w);
+    flex-shrink: 0;
+}
+
+.row-label {
+    width: var(--row-label-w);
+    text-align: center;
+    font-weight: var(--fw-extrabold);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.seat-btn {
+    min-width: var(--seat-w);
+    width: var(--seat-w);
+    min-height: var(--seat-h);
+    height: var(--seat-h);
+    padding: 0;
+    border-radius: 8px 8px 4px 4px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-weight: var(--fw-semibold);
+    font-size: 0.74rem;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.seat-btn.type-standard.state-available {
+    border-color: rgba(148, 163, 184, 0.36);
+    background: var(--bg-input);
+}
+
+.seat-btn.type-vip.state-available {
+    border-color: rgba(245, 158, 11, 0.65);
+    background: rgba(245, 158, 11, 0.08);
+    color: #fde68a;
+}
+
+.seat-btn.type-vip.state-available::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent-gold);
+}
+
+.seat-btn.type-couple {
+    width: var(--seat-w);
+    min-width: var(--seat-w);
+    border-radius: 10px 10px 4px 4px;
+}
+
+.seat-btn.type-couple.state-available {
+    border-color: rgba(244, 114, 182, 0.72);
+    background: rgba(244, 114, 182, 0.1);
+    color: #fbcfe8;
+}
+
+.seat-btn.type-couple::before {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    width: 62%;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.65;
+}
+
+.seat-btn.type-couple.state-available::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    width: 46%;
+    height: 2px;
+    border-radius: 2px;
+    background: #f472b6;
+    opacity: 0.75;
+}
+
+.seat-btn.state-available:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--text-primary);
+    background: var(--bg-elevated);
+}
+
+/* Đang chọn bởi mình: nền xanh ngọc + dấu kiểm ✓ */
+.seat-btn.state-mine {
+    background: #059669 !important;
+    border-color: #a7f3d0 !important;
+    color: #ffffff !important;
+    font-weight: var(--fw-extrabold);
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.38);
+    transform: translateY(-2px);
+}
+
+.seat-btn.state-mine::after {
+    content: "✓";
+    position: absolute;
+    top: -6px;
+    right: -5px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--accent-gold);
+    color: var(--text-on-gold);
+    font-size: 0.6rem;
+    font-weight: var(--fw-extrabold);
+    line-height: 15px;
+    text-align: center;
+}
+
+/* Người khác đang giữ: sọc chéo + viền đứt nét */
+.seat-btn.state-held-other {
+    background: repeating-linear-gradient(-45deg,
+            rgba(245, 158, 11, 0.22),
+            rgba(245, 158, 11, 0.22) 5px,
+            rgba(14, 19, 29, 0.6) 5px,
+            rgba(14, 19, 29, 0.6) 10px);
+    border: 1.5px dashed var(--accent-gold);
+    color: #fde68a;
+    cursor: not-allowed;
+}
+
+/* Đã bán: chìm tối + chữ gạch ngang */
+.seat-btn.state-booked {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: var(--border-subtle);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    text-decoration: line-through;
+    opacity: 0.52;
+}
+
+@keyframes seatLiveFlash {
+    0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65);
+        transform: scale(1.06);
+    }
+
+    100% {
+        box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+        transform: scale(1);
+    }
+}
+
+.seat-btn.seat-just-changed {
+    animation: seatLiveFlash 0.85s var(--ease-out);
+}
+
+.seat-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-swatch {
+    width: 20px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border-strong);
+    display: inline-block;
+}
+
+.legend-swatch.sw-standard {
+    background: var(--bg-input);
+}
+
+.legend-swatch.sw-vip {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: var(--accent-gold);
+}
+
+.legend-swatch.sw-couple {
+    background: rgba(244, 114, 182, 0.14);
+    border-color: #f472b6;
+    width: 26px;
+}
+
+.legend-swatch.sw-mine {
+    background: #059669;
+    border-color: #a7f3d0;
+}
+
+.legend-swatch.sw-held {
+    background: repeating-linear-gradient(-45deg, rgba(245, 158, 11, 0.35), rgba(245, 158, 11, 0.35) 4px, transparent 4px, transparent 8px);
+    border: 1.5px dashed var(--accent-gold);
+}
+
+.legend-swatch.sw-booked {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--border-subtle);
+}
+
+/* Cột tóm tắt Sticky bên phải (Bỏ lồng nhiều hộp con) */
+.booking-summary-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    position: sticky;
+    top: 86px;
+}
+
+.summary-movie-header {
+    display: flex;
+    gap: 14px;
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: var(--space-4);
+}
+
+.summary-poster {
+    width: 64px;
+    height: 94px;
+    object-fit: cover;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+}
+
+.summary-movie-title {
+    font-size: 1.08rem;
+    line-height: 1.3;
+    margin-top: var(--space-1);
+}
+
+.summary-movie-sub {
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    margin-top: 3px;
+}
+
+.summary-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: var(--fs-sm);
+    padding: 5px 0;
+}
+
+.summary-meta-label {
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.summary-meta-val {
+    text-align: right;
+    font-weight: var(--fw-semibold);
+}
+
+.summary-meta-val.gold {
+    color: var(--accent-gold);
+    font-weight: var(--fw-extrabold);
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-price-tier-box {
+    margin: var(--space-4) 0;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: var(--fs-xs);
+}
+
+.tier-heading {
+    font-weight: var(--fw-semibold);
+    color: var(--text-secondary);
+    margin-bottom: var(--space-2);
+}
+
+.tier-row {
+    padding: 6px 0;
+}
+
+.tier-row+.tier-row {
+    border-top: 1px dashed var(--border-subtle);
+}
+
+.tier-row-head {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.tier-row-desc {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    margin-top: 2px;
+}
+
+.summary-held-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-2);
+}
+
+.summary-held-title {
+    font-size: 0.92rem;
+}
+
+.selected-seats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0;
+    max-height: 190px;
+    overflow-y: auto;
+}
+
+.selected-empty-note {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    padding: 8px 0;
+}
+
+.selected-seat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-input);
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    padding: 7px 10px;
+    border-radius: var(--radius-xs);
+    font-size: var(--fs-sm);
+}
+
+.selected-seat-type {
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    margin-left: 4px;
+}
+
+.selected-seat-right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.selected-seat-price {
+    color: var(--success-text);
+    font-weight: var(--fw-semibold);
+}
+
+.btn-remove-single-seat {
+    padding: 2px 7px;
+    min-height: 26px;
+    font-size: 0.72rem;
+}
+
+.provisional-total-box {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+    margin-top: var(--space-2);
+}
+
+.provisional-total-label {
+    color: var(--text-secondary);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-sm);
+}
+
+.provisional-total-amount {
+    font-size: 1.45rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--accent-gold);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Thanh tóm tắt nổi đáy màn hình cho Mobile/Tablet trên booking.html */
+.mobile-booking-bar {
+    display: none;
+}
+
+/* ============================================================================
+ * 12. MODAL THANH TOÁN MÔ PHỎNG & VÉ ĐIỆN TỬ DẠNG CUỐNG VÉ ĐỤC LỖ (STUB)
+ * ============================================================================ */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--scrim-modal);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 12px;
+}
+
+.modal-overlay.open {
+    display: flex;
+}
+
+.modal-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 520px;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+.modal-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.modal-header-main {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+}
+
+.modal-hold-badge {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: var(--fw-extrabold);
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-gold-soft);
+    border: 1px solid var(--border-accent);
+    color: var(--accent-gold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.modal-hold-badge.under-minute {
+    background: var(--danger-soft);
+    border-color: rgba(225, 29, 72, 0.55);
+    color: var(--danger-text);
+}
+
+.modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.modal-sim-desc {
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+    margin-bottom: 12px;
+}
+
+.modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-primary);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.payment-methods-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 12px 0 16px;
+}
+
+.payment-method-option {
+    background: var(--bg-input);
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.payment-method-option small {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+.payment-method-option.active {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold-soft);
+    color: var(--accent-gold);
+}
+
+.simulated-qr-box {
+    background: #ffffff;
+    color: #090c12;
+    border-radius: var(--radius-md);
+    padding: 14px;
+    text-align: center;
+    max-width: 210px;
+    margin: 0 auto 16px;
+}
+
+.simulated-qr-brand {
+    font-weight: var(--fw-extrabold);
+    font-size: 0.76rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+.simulated-qr-caption {
+    font-size: 0.72rem;
+    color: #475569;
+    margin-top: 6px;
+}
+
+.modal-total-row {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-color);
+}
+
+/* VÉ ĐIỆN TỬ (ticket-result.html) — Thiết kế dạng cuống vé rạp thật có lỗ đục */
+.eticket-wrapper {
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+.eticket-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    display: grid;
+    grid-template-columns: 1fr 26px 260px;
+    overflow: hidden;
+    position: relative;
+}
+
+.eticket-main {
+    padding: var(--space-10);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.eticket-top-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.eticket-cinema-brand {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    font-weight: var(--fw-semibold);
+}
+
+.eticket-film-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: var(--space-4);
+    align-items: center;
+}
+
+.eticket-poster {
+    width: 92px;
+    height: 136px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+}
+
+.eticket-film-title {
+    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    line-height: 1.2;
+    margin: 6px 0 4px;
+}
+
+.eticket-film-sub {
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+}
+
+.eticket-specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.eticket-guide {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* Đường xé răng cưa & Khuyết bán nguyệt hai đầu (Perforation) */
+.eticket-perforation {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.eticket-perforation::before,
+.eticket-perforation::after {
+    content: "";
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    z-index: 2;
+}
+
+.eticket-perforation::before {
+    top: -13px;
+}
+
+.eticket-perforation::after {
+    bottom: -13px;
+}
+
+.eticket-perf-line {
+    width: 0;
+    height: 100%;
+    border-left: 2px dashed var(--border-color);
+}
+
+/* Cuống vé bên phải chứa QR SVG động & Mã định danh */
+.eticket-stub {
+    background: rgba(5, 7, 11, 0.42);
+    padding: var(--space-10) var(--space-6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.eticket-stub-eyebrow {
+    font-size: 0.68rem;
+    font-weight: var(--fw-extrabold);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent-gold);
+}
+
+.eticket-qr-frame {
+    background: #ffffff;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    width: 148px;
+    height: 148px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.eticket-issued-at {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.eticket-qr-note {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}
+
+.eticket-code-badge {
+    background: var(--bg-input);
+    border: 1px solid var(--border-accent);
+    color: var(--accent-gold);
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: var(--fw-extrabold);
+    padding: 7px 12px;
+    border-radius: var(--radius-xs);
+    letter-spacing: 0.04em;
+    word-break: keep-all;
+}
+
+.eticket-stub-amount {
+    font-size: 1.25rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+ * 13. VÉ CỦA TÔI, ĐĂNG NHẬP & LAB CHỐNG TRÙNG GHẾ
+ * ============================================================================ */
+.tickets-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.ticket-row-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    display: grid;
+    grid-template-columns: 84px 1fr auto;
+    gap: var(--space-6);
+    align-items: center;
+    transition: border-color 0.18s ease;
+}
+
+.ticket-row-card:hover {
+    border-color: var(--border-color);
+}
+
+.ticket-row-card.cancelled {
+    opacity: 0.66;
+}
+
+.ticket-row-poster {
+    width: 84px;
+    height: 124px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+}
+
+.ticket-row-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.ticket-row-code {
+    font-family: var(--font-mono);
+    font-weight: var(--fw-extrabold);
+    color: var(--accent-gold);
+    font-size: var(--fs-body);
+}
+
+.ticket-row-title {
+    font-size: 1.18rem;
+    margin-bottom: 8px;
+}
+
+.ticket-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+}
+
+.ticket-row-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.ticket-row-btns {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.ticket-row-price {
+    font-size: 1.3rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--accent-gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.ticket-cancel-locked {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
+.ticket-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.74rem;
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+}
+
+.ticket-status-pill.paid {
+    background: var(--success-soft);
+    color: var(--success-text);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.ticket-status-pill.cancelled {
+    background: var(--danger-soft);
+    color: var(--danger-text);
+    border: 1px solid rgba(225, 29, 72, 0.35);
+}
+
+/* Auth Card (login.html) */
+.auth-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-10) var(--space-4);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 460px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+.auth-header {
+    padding: 28px 28px 18px;
+    text-align: center;
+}
+
+.auth-header h1 {
+    font-size: 1.45rem;
+    margin-bottom: 6px;
+}
+
+.auth-header p {
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+}
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0 28px;
+    background: var(--bg-input);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+}
+
+.auth-tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-sm);
+    padding: 9px;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.auth-tab-btn.active {
+    background: var(--accent-gold);
+    color: var(--text-on-gold);
+    font-weight: var(--fw-extrabold);
+}
+
+.auth-body {
+    padding: 24px 28px 28px;
+}
+
+.demo-accounts-box {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px dashed var(--border-color);
+}
+
+.demo-accounts-title {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.demo-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+/* Lab Chống Trùng Ghế (concurrency-test.html) */
+.lab-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.concurrency-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+    margin-top: var(--space-6);
+}
+
+.actor-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    min-width: 0;
+}
+
+.actor-card.winner {
+    border-color: var(--success);
+}
+
+.actor-card.blocked {
+    border-color: var(--danger);
+}
+
+.actor-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.actor-card-heading {
+    margin: 12px 0 8px;
+    font-size: 1.08rem;
+}
+
+.actor-metrics {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.actor-booking-link {
+    margin-top: 8px;
+    color: var(--accent-gold);
+    font-weight: var(--fw-extrabold);
+}
+
+/* ============================================================================
+ * 14. KHỐI CAM KẾT KIẾN TRÚC + FAQ 2 CỘT + CTA GỌN TRÊN TRANG CHỦ
+ * ============================================================================ */
+.trust-pillars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-6);
+}
+
+.trust-card {
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.18s ease;
+}
+
+.trust-card:hover {
+    border-left-color: var(--accent-gold);
+}
+
+.trust-icon {
+    color: var(--accent-gold);
+    display: inline-flex;
+    margin-bottom: var(--space-1);
+}
+
+.trust-title {
+    font-size: 1rem;
+    font-weight: var(--fw-extrabold);
+    color: var(--text-primary);
+}
+
+.trust-desc {
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+    line-height: 1.58;
+}
+
+.sim-payment-note {
+    margin-top: var(--space-6);
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent-gold);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+}
+
+.sim-payment-note strong {
+    color: var(--text-primary);
+    margin-right: 6px;
+}
+
+/* FAQ 2 cột trên Desktop giúp trang gọn không kéo dài */
+.faq-subblock {
+    margin-top: var(--space-10);
+    padding-top: var(--space-10);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.faq-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px var(--space-6);
+    align-items: start;
+}
+
+.faq-item {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    transition: border-color 0.18s ease;
+}
+
+.faq-item[open] {
+    border-color: var(--border-accent);
+}
+
+.faq-item summary {
+    cursor: pointer;
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-body);
+    color: var(--text-primary);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq-item summary::after {
+    content: "+";
+    color: var(--accent-gold);
+    font-size: 1.2rem;
+    font-weight: var(--fw-extrabold);
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.faq-item[open] summary::after {
+    content: "−";
+}
+
+.faq-answer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: var(--fs-sm);
+    line-height: 1.62;
+}
+
+/* Dải CTA kết trang gọn, không hộp chồng hộp */
+.bottom-cta-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    padding: var(--space-10) 0;
+}
+
+.bottom-cta-trust {
+    margin-top: var(--space-1);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
+/* ============================================================================
+ * 15. GIAO DIỆN ADMIN (ĐỒNG BỘ TOKEN MÀU & FONT TỪ :root)
+ * ============================================================================ */
+.admin-tabs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 8px;
+    margin-bottom: var(--space-6);
+}
+
+.admin-tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-sm);
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.admin-tab-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-tab-btn.active {
+    background: var(--accent-gold);
+    color: var(--text-on-gold);
+    font-weight: var(--fw-extrabold);
+}
+
+.admin-panel {
+    display: none;
+}
+
+.admin-panel.active {
+    display: block;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+}
+
+.kpi-card,
+.chart-card,
+.admin-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+}
+
+.admin-card {
+    overflow-x: auto;
+    min-width: 0;
+}
+
+.kpi-label {
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    margin-bottom: 6px;
+}
+
+.kpi-value {
+    font-size: 1.6rem;
+    font-weight: var(--fw-extrabold);
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-value.gold {
+    color: var(--accent-gold);
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+    margin-bottom: var(--space-6);
+}
+
+.css-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: var(--space-4);
+}
+
+.css-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.css-bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--fs-sm);
+}
+
+.css-bar-track {
+    width: 100%;
+    height: 10px;
+    background: var(--bg-input);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+
+.css-bar-fill {
+    height: 100%;
+    background: var(--accent-gold);
+    border-radius: var(--radius-pill);
+}
+
+.css-bar-fill.green {
+    background: var(--success);
+}
+
+.admin-split-layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: var(--space-6);
+    align-items: start;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+}
+
+.admin-table th {
+    color: var(--text-secondary);
+    font-weight: var(--fw-semibold);
+    background: rgba(255, 255, 255, 0.02);
+    white-space: nowrap;
+}
+
+/* ============================================================================
+ * 16. RESPONSIVE BREAKPOINTS (1220px / 1100px / 980px / 860px / 768px / 480px)
+ * ============================================================================ */
+
+/* Chống tràn Header ở 1101–1220px khi đăng nhập Admin (có thêm nút Quản trị) */
+@media (max-width: 1220px) {
+    .navbar {
+        gap: 10px;
+    }
+
+    .brand-logo .city-tag {
+        display: none;
+    }
+
+    .nav-links a {
+        padding: 8px 11px;
+    }
+
+    .user-pill-name {
+        max-width: 136px;
+    }
+}
+
+/* Dưới 1100px: ẩn nhãn THÀNH VIÊN / role-badge, cắt gọn tên ellipsis <= 140px, thu gọn nav-links */
+@media (max-width: 1100px) {
+    .user-pill .role-badge {
+        display: none;
+    }
+
+    .user-pill-name {
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .nav-links {
+        gap: 2px;
+        min-width: 0;
+        flex-shrink: 1;
+    }
+
+    .nav-links a {
+        padding: 8px 9px;
+        font-size: 0.82rem;
+    }
+
+    .nav-auth {
+        gap: 6px;
+    }
+
+    .hero-grid {
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        gap: var(--space-6);
+    }
+
+    .hero-hold-stage {
+        padding: 16px 14px;
+    }
+
+    .hero-mini-seat {
+        width: 44px;
+        height: 44px;
+    }
+
+    .hero-mini-grid {
+        gap: 5px;
+    }
+
+    .hero-mini-aisle {
+        width: 10px;
+    }
+
+    .movie-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .movie-schedule-group {
+        grid-template-columns: 230px 1fr;
+        gap: var(--space-6);
+    }
+
+    .trust-pillars {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 980px) {
+    /* Vùng hẹp 861–980px: rút gọn "Lịch chiếu" trên thanh ngang & thu gọn chữ Cinema để không bao giờ tràn */
+    .nav-links .nav-item-schedule {
+        display: none;
+    }
+
+    .brand-logo > span:not(.logo-badge) {
+        display: none;
+    }
+
+    .user-pill-name {
+        max-width: 104px;
+    }
+
+    .hero-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-6);
+    }
+
+    .hero-banner {
+        min-height: auto;
+        padding: var(--space-6) 0 var(--space-10);
+    }
+
+    /* Khi xếp dọc: Khối mô phỏng xếp ngay dưới nút kêu gọi, dải Phim tiêu điểm xếp dưới cùng */
+    .hero-copy-col {
+        display: contents;
+    }
+
+    .hero-copy-main {
+        order: 1;
+    }
+
+    .hero-showcase-stack {
+        order: 2;
+    }
+
+    .hero-feature-strip {
+        order: 3;
+        max-width: 100%;
+    }
+
+    .booking-layout,
+    .charts-grid,
+    .admin-split-layout,
+    .lab-controls-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .booking-summary-card {
+        position: static;
+    }
+
+    /* Ghim thanh tóm tắt nổi đáy màn hình trên trang chọn ghế */
+    body[data-page="booking"] {
+        padding-bottom: var(--booking-bars-pad, 90px);
+    }
+
+    .mobile-booking-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 125;
+        background: var(--glass-bar);
+        border-top: 1px solid var(--border-color);
+        padding: 10px var(--space-4);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .mobile-bar-info {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .mobile-bar-top-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .mobile-bar-seats {
+        font-size: var(--fs-xs);
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mobile-bar-timer {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: var(--fw-extrabold);
+        padding: 1px 7px;
+        border-radius: var(--radius-pill);
+        background: var(--accent-gold-soft);
+        border: 1px solid var(--border-accent);
+        color: var(--accent-gold);
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+    }
+
+    .mobile-bar-timer.under-minute {
+        background: var(--danger-soft);
+        border-color: rgba(225, 29, 72, 0.55);
+        color: var(--danger-text);
+    }
+
+    .mobile-bar-total {
+        font-size: 1.12rem;
+        font-weight: var(--fw-extrabold);
+        color: var(--accent-gold);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+/* Thu menu thành Thanh dưới (Bottom Tab Bar) từ 860px trở xuống (Bao phủ cả 768px & 390px) */
+@media (max-width: 860px) {
+    body.has-mobile-nav {
+        padding-bottom: 72px;
+    }
+
+    body[data-page="booking"].has-mobile-nav {
+        padding-bottom: var(--booking-bars-pad, 152px);
+    }
+
+    .mobile-booking-bar {
+        bottom: 62px;
+    }
+
+    .site-header .nav-links {
+        display: none;
+    }
+
+    .navbar {
+        min-height: 60px;
+    }
+
+    .brand-logo .city-tag {
+        display: none;
+    }
+
+    .user-pill-name {
+        max-width: 96px;
+    }
+
+    .mobile-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 62px;
+        z-index: 130;
+        background: var(--glass-bar);
+        border-top: 1px solid var(--border-subtle);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 0 var(--space-2);
+    }
+
+    .mobile-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        color: var(--text-muted);
+        font-size: 0.7rem;
+        font-weight: var(--fw-semibold);
+        white-space: nowrap;
+    }
+
+    .mobile-nav-item svg {
+        width: 19px;
+        height: 19px;
+        stroke: currentColor;
+    }
+
+    .mobile-nav-item.active {
+        color: var(--accent-gold);
+    }
+
+    /* Chi tiết phim trên Tablet 768px: khóa kích thước Poster gọn 220px, không bao giờ phình 1065px */
+    .movie-detail-card {
+        grid-template-columns: 200px 1fr;
+        padding: var(--space-6);
+        gap: var(--space-6);
+    }
+
+    .movie-detail-poster-frame {
+        width: 200px;
+    }
+
+    /* Vé điện tử chuyển sang cuống vé ngang trên màn nhỏ */
+    .eticket-card {
+        grid-template-columns: 1fr;
+    }
+
+    .eticket-perforation {
+        height: 24px;
+    }
+
+    .eticket-perf-line {
+        width: 100%;
+        height: 0;
+        border-left: none;
+        border-top: 2px dashed var(--border-color);
+    }
+
+    .eticket-perforation::before {
+        top: auto;
+        left: -13px;
+    }
+
+    .eticket-perforation::after {
+        bottom: auto;
+        right: -13px;
+    }
+
+    .eticket-stub {
+        padding: var(--space-6);
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 0 var(--space-4);
+    }
+
+    .section-block,
+    .section-band-alt {
+        padding: var(--space-10) 0;
+    }
+
+    /* Trên Trang chủ: Dải cuộn ngang có scroll-snap giúp trang ngắn gọn */
+    body[data-page="home"] .movie-grid {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: clamp(160px, 44vw, 210px);
+        grid-template-columns: none;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 14px;
+        padding-bottom: var(--space-2);
+        scrollbar-width: none;
+    }
+
+    body[data-page="home"] .movie-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    body[data-page="home"] .movie-card {
+        scroll-snap-align: start;
+    }
+
+    /* Trên Trang Danh sách phim: Lưới 2 cột gọn */
+    body[data-page="movies"] .movie-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-4);
+    }
+
+    .movie-schedule-group {
+        grid-template-columns: 1fr;
+        gap: var(--space-4);
+    }
+
+    .faq-list,
+    .concurrency-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ticket-row-card {
+        grid-template-columns: 72px 1fr;
+        gap: var(--space-4);
+        padding: var(--space-4);
+        align-items: start;
+    }
+
+    .ticket-row-poster {
+        width: 72px;
+        height: 106px;
+    }
+
+    .ticket-row-actions {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-subtle);
+    }
+
+    .ticket-row-btns {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .filter-toolbar .filter-select,
+    .filter-toolbar .search-box {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .pill-desktop {
+        display: none;
+    }
+
+    .pill-mobile {
+        display: inline;
+    }
+
+    .showtime-count-pill {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.25;
+    }
+
+    .movie-card-footer .btn-sm {
+        padding: 5px 10px;
+        font-size: 0.76rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .brand-logo>span:not(.logo-badge) {
+        display: none;
+    }
+
+    .nav-auth {
+        gap: 6px;
+    }
+
+    .nav-auth .btn-sm {
+        padding: 8px 10px;
+        min-height: 40px;
+        min-width: 40px;
+        font-size: 0.76rem;
+    }
+
+    .user-pill {
+        padding: 4px 8px;
+        gap: 5px;
+    }
+
+    .user-pill-name {
+        max-width: 68px;
+        font-size: 0.75rem;
+    }
+
+    body[data-page="booking"] .container {
+        padding: 0 8px;
+    }
+
+    .seat-map-panel {
+        padding: 14px 5px;
+    }
+
+    .cinema-screen-wrap {
+        margin: var(--space-2) auto var(--space-6);
+    }
+}
+
+@media (max-width: 480px) {
+    .user-pill-name {
+        display: none;
+    }
+
+    .movie-detail-card {
+        grid-template-columns: 1fr;
+    }
+
+    .movie-detail-poster-frame {
+        width: 176px;
+        margin: 0 auto;
+    }
+
+    .showtime-slot-card {
+        width: calc(50% - 6px);
+        min-width: 156px;
+        flex: 1 1 156px;
+    }
+
+    .trust-pillars,
+    .demo-buttons,
+    .eticket-specs-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-methods-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin: 10px 0 12px;
+    }
+
+    .payment-method-option {
+        padding: 8px 4px;
+        min-height: 44px;
+        font-size: 0.78rem;
+    }
+
+    .simulated-qr-box {
+        padding: 10px 12px;
+        max-width: 184px;
+        margin-bottom: 12px;
+    }
+
+    .simulated-qr-box svg {
+        width: 92px;
+        height: 92px;
+    }
+
+    .modal-body .info-grid {
+        padding: 10px 0 4px;
+        margin-bottom: 0;
+        gap: 10px;
+    }
+
+    .modal-footer .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 9px 10px;
+        font-size: 0.82rem;
+    }
+
+    .user-pill .role-badge {
+        display: none;
+    }
+
+    /* Mobile Hero (390px): gọn gàng <= 1.2 màn hình, ghế to rõ, chú thích 1 dòng >= 16px */
+    .hero-banner {
+        padding: 16px 0 22px;
+    }
+
+    .hero-grid {
+        gap: 14px;
+    }
+
+    .hero-tag {
+        margin-bottom: 8px;
+        padding: 4px 10px;
+        font-size: 0.68rem;
+    }
+
+    .hero-title {
+        font-size: clamp(1.78rem, 7.6vw, 2.2rem);
+        margin-bottom: 8px;
+    }
+
+    .hero-desc {
+        font-size: 0.88rem;
+        line-height: 1.48;
+        margin-bottom: 12px;
+    }
+
+    .hero-actions {
+        gap: 8px;
+    }
+
+    .hero-actions .btn-lg {
+        flex: 1 1 154px;
+        padding: 10px 12px;
+        min-height: 44px;
+        font-size: 0.84rem;
+    }
+
+    .hero-hold-stage {
+        padding: 12px 10px;
+    }
+
+    .hero-actors-bar {
+        padding-bottom: 9px;
+        margin-bottom: 8px;
+        gap: 6px;
+    }
+
+    .hero-actors-pair {
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+
+    .hero-actor-chip {
+        padding: 4px 8px 4px 4px;
+        gap: 6px;
+    }
+
+    .hero-actor-avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 0.82rem;
+    }
+
+    .hero-actor-meta strong {
+        font-size: 0.72rem;
+    }
+
+    .hero-actor-meta span {
+        font-size: 0.63rem;
+    }
+
+    .hero-timer-dial {
+        width: 44px;
+        height: 44px;
+    }
+
+    .hero-timer-digits {
+        font-size: 0.69rem;
+    }
+
+    .hero-mini-screen {
+        margin-bottom: 8px;
+    }
+
+    .hero-sim-auditorium {
+        gap: 5px;
+        margin: 2px 0 8px;
+    }
+
+    .hero-mini-grid {
+        gap: 3px;
+    }
+
+    .hero-mini-row-label {
+        width: 11px;
+        font-size: 0.66rem;
+    }
+
+    .hero-mini-aisle {
+        width: 6px;
+    }
+
+    .hero-mini-seat {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 39px;
+        width: auto;
+        height: 36px;
+        min-height: 36px;
+        font-size: 0.68rem;
+        border-radius: 6px 6px 3px 3px;
+    }
+
+    .hero-mini-seat[data-actor]::after {
+        width: 16px;
+        height: 16px;
+        font-size: 0.56rem;
+        line-height: 12px;
+        top: -6px;
+        right: -4px;
+    }
+
+    .hero-stage-legend {
+        display: none;
+    }
+
+    .hero-stage-bottom {
+        padding-top: 8px;
+        min-height: 44px;
+        gap: 6px;
+    }
+
+    .hero-sim-story {
+        font-size: 1rem;
+        padding: 6px 8px;
+    }
+
+    .hero-behind-scenes {
+        font-size: 0.7rem;
+        padding: 6px 8px;
+    }
+
+    .btn-mechanism-toggle {
+        padding: 6px 8px;
+        font-size: 0.7rem;
+    }
+
+    .hero-feature-strip {
+        height: 60px;
+        padding: 6px 10px;
+        gap: 10px;
+    }
+
+    .eticket-main {
+        padding: var(--space-6);
+    }
+
+    .auth-header,
+    .auth-body {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .auth-tabs {
+        margin: 0 20px;
+    }
+}
+
+/* Chống tràn trên màn siêu hẹp 320px–374px */
+@media (max-width: 374px) {
+    .container {
+        padding: 0 12px;
+    }
+
+    .nav-auth .nav-admin-btn span {
+        display: none;
+    }
+
+    .nav-auth .nav-admin-btn {
+        padding: 8px;
+    }
+
+    .hero-actor-meta span {
+        display: none;
+    }
+
+    body[data-page="movies"] .movie-card-footer {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+}
+
+/* ============================================================================
+ * === [PHẦN 4 - IDEA #1: GÓC NHÌN KHÁN PHÒNG & NHẮC NHẸ GHẾ LẺ] START ===
+ * ============================================================================ */
+.seat-viewfinder-bar {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    background: rgba(15, 22, 36, 0.78);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 9px 14px;
+    margin: -12px auto 16px;
+    max-width: 560px;
+    min-height: 56px;
+}
+
+.seat-viewfinder-bar.visible {
+    display: flex;
+}
+
+.seat-viewfinder-bar.is-idle {
+    justify-content: center;
+    text-align: center;
+}
+
+.vf-idle-prompt {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
+.vf-Diagram {
+    flex-shrink: 0;
+    background: var(--bg-void);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xs);
+    padding: 2px 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.vf-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.vf-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: var(--fs-sm);
+    color: var(--text-primary);
+}
+
+.vf-badge {
+    font-size: 0.7rem;
+    font-weight: var(--fw-semibold);
+    color: var(--accent-gold);
+    background: var(--accent-gold-soft);
+    border: 1px solid var(--border-accent);
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+}
+
+.vf-desc {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+}
+
+.vf-mobile-only {
+    display: none;
+}
+
+.orphan-seat-hint {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 560px;
+    height: 36px;
+    max-height: 40px;
+    margin: 0 auto 12px;
+    padding: 4px 8px 4px 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    border-left: 3px solid var(--accent-gold);
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+    color: var(--text-primary);
+}
+
+.orphan-seat-hint.visible {
+    display: flex;
+}
+
+.orphan-hint-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.orphan-seat-hint strong {
+    color: var(--accent-gold);
+}
+
+.orphan-hint-close {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    border-radius: var(--radius-xs);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.orphan-hint-close:hover {
+    color: var(--text-primary);
+    border-color: var(--accent-gold);
+}
+
+/* Chuẩn hóa vùng chạm >= 40x40px cho MỌI nút và liên kết dưới 768px & tối ưu màn hình đầu tiên booking.html */
+@media (max-width: 767px) {
+    .brand-logo {
+        min-height: 40px;
+        min-width: 40px;
+        padding: 5px 0;
+    }
+
+    .btn,
+    .btn-sm,
+    .movie-card-footer .btn-sm,
+    .eticket-copy-btn,
+    .auth-tab-btn,
+    .date-tab-item,
+    .mobile-nav-item,
+    .modal-close-btn,
+    .gate-pass-close,
+    .btn-remove-single-seat,
+    details > summary {
+        min-height: 40px;
+        min-width: 40px;
+    }
+
+    .btn-sm,
+    .movie-card-footer .btn-sm,
+    .eticket-copy-btn {
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .gate-pass-close,
+    .modal-close-btn {
+        width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .site-footer a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        min-width: 40px;
+        padding: 8px 10px;
+        margin: -4px 0;
+    }
+
+    .alert-inline-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        min-width: 40px;
+        padding: 8px 10px;
+        margin-top: 4px;
+        border-radius: var(--radius-xs);
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .movie-card-body > a,
+    .schedule-movie-head > a,
+    .ticket-row-title > a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        min-width: 40px;
+        padding: 6px 0;
+    }
+
+    .btn-lab-header,
+    .vf-desktop-only {
+        display: none !important;
+    }
+
+    .vf-mobile-only {
+        display: inline;
+    }
+
+    body[data-page="booking"] main.section-block {
+        padding-top: 8px;
+        padding-bottom: 16px;
+    }
+
+    body[data-page="booking"] main > .section-header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    body[data-page="booking"] main > .section-header > div:first-child {
+        min-width: 0;
+        flex: 1;
+    }
+
+    body[data-page="booking"] main > .section-header .page-main-title {
+        font-size: 0.95rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body[data-page="booking"] main > .section-header .section-icon {
+        width: 17px;
+        height: 17px;
+    }
+
+    body[data-page="booking"] main > .section-header .section-subtitle {
+        display: none;
+    }
+
+    body[data-page="booking"] #btnBackToMovie {
+        padding: 8px 10px;
+        min-height: 40px;
+        min-width: 40px;
+        font-size: 0.74rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    body[data-page="booking"] .seat-map-panel {
+        padding: 10px 5px;
+    }
+
+    body[data-page="booking"] .seat-topbar {
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin-bottom: 8px;
+        padding-bottom: 7px;
+    }
+
+    body[data-page="booking"] .polling-indicator {
+        min-width: 0;
+        flex: 1;
+        font-size: 0.7rem;
+    }
+
+    body[data-page="booking"] #pollingStatusText {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body[data-page="booking"] .hold-timer-box {
+        padding: 3px 9px 3px 5px;
+        gap: 5px;
+        font-size: 0.7rem;
+        flex-shrink: 0;
+    }
+
+    body[data-page="booking"] .hold-ring {
+        width: 18px;
+        height: 18px;
+    }
+
+    body[data-page="booking"] .hold-ring::after {
+        width: 12px;
+        height: 12px;
+    }
+
+    body[data-page="booking"] .hold-timer-clock {
+        font-size: 0.88rem;
+    }
+
+    body[data-page="booking"] .cinema-screen-wrap {
+        margin: 0 auto 6px;
+    }
+
+    body[data-page="booking"] .cinema-screen-arc {
+        height: 8px;
+        margin-bottom: 3px;
+    }
+
+    body[data-page="booking"] .cinema-screen-label {
+        font-size: 0.64rem;
+        letter-spacing: 0.12em;
+    }
+
+    .seat-viewfinder-bar {
+        height: 38px;
+        max-height: 44px;
+        min-height: 0;
+        padding: 4px 10px;
+        gap: 8px;
+        margin: 0 auto 6px;
+    }
+
+    .seat-viewfinder-bar .vf-Diagram {
+        padding: 1px 3px;
+    }
+
+    .seat-viewfinder-bar .vf-Diagram svg {
+        width: 64px;
+        height: 26px;
+    }
+
+    .vf-mobile-summary {
+        font-size: 0.78rem;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .vf-mobile-summary strong {
+        color: var(--accent-gold);
+    }
+
+    .orphan-seat-hint {
+        height: 40px;
+        max-height: 40px;
+        margin: 0 auto 6px;
+        padding: 0 0 0 10px;
+        font-size: 0.75rem;
+    }
+
+    .orphan-hint-close {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        border: none;
+        background: transparent;
+    }
+
+    body[data-page="booking"] .seat-rows-container {
+        gap: 6px;
+        padding: 2px 0 8px;
+    }
+
+    body[data-page="booking"] .seat-legend {
+        gap: 6px 10px;
+        padding-top: 8px;
+        font-size: 0.68rem;
+    }
+}
+/* === [PHẦN 4 - IDEA #1] END === */
+
+/* ============================================================================
+ * === [PHẦN 4 - IDEA #2: TIỆN ÍCH VÉ ĐIỆN TỬ OFFLINE (.ICS, COPY, GATE PASS)] START ===
+ * ============================================================================ */
+.eticket-code-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.eticket-copy-btn {
+    min-height: 28px;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+}
+
+.gate-pass-card {
+    background: #ffffff;
+    color: #090c12;
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 360px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+
+.gate-pass-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.72rem;
+    font-weight: var(--fw-extrabold);
+    letter-spacing: 0.08em;
+    color: #334155;
+}
+
+.gate-pass-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: var(--fw-extrabold);
+    cursor: pointer;
+}
+
+@media (max-width: 767px) {
+    .eticket-copy-btn {
+        min-height: 40px;
+        min-width: 40px;
+        padding: 8px 14px;
+    }
+
+    .gate-pass-close {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+    }
+}
+
+.gate-pass-qr {
+    display: inline-flex;
+    padding: 12px;
+    border: 2px solid #0f172a;
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    margin-bottom: 12px;
+}
+
+.gate-pass-code {
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: var(--fw-extrabold);
+    letter-spacing: 0.05em;
+    color: #0f172a;
+    background: #f1f5f9;
+    border: 1px dashed #64748b;
+    padding: 6px 12px;
+    border-radius: var(--radius-xs);
+    display: inline-block;
+    margin-bottom: 12px;
+}
+
+.gate-pass-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--fs-sm);
+    color: #1e293b;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.gate-pass-note {
+    font-size: 0.72rem;
+    color: #64748b;
+    margin-top: 12px;
+}
+
+@media print {
+    .eticket-copy-btn,
+    .gate-pass-overlay {
+        display: none !important;
+    }
+}
+/* === [PHẦN 4 - IDEA #2] END === */
+
+/* ============================================================================
+ * 16B. KHỐI DÀNH CHO HỘI ĐỒNG (THU GỌN MẶC ĐỊNH) & GHI CHÚ ĐỘ TUỔI PHỤ HUYNH
+ * ============================================================================ */
+.age-rating-help,
+.age-rating-note {
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.age-rating-help {
+    margin: -10px 0 var(--space-6);
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+}
+
+.age-rating-note {
+    margin: 0 0 var(--space-4);
+}
+
+.jury-panel {
+    margin-top: var(--space-6);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: rgba(11, 15, 24, 0.72);
+}
+
+.jury-panel summary {
+    padding: 12px 16px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--text-secondary);
+    cursor: pointer;
+    list-style: none;
+}
+
+.jury-panel summary::before {
+    content: "+";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 10px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    color: var(--accent-gold);
+    font-weight: var(--fw-extrabold);
+    flex-shrink: 0;
+}
+
+.jury-panel[open] summary::before {
+    content: "−";
+}
+
+.jury-panel[open] summary {
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.jury-panel-body {
+    padding: 14px 16px 16px;
+}
+
+.jury-panel-list {
+    margin: 0 0 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+}
+
+.jury-panel-list code {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+
+.jury-panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ============================================================================
+ * 17. PREFERS-REDUCED-MOTION & CHẾ ĐỘ IN VÉ ĐIỆN TỬ (@media print)
+ * ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+    }
+
+    .site-header,
+    .site-footer,
+    .mobile-bottom-nav,
+    .hero-actions,
+    .eticket-actions {
+        display: none !important;
+    }
+
+    main.section-block {
+        padding: 0 !important;
+    }
+
+    .eticket-card {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 2px solid #0f172a !important;
+        box-shadow: none !important;
+        grid-template-columns: 1fr 20px 230px !important;
+        break-inside: avoid;
+    }
+
+    .eticket-perforation::before,
+    .eticket-perforation::after {
+        display: none !important;
+    }
+
+    .eticket-perf-line {
+        border-left: 2px dashed #64748b !important;
+    }
+
+    .eticket-specs-grid {
+        border-color: #cbd5e1 !important;
+    }
+
+    .eticket-stub {
+        background: #f8fafc !important;
+    }
+
+    .eticket-qr-frame {
+        border: 1px solid #cbd5e1 !important;
+    }
+
+    .eticket-film-title,
+    .info-item-value,
+    .info-item-value.highlight-gold,
+    .info-item-value.highlight-seat,
+    .eticket-stub-amount,
+    .eticket-code-badge {
+        color: #0f172a !important;
+        background: transparent !important;
+    }
+
+    .eticket-code-badge {
+        border: 1.5px solid #0f172a !important;
+    }
+
+    .eticket-cinema-brand,
+    .eticket-stub-eyebrow,
+    .eticket-film-sub,
+    .info-item-label,
+    .eticket-guide,
+    .eticket-qr-note,
+    .eticket-issued-at {
+        color: #334155 !important;
+    }
+
+    .eticket-guide strong {
+        color: #0f172a !important;
+    }
+
+    .ticket-status-pill.paid {
+        background: #ecfdf5 !important;
+        color: #065f46 !important;
+        border: 1.5px solid #059669 !important;
+    }
+
+    .ticket-status-pill.cancelled {
+        background: #fef2f2 !important;
+        color: #991b1b !important;
+        border: 1.5px solid #dc2626 !important;
+    }
+
+    .age-badge {
+        color: #0f172a !important;
+        background: #f1f5f9 !important;
+        border: 1px solid #475569 !important;
+    }
+}
