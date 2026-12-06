@@ -5,3 +5,4 @@ Thumbs.db
 *.log
 public/assets/img/avatars/*
 !public/assets/img/avatars/.gitkeep
+deploy_infinityfree/
