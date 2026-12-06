@@ -1,12 +1,4 @@
-/**
- * ============================================================================
- * TÊN FILE: public/assets/js/auth.js
- * MỤC ĐÍCH: Xử lý toàn bộ sự kiện trên trang public/login.html:
- *           - Chuyển đổi qua lại giữa 2 tab Đăng nhập và Đăng ký.
- *           - Kiểm tra dữ liệu đầu vào ở phía Client trước khi gửi request.
- *           - Gửi Fetch API tới api/auth.php kèm CSRF Token và bảo vệ return_url.
- * ============================================================================
- */
+// public/assets/js/auth.js
 
 document.addEventListener('DOMContentLoaded', async () => {
     const tabBtnLogin = document.getElementById('tabBtnLogin');
@@ -24,25 +16,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (urlParams.get('logged_out') === '1') {
         showAlert('Bạn đã đăng xuất thành công khỏi hệ thống CineGo.', 'success');
     }
+    if (urlParams.get('admin_required') === '1') {
+        showAlert('Trang quản trị dành riêng cho Quản trị viên. Mời bạn đăng nhập tài khoản quản trị để tiếp tục.', 'error');
+    }
 
     tabBtnLogin.addEventListener('click', () => switchTab('login'));
     tabBtnRegister.addEventListener('click', () => switchTab('register'));
-
-    document.getElementById('btnFillMember').addEventListener('click', () => {
-        switchTab('login');
-        document.getElementById('loginEmail').value = 'minhhung@cinego.vn';
-        document.getElementById('loginPassword').value = '123456';
-        clearFieldErrors();
-        showAlert('Đã điền tài khoản Thành viên mẫu. Nhấn "Đăng nhập vào CineGo" để tiếp tục.', 'success');
-    });
-
-    document.getElementById('btnFillAdmin').addEventListener('click', () => {
-        switchTab('login');
-        document.getElementById('loginEmail').value = 'admin@cinego.vn';
-        document.getElementById('loginPassword').value = '123456';
-        clearFieldErrors();
-        showAlert('Đã điền tài khoản Quản trị viên. Nhấn "Đăng nhập vào CineGo" để tiếp tục.', 'success');
-    });
 
     loginForm.addEventListener('submit', handleLoginSubmit);
     registerForm.addEventListener('submit', handleRegisterSubmit);
@@ -252,7 +231,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         submitBtn.disabled = false;
         submitBtn.classList.remove('is-loading');
-        submitBtn.textContent = 'Tạo tài khoản Thành viên';
+        submitBtn.textContent = 'Tạo tài khoản thành viên';
 
         if (!res.success) {
             showAlert(res.message || 'Đăng ký thất bại.', 'error');

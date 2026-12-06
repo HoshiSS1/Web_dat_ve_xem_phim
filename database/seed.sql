@@ -1,11 +1,6 @@
--- ============================================================================
--- TÊN FILE: database/seed.sql
--- MỤC ĐÍCH: Nạp dữ liệu mẫu ban đầu cho CSDL "cinego" (Tài khoản, Phim hư cấu,
---           Phòng chiếu, Sơ đồ ghế, Bảng giá, Suất chiếu 7 ngày tới, Vé mẫu).
--- AI GỌI FILE NÀY: Lập trình viên chạy file này sau khi đã chạy schema.sql.
--- ĐẦU VÀO: CSDL "cinego" đã có sẵn cấu trúc bảng từ schema.sql.
--- ĐẦU RA: Dữ liệu mẫu đầy đủ để kiểm thử mọi chức năng của hệ thống.
--- ============================================================================
+-- database/seed.sql
+
+SET NAMES utf8mb4;
 
 USE cinego;
 
@@ -34,20 +29,18 @@ ALTER TABLE movies        AUTO_INCREMENT = 1;
 ALTER TABLE users         AUTO_INCREMENT = 1;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- ============================================================================
--- 1. DỮ LIỆU BẢNG users (1 Admin + 2 Thành viên)
---    Mật khẩu chung cho cả 3 tài khoản là: 123456
---    Chuỗi băm bên dưới được tạo bởi password_hash('123456', PASSWORD_DEFAULT)
--- ============================================================================
+-- database/seed.sql
 INSERT INTO users (id, full_name, email, phone, password_hash, role, is_active) VALUES
 (1, 'Quản Trị Viên CineGo', 'admin@cinego.vn', '0905000111', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'admin', 1),
 (2, 'Nguyễn Minh Hưng', 'minhhung@cinego.vn', '0905123456', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
-(3, 'Trần Gia Huy', 'giahuy@cinego.vn', '0905654321', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1);
+(3, 'Trần Gia Huy', 'giahuy@cinego.vn', '0905654321', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
+(4, 'Lê Thị Minh Châu', 'minhchau@cinego.vn', '0914234567', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
+(5, 'Phạm Quốc Bảo', 'quocbao@cinego.vn', '0935345678', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
+(6, 'Võ Hoàng Yến Nhi', 'yennhi@cinego.vn', '0987456789', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
+(7, 'Đặng Tuấn Kiệt', 'tuankiet@cinego.vn', '0978567890', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
+(8, 'Hoàng Ngọc Ánh', 'ngocanh@cinego.vn', '0906678901', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1);
 
--- ============================================================================
--- 2. DỮ LIỆU BẢNG movies (10 bộ phim hư cấu: 7 đang chiếu + 3 sắp chiếu)
---    Poster tự tạo không chữ, lưu tại assets/img/posters/movie1.png ... movie10.png
--- ============================================================================
+-- database/seed.sql
 INSERT INTO movies (id, title, slug, genre, duration_minutes, director, cast_members, age_rating, description, poster_url, trailer_url, release_date, status) VALUES
 (1, 'Đêm Sao Rơi', 'dem-sao-roi', 'Giả tưởng', 118, 'Lê Hoàng Nam', 'Thanh Tú, Quốc Trường, Minh Dự', 'T13',
  'Cô gái trẻ đứng trên ngọn đồi lộng gió ngắm nhìn bầu trời đêm tím xanh đầy sao băng rơi. Mỗi vì sao vụt qua lại đánh thức những mảnh ký ức lấp lánh tưởng chừng đã tan biến trong gió.',
@@ -71,35 +64,52 @@ INSERT INTO movies (id, title, slug, genre, duration_minutes, director, cast_mem
 
 (6, 'Mùa Hè Cũ', 'mua-he-cu', 'Tình cảm', 104, 'Nguyễn Nhật Trung', 'Tuấn Trần, Trúc Anh, Trần Nghĩa', 'K',
  'Ba người bạn thời niên thiếu ngồi bên hiên ngôi nhà gỗ ven biển ngắm hoàng hôn hồng cam rực rỡ, cùng ôn lại lời hẹn ước mùa hè năm ấy trước khi mỗi người bước sang một ngả đường riêng.',
- 'assets/img/posters/movie6.png', NULL, CURDATE(), 'now_showing'),
+ 'assets/img/posters/movie6.png', NULL, DATE_ADD(CURDATE(), INTERVAL 5 DAY), 'coming_soon'),
 
-(7, 'Cổng Thời Gian', 'cong-thoi-gian', 'Phiêu lưu', 126, 'Victor Vũ Giả Định', 'Thuận Nguyễn, Tiểu Vy', 'T13',
+(7, 'Cổng Thời Gian', 'cong-thoi-gian', 'Phiêu lưu', 126, 'Hoàng Vũ', 'Thuận Nguyễn, Tiểu Vy', 'T13',
  'Một cánh cổng đá cổ xưa bất ngờ phát sáng trên đỉnh núi, mở ra lối đi xuyên thời gian dẫn tới thành phố biển tương lai rực rỡ ánh đèn bên những cây cầu bắc qua dòng sông lớn.',
- 'assets/img/posters/movie7.png', NULL, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'now_showing'),
+ 'assets/img/posters/movie7.png', NULL, DATE_ADD(CURDATE(), INTERVAL 8 DAY), 'coming_soon'),
 
 (8, 'Rừng Thì Thầm', 'rung-thi-tham', 'Gia đình', 98, 'Trần Lý', 'Kiều Minh Tuấn, Diệu Nhi, Bé Bảo Ngọc', 'P',
  'Chuyến dã ngoại đưa cả gia đình lạc vào khu rừng nguyên sinh huyền diệu ngập tràn nấm phát sáng xanh ngọc và những linh hồn rừng nhỏ bé dễ thương luôn bảo vệ thiên nhiên.',
  'assets/img/posters/movie8.png', NULL, DATE_ADD(CURDATE(), INTERVAL 7 DAY), 'coming_soon'),
 
-(9, 'Nhà Hát Ma', 'nha-hat-ma', 'Kinh dị', 110, 'Phan Gia Nhật Linh Giả Định', 'Quang Sự, Thúy Ngân', 'T18',
+(9, 'Nhà Hát Ma', 'nha-hat-ma', 'Kinh dị', 110, 'Phan Nhật Linh', 'Quang Sự, Thúy Ngân', 'T18',
  'Bên trong nhà hát kịch bỏ hoang với tấm rèm nhung đỏ rách nát, một chùm đèn sân khấu duy nhất tự động bật sáng mỗi đêm, rọi thẳng vào chiếc ghế trống cùng bóng mờ bí ẩn phía sau.',
  'assets/img/posters/movie9.png', NULL, DATE_ADD(CURDATE(), INTERVAL 10 DAY), 'coming_soon'),
 
-(10, 'Chuyến Tàu Đêm', 'chuyen-tau-dem', 'Trinh thám', 115, 'Lê Thanh Sơn Giả Định', 'Johnny Trí Nguyễn, Nhã Phương', 'T16',
+(10, 'Chuyến Tàu Đêm', 'chuyen-tau-dem', 'Trinh thám', 115, 'Lê Thanh Sơn', 'Johnny Trí Nguyễn, Nhã Phương', 'T16',
  'Đoàn tàu tốc hành lao xuyên màn sương đêm dày đặc với những ô cửa sổ sáng vàng ấm áp. Ở toa cuối cùng, một bóng người bí ẩn lặng lẽ quan sát từng hành khách để truy tìm hung thủ.',
- 'assets/img/posters/movie10.png', NULL, DATE_ADD(CURDATE(), INTERVAL 14 DAY), 'coming_soon');
+ 'assets/img/posters/movie10.png', NULL, DATE_ADD(CURDATE(), INTERVAL 14 DAY), 'coming_soon'),
 
--- ============================================================================
--- 3. DỮ LIỆU BẢNG rooms (3 Phòng chiếu tại CineGo Đà Nẵng)
--- ============================================================================
+(11, 'Hồ Sơ Đêm Mưa', 'ho-so-dem-mua', 'Hình sự', 116, 'Nguyễn Quốc Việt', 'Quang Tuấn, Diễm My, Quốc Huy', 'T16',
+ 'Một điều tra viên kỳ cựu nhận được tập hồ sơ nặc danh mở lại vụ mất tích kéo dài mười năm tại cảng biển miền Trung. Càng lần theo nhân chứng cũ, anh càng phát hiện hung thủ đang ẩn mình ngay trong chính đội điều tra. Cuộc đấu trí căng thẳng trong đêm bão buộc anh phải chọn giữa sự thật và sự an toàn của gia đình.',
+ 'assets/img/posters/movie11.png', NULL, DATE_SUB(CURDATE(), INTERVAL 6 DAY), 'now_showing'),
+
+(12, 'Bếp Nhỏ Phố Cổ', 'bep-nho-pho-co', 'Gia đình', 102, 'Trần Thanh Hải', 'NSND Hồng Vân, Tuấn Trần, Uyển Ân', 'P',
+ 'Ba thế hệ trong một gia đình Đà Nẵng đứng trước nguy cơ mất quán mì Quảng gia truyền khi người con trai út muốn chuyển sang kinh doanh hiện đại. Những màn tranh cãi dở khóc dở cười trong gian bếp dần hé lộ nỗi lòng giấu kín của từng thành viên. Trước ngày lễ hội ẩm thực lớn, cả nhà phải chung tay tìm lại hương vị gắn kết mọi người.',
+ 'assets/img/posters/movie12.png', NULL, DATE_SUB(CURDATE(), INTERVAL 4 DAY), 'now_showing'),
+
+(13, 'Đường Đua Bão Cát', 'duong-dua-bao-cat', 'Hành động', 124, 'Phạm Đức Minh', 'Liên Bỉnh Phát, Rima Thanh Vy, Anh Tú', 'T13',
+ 'Từng bị cấm thi đấu sau một tai nạn oan uổng, tay đua trẻ chấp nhận tham gia giải đua địa hình khắc nghiệt nhất châu Á để minh oan cho đội cơ khí của mình. Giữa bão cát mù mịt và những chiêu trò phá hoại từ đối thủ, anh phải dựa vào bản lĩnh cùng người hoa tiêu mới để cán đích.',
+ 'assets/img/posters/movie13.png', NULL, DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'now_showing'),
+
+(14, 'Bản Giao Hưởng Mùa Thu', 'ban-giao-huong-mua-thu', 'Tình cảm', 108, 'Lê Bảo Trâm', 'Kaity Nguyễn, Trần Nghĩa, Hứa Vĩ Văn', 'K',
+ 'Một nghệ sĩ violin sắp mất thính lực tình cờ gặp chàng kỹ sư âm thanh đam mê phục chế đĩa nhạc cũ tại thành phố biển. Họ cùng nhau hoàn thiện bản nhạc dang dở của người thầy quá cố trước buổi hòa nhạc cuối mùa thu. Tình yêu lặng lẽ nảy nở giữa những nốt nhạc giúp cả hai vượt qua nỗi sợ lớn nhất của đời mình.',
+ 'assets/img/posters/movie14.png', NULL, DATE_ADD(CURDATE(), INTERVAL 4 DAY), 'coming_soon'),
+
+(15, 'Pháo Đài Trên Mây', 'phao-dai-tren-may', 'Hoạt hình', 99, 'Đặng Minh Khôi', 'Lồng tiếng: Thành Lộc, Lâm Vỹ Dạ, Bé Bảo Ngọc', 'P',
+ 'Cậu bé học việc sửa đồng hồ vô tình đánh thức chiếc la bàn cổ dẫn tới thành phố lơ lửng ẩn sau tầng mây. Cùng cô bạn phi công tập sự và chú robot hậu đậu, cậu phải ngăn chặn âm mưu đánh cắp nguồn năng lượng giữ cho cả thành phố không rơi xuống mặt đất.',
+ 'assets/img/posters/movie15.png', NULL, DATE_ADD(CURDATE(), INTERVAL 12 DAY), 'coming_soon');
+
+-- database/seed.sql
 INSERT INTO rooms (id, name, total_rows, total_cols, screen_type, status) VALUES
 (1, 'Phòng 01 - Hàn Giang', 6, 8, '2D Tiêu chuẩn', 'active'),
 (2, 'Phòng 02 - Sơn Trà', 6, 10, '2D Màn hình lớn', 'active'),
-(3, 'Phòng 03 - Mỹ Khê', 6, 6, 'Phòng chiếu VIP', 'active');
+(3, 'Phòng 03 - Mỹ Khê', 6, 6, 'Phòng chiếu VIP', 'active'),
+(4, 'Phòng 04 - Ngũ Hành Sơn', 6, 8, '2D Tiêu chuẩn', 'active');
 
--- ============================================================================
--- 4. DỮ LIỆU BẢNG seats (Sơ đồ ghế cho 3 phòng: Hàng A-B Thường, C-E VIP, F Đôi)
--- ============================================================================
+-- database/seed.sql
 
 -- 4.1. Phòng 01 (6 hàng A-F x 8 cột = 48 ghế)
 INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
@@ -158,13 +168,22 @@ INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
 -- Hàng F (Ghế Đôi - Couple)
 (3,'F',1,'F1','couple'),(3,'F',2,'F2','couple'),(3,'F',3,'F3','couple'),(3,'F',4,'F4','couple'),(3,'F',5,'F5','couple'),(3,'F',6,'F6','couple');
 
--- ============================================================================
--- 5. DỮ LIỆU BẢNG price_rules (Bảng giá theo Loại ghế x Khung giờ)
---    - morning: Trước 12:00 (Thứ 2 - Thứ 6)
---    - afternoon: Từ 12:00 đến trước 17:00 (Thứ 2 - Thứ 6)
---    - evening: Từ 17:00 trở đi (Thứ 2 - Thứ 6)
---    - weekend: Cả ngày Thứ 7 và Chủ Nhật
--- ============================================================================
+-- 4.4. Phòng 04 (6 hàng A-F x 8 cột = 48 ghế, thêm sau cùng để giữ nguyên seat_id 1..144)
+INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
+(4,'A',1,'A1','standard'),(4,'A',2,'A2','standard'),(4,'A',3,'A3','standard'),(4,'A',4,'A4','standard'),
+(4,'A',5,'A5','standard'),(4,'A',6,'A6','standard'),(4,'A',7,'A7','standard'),(4,'A',8,'A8','standard'),
+(4,'B',1,'B1','standard'),(4,'B',2,'B2','standard'),(4,'B',3,'B3','standard'),(4,'B',4,'B4','standard'),
+(4,'B',5,'B5','standard'),(4,'B',6,'B6','standard'),(4,'B',7,'B7','standard'),(4,'B',8,'B8','standard'),
+(4,'C',1,'C1','vip'),(4,'C',2,'C2','vip'),(4,'C',3,'C3','vip'),(4,'C',4,'C4','vip'),
+(4,'C',5,'C5','vip'),(4,'C',6,'C6','vip'),(4,'C',7,'C7','vip'),(4,'C',8,'C8','vip'),
+(4,'D',1,'D1','vip'),(4,'D',2,'D2','vip'),(4,'D',3,'D3','vip'),(4,'D',4,'D4','vip'),
+(4,'D',5,'D5','vip'),(4,'D',6,'D6','vip'),(4,'D',7,'D7','vip'),(4,'D',8,'D8','vip'),
+(4,'E',1,'E1','vip'),(4,'E',2,'E2','vip'),(4,'E',3,'E3','vip'),(4,'E',4,'E4','vip'),
+(4,'E',5,'E5','vip'),(4,'E',6,'E6','vip'),(4,'E',7,'E7','vip'),(4,'E',8,'E8','vip'),
+(4,'F',1,'F1','couple'),(4,'F',2,'F2','couple'),(4,'F',3,'F3','couple'),(4,'F',4,'F4','couple'),
+(4,'F',5,'F5','couple'),(4,'F',6,'F6','couple'),(4,'F',7,'F7','couple'),(4,'F',8,'F8','couple');
+
+-- database/seed.sql
 INSERT INTO price_rules (seat_type, time_slot, price, description) VALUES
 -- Ghế Thường (standard)
 ('standard', 'morning',    55000.00, 'Ghế Thường - Suất Sáng (Trước 12h, T2-T6)'),
@@ -182,11 +201,7 @@ INSERT INTO price_rules (seat_type, time_slot, price, description) VALUES
 ('couple',   'evening',   175000.00, 'Ghế Đôi - Suất Tối (Sau 17h, T2-T6)'),
 ('couple',   'weekend',   190000.00, 'Ghế Đôi - Cuối tuần (Thứ 7, Chủ Nhật)');
 
--- ============================================================================
--- 6. DỮ LIỆU BẢNG showtimes (Trải đều 7 ngày tới + 1 suất quá khứ để test ẩn suất)
---    Sử dụng TIMESTAMP(CURDATE(), 'HH:MM:SS') và DATE_ADD để dữ liệu luôn mới
---    bất kể ngày nào sinh viên import file SQL đi bảo vệ đồ án.
--- ============================================================================
+-- database/seed.sql
 INSERT INTO showtimes (id, movie_id, room_id, start_time, end_time, base_price, status) VALUES
 -- 1 Suất chiếu đã qua (hôm qua) -> dùng để kiểm tra yêu cầu "Suất chiếu đã qua tự ẩn"
 (1, 1, 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '19:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '21:00:00'), 65000.00, 'scheduled'),
@@ -212,33 +227,38 @@ INSERT INTO showtimes (id, movie_id, room_id, start_time, end_time, base_price, 
 (15, 2, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '14:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '16:20:00'), 65000.00, 'scheduled'),
 (16, 4, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '09:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '10:40:00'), 65000.00, 'scheduled'),
 (17, 5, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '19:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '21:15:00'), 65000.00, 'scheduled'),
-(18, 6, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '20:15:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '22:00:00'), 65000.00, 'scheduled'),
+(18, 13, 4, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '20:15:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '22:25:00'), 65000.00, 'scheduled'),
 
 -- NGÀY +3 DAYS
 (19, 1, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '18:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '20:00:00'), 65000.00, 'scheduled'),
 (20, 3, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '14:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '15:55:00'), 65000.00, 'scheduled'),
-(21, 6, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '11:45:00'), 65000.00, 'scheduled'),
+(21, 11, 4, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '12:00:00'), 65000.00, 'scheduled'),
 
 -- NGÀY +4 DAYS
 (22, 2, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 4 DAY), '20:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 4 DAY), '21:50:00'), 65000.00, 'scheduled'),
 (23, 4, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 4 DAY), '09:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 4 DAY), '11:10:00'), 65000.00, 'scheduled'),
 (24, 5, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 4 DAY), '15:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 4 DAY), '17:45:00'), 65000.00, 'scheduled'),
 
--- NGÀY +5 DAYS (Phim số 7 Huyền Thoại Ngũ Hành Sơn bắt đầu khởi chiếu)
-(25, 7, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '19:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '21:10:00'), 65000.00, 'scheduled'),
+-- NGÀY +5 DAYS
+(25, 12, 4, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '19:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '20:50:00'), 65000.00, 'scheduled'),
 (26, 1, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '20:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '22:30:00'), 65000.00, 'scheduled'),
-(27, 6, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '14:15:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '16:00:00'), 65000.00, 'scheduled'),
+(27, 13, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '14:15:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 5 DAY), '16:25:00'), 65000.00, 'scheduled'),
 
 -- NGÀY +6 DAYS
-(28, 7, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '12:10:00'), 65000.00, 'scheduled'),
-(29, 7, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '19:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '21:40:00'), 65000.00, 'scheduled'),
-(30, 5, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '18:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '20:15:00'), 65000.00, 'scheduled');
+(28, 13, 4, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '10:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '12:10:00'), 65000.00, 'scheduled'),
+(29, 11, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '19:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '21:30:00'), 65000.00, 'scheduled'),
+(30, 5, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '18:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 6 DAY), '20:15:00'), 65000.00, 'scheduled'),
 
--- ============================================================================
--- 7. DỮ LIỆU MẪU BẢNG bookings & booking_seats
---    Tạo sẵn 1 đơn đặt vé thành công ở suất chiếu số 7 (Ngày mai 09:30, Phòng 1)
---    với 2 ghế VIP C4 (id=20) và C5 (id=21) để thấy ngay ghế "đã đặt" trên sơ đồ.
--- ============================================================================
+-- SUẤT CHIẾU CHO 4 PHIM ĐANG CHIẾU MỚI (ID 11, 12, 13, 14) - KHÔNG TRÙNG KHUNG GIỜ PHÒNG
+(31, 11, 3, TIMESTAMP(CURDATE(), '17:30:00'), TIMESTAMP(CURDATE(), '19:30:00'), 65000.00, 'scheduled'),
+(32, 12, 2, TIMESTAMP(CURDATE(), '16:30:00'), TIMESTAMP(CURDATE(), '18:15:00'), 65000.00, 'scheduled'),
+(33, 13, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '14:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '16:40:00'), 65000.00, 'scheduled'),
+(34, 14, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '10:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '12:25:00'), 65000.00, 'scheduled'),
+(35, 11, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '19:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '21:30:00'), 65000.00, 'scheduled'),
+(36, 12, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '14:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '15:45:00'), 65000.00, 'scheduled'),
+(37, 13, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '19:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '21:40:00'), 65000.00, 'scheduled');
+
+-- database/seed.sql
 INSERT INTO bookings (id, booking_code, user_id, showtime_id, seat_snapshot, total_amount, payment_method, status, booked_at) VALUES
 (1, 'CG-DEMO-0001', 2, 7, 'C4, C5', 140000.00, 'SIMULATED_QR', 'paid', NOW());
 

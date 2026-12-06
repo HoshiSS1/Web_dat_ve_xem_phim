@@ -1,18 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/seats.php
- * MỤC ĐÍCH: Cung cấp các API tương tác với Sơ đồ ghế theo thời gian thực:
- *           1. ?action=map         (GET)  : Lấy sơ đồ ghế kèm trạng thái & giá vé.
- *           2. ?action=hold        (POST) : Giữ ghế tạm 5 phút (Transaction + FOR UPDATE).
- *           3. ?action=release     (POST) : Bỏ chọn (nhả) 1 ghế đang giữ.
- *           4. ?action=release_all (POST) : Bỏ chọn tất cả ghế đang giữ của mình.
- *           5. ?action=cleanup     (GET)  : Dọn dẹp các bản ghi giữ ghế đã hết hạn.
- * AI GỌI FILE NÀY: Giao diện public/booking.html (thông qua public/assets/js/booking.js).
- * ĐẦU VÀO: Tham số showtime_id, seat_id và Header X-CSRF-Token (với các lệnh POST).
- * ĐẦU RA: JSON chuẩn chứa sơ đồ ghế cập nhật mới nhất.
- * ============================================================================
- */
+// api/seats.php
 
 declare(strict_types=1);
 
@@ -46,7 +33,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/seats.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     error_log('[CineGo Seats PDO] ' . $pdoEx->getMessage());
@@ -68,7 +55,7 @@ function handleGetSeatMap(): void
 
     $showtimeId = filter_input(INPUT_GET, 'showtime_id', FILTER_VALIDATE_INT);
     if (!$showtimeId || $showtimeId <= 0) {
-        sendJson(false, 'Mã suất chiếu (showtime_id) không hợp lệ.', [], 400);
+        sendJson(false, 'Mã suất chiếu không hợp lệ.', [], 400);
     }
 
     $pdo = getDB();

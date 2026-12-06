@@ -1,18 +1,4 @@
-/**
- * ============================================================================
- * TÊN FILE: admin/admin.js
- * MỤC ĐÍCH: Điều khiển toàn bộ nghiệp vụ phía Client cho trang Quản trị viên
- *           (admin/index.html):
- *           1. Kiểm tra phiên đăng nhập Admin; nếu không đủ quyền thì chuyển hướng.
- *           2. Vẽ KPI Dashboard & 2 Biểu đồ Doanh thu (Theo ngày / Theo phim) bằng CSS.
- *           3. CRUD Phim (tích hợp kiểm tra file Poster JPG/PNG/WEBP <= 2MB ở Client).
- *           4. CRUD Phòng chiếu & tự động sinh sơ đồ ghế.
- *           5. CRUD Suất chiếu & hiển thị cảnh báo nếu trùng giờ phòng chiếu.
- *           6. Quản lý Bảng giá vé 12 mức (Loại ghế x Khung giờ).
- *           7. Xem & Lọc Danh sách vé đã bán theo Ngày chiếu / Phim / Trạng thái.
- * AI GỌI FILE NÀY: Được nhúng trong file admin/index.html.
- * ============================================================================
- */
+// admin/admin.js
 
 document.addEventListener('DOMContentLoaded', async () => {
     const e = CineGoAPI.escapeHtml;
@@ -22,7 +8,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Biến lưu đệm danh sách phim, phòng chiếu và trang người dùng hiện tại
     let cachedMovies = [];
     let cachedRooms = [];
+    let cachedAdminShowtimes = [];
+    let adminShowtimePage = 1;
+    let adminShowtimeFiltersBound = false;
+    const ADMIN_SHOWTIMES_PER_PAGE = 12;
     let currentUsersPage = 1;
+    let lastHighlightedUserId = 0;
 
     // Gắn sự kiện chuyển đổi giữa các Tab Quản trị ngay khi DOM sẵn sàng
     document.querySelectorAll('#adminTabsNav .admin-tab-btn').forEach((btn) => {
@@ -36,12 +27,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (panel) panel.classList.add('active');
         });
     });
-
-    // Bước 1: Đồng bộ phiên đăng nhập và kiểm tra quyền Admin
     const user = await CineGoAPI.syncSession();
     if (!user || user.role !== 'admin') {
-        alert('Trang này dành cho Quản trị viên. Mời bạn đăng nhập bằng tài khoản quản trị (admin@cinego.vn).');
-        window.location.href = publicRoot + 'login.html?return_url=' + encodeURIComponent('../admin/index.html');
+        window.location.href = publicRoot + 'login.html?return_url=' + encodeURIComponent('../admin/index.html') + '&admin_required=1';
         return;
     }
 
@@ -49,8 +37,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const todayStr = new Date().toISOString().slice(0, 10);
     document.getElementById('movieReleaseDate').value = todayStr;
     document.getElementById('showtimeStartTime').value = `${todayStr}T19:30`;
-
-    // Bước 3: Tải toàn bộ dữ liệu khởi tạo cho Dashboard và các bảng
     await Promise.all([
         loadDashboardStats(),
         loadAdminMovies(),
@@ -62,7 +48,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     ]);
 
     function formatCurrency(amount) {
-        return Number(amount || 0).toLocaleString('vi-VN') + ' đ';
+        return Number(amount || 0).toLocaleString('vi-VN') + '\u00A0đ';
+    }
+
+    function getMovieStatusLabel(status) {
+        if (status === 'now_showing') return 'Đang chiếu';
+        if (status === 'coming_soon') return 'Sắp chiếu';
+        if (status === 'ended') return 'Ngừng chiếu';
+        return String(status || '');
+    }
+
+    function getSeatTypeLabel(type) {
+        if (type === 'vip') return 'Ghế VIP';
+        if (type === 'couple') return 'Ghế đôi';
+        return 'Ghế thường';
+    }
+
+    function getTimeSlotViLabel(slot) {
+        const map = {
+            morning: 'Suất sáng',
+            afternoon: 'Suất chiều',
+            evening: 'Suất tối',
+            weekend: 'Cuối tuần',
+            'Suất Sáng': 'Suất sáng',
+            'Suất Chiều': 'Suất chiều',
+            'Suất Tối': 'Suất tối',
+            'Cuối Tuần': 'Cuối tuần',
+            'Tiêu Chuẩn': 'Tiêu chuẩn'
+        };
+        return map[slot] || String(slot || '');
+    }
+
+    function normalizeRuleDesc(desc) {
+        return String(desc || '')
+            .replace(/Ghế Thường/g, 'Ghế thường')
+            .replace(/Ghế Đôi/g, 'Ghế đôi')
+            .replace(/Suất Sáng/g, 'Suất sáng')
+            .replace(/Suất Chiều/g, 'Suất chiều')
+            .replace(/Suất Tối/g, 'Suất tối')
+            .replace(/Cuối Tuần/g, 'Cuối tuần')
+            .replace(/Chủ Nhật/g, 'Chủ nhật');
     }
 
     function showGlobalAlert(message, type = 'success') {
@@ -72,19 +97,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function resolvePosterSrc(posterUrl) {
-        if (!posterUrl) return publicRoot + 'assets/img/no-poster.png';
-        if (posterUrl.startsWith('http://') || posterUrl.startsWith('https://')) {
-            return posterUrl;
-        }
-        return publicRoot + posterUrl.replace(/^\/+/, '');
+        return CineGoAPI.resolvePosterUrl(posterUrl, publicRoot);
+    }
+
+    function renderTableStateRow(colSpan, text, isError = false) {
+        const color = isError ? 'var(--danger-text)' : 'var(--text-secondary)';
+        return `<tr><td colspan="${colSpan}" style="text-align: center; padding: 20px 12px; color: ${color};">${e(text)}</td></tr>`;
     }
 
     /* ========================================================================
      * 1. DASHBOARD KPI & BIỂU ĐỒ DOANH THU BẰNG CSS (api/admin/stats.php)
      * ======================================================================== */
     async function loadDashboardStats() {
+        const chartDateEl = document.getElementById('chartRevenueByDate');
+        const chartMovieEl = document.getElementById('chartRevenueByMovie');
+        if (chartDateEl && !chartDateEl.innerHTML.trim()) {
+            chartDateEl.innerHTML = '<div style="color: var(--text-secondary);">Đang tải dữ liệu doanh thu theo ngày...</div>';
+        }
+        if (chartMovieEl && !chartMovieEl.innerHTML.trim()) {
+            chartMovieEl.innerHTML = '<div style="color: var(--text-secondary);">Đang tải dữ liệu doanh thu theo phim...</div>';
+        }
+
         const res = await CineGoAPI.request('admin/stats.php?action=overview');
-        if (!res.success) return;
+        if (!res.success) {
+            const errMsg = res.message || 'Không thể tải dữ liệu thống kê doanh thu.';
+            if (chartDateEl) chartDateEl.innerHTML = `<div style="color: var(--danger-text);">${e(errMsg)}</div>`;
+            if (chartMovieEl) chartMovieEl.innerHTML = `<div style="color: var(--danger-text);">${e(errMsg)}</div>`;
+            return;
+        }
 
         const kpi = res.data.kpi || {};
         const byDate = res.data.revenue_by_date || [];
@@ -92,13 +132,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         document.getElementById('kpiTotalRevenue').textContent = formatCurrency(kpi.total_revenue);
         document.getElementById('kpiPaidOrders').textContent =
-            `${Number(kpi.paid_bookings_count)} đơn (Hủy: ${Number(kpi.cancelled_bookings_count)})`;
-        document.getElementById('kpiSeatsSold').textContent = `${Number(kpi.total_seats_sold)} ghế`;
+            `${Number(kpi.paid_bookings_count)} / ${Number(kpi.cancelled_bookings_count)}`;
+        document.getElementById('kpiSeatsSold').textContent = `${Number(kpi.total_seats_sold)}\u00A0ghế`;
         document.getElementById('kpiMoviesMembers').textContent =
-            `${Number(kpi.active_movies_count)} phim / ${Number(kpi.total_members_count)} TV`;
+            `${Number(kpi.active_movies_count)} / ${Number(kpi.total_members_count)}`;
 
         // Vẽ Biểu đồ 1: Doanh thu theo Ngày chiếu bằng CSS Bar
-        const chartDateEl = document.getElementById('chartRevenueByDate');
         if (byDate.length === 0) {
             chartDateEl.innerHTML = '<div style="color: var(--text-secondary);">Chưa có dữ liệu doanh thu theo ngày.</div>';
         } else {
@@ -108,8 +147,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return `
                     <div class="css-bar-item">
                         <div class="css-bar-header">
-                            <span><strong>${e(CineGoAPI.formatDateVi(item.date_label))}</strong> (${Number(item.orders_count)} đơn)</span>
-                            <strong style="color: var(--accent-gold);">${formatCurrency(item.revenue)}</strong>
+                            <span><strong>${e(CineGoAPI.formatDateVi(item.date_label))}</strong> (${Number(item.orders_count)}\u00A0đơn đặt vé)</span>
+                            <strong style="color: var(--accent);">${formatCurrency(item.revenue)}</strong>
                         </div>
                         <div class="css-bar-track">
                             <div class="css-bar-fill" style="width: ${percent}%;"></div>
@@ -119,34 +158,78 @@ document.addEventListener('DOMContentLoaded', async () => {
             }).join('');
         }
 
-        // Vẽ Biểu đồ 2: Doanh thu theo Bộ phim bằng CSS Bar
-        const chartMovieEl = document.getElementById('chartRevenueByMovie');
-        const maxMovieRev = Math.max(...byMovie.map((m) => m.revenue), 1);
-        chartMovieEl.innerHTML = byMovie.map((m) => {
-            const percent = m.revenue > 0 ? Math.max(6, Math.round((m.revenue / maxMovieRev) * 100)) : 2;
-            return `
-                <div class="css-bar-item">
-                    <div class="css-bar-header">
-                        <span><strong>${e(m.movie_title)}</strong> (${Number(m.seats_sold)} ghế)</span>
-                        <strong style="color: #34d399;">${formatCurrency(m.revenue)}</strong>
-                    </div>
-                    <div class="css-bar-track">
-                        <div class="css-bar-fill green" style="width: ${percent}%;"></div>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        // Vẽ Biểu đồ 2: Doanh thu theo Bộ phim bằng CSS Bar (mặc định Top 6, có nút mở rộng)
+        if (byMovie.length === 0) {
+            chartMovieEl.innerHTML = '<div style="color: var(--text-secondary);">Chưa có dữ liệu doanh thu theo bộ phim.</div>';
+        } else {
+            const sortedMovies = [...byMovie].sort((a, b) => Number(b.revenue || 0) - Number(a.revenue || 0));
+            const maxMovieRev = Math.max(...sortedMovies.map((m) => Number(m.revenue || 0)), 1);
+            const TOP_MOVIE_LIMIT = 6;
+            let showAllMoviesRev = false;
+
+            const renderMovieRevChart = () => {
+                const visible = showAllMoviesRev ? sortedMovies : sortedMovies.slice(0, TOP_MOVIE_LIMIT);
+                let chartHtml = visible.map((m) => {
+                    const rev = Number(m.revenue || 0);
+                    const percent = rev > 0 ? Math.max(6, Math.round((rev / maxMovieRev) * 100)) : 2;
+                    return `
+                        <div class="css-bar-item">
+                            <div class="css-bar-header">
+                                <span><strong>${e(m.movie_title)}</strong> (${Number(m.seats_sold)}\u00A0ghế)</span>
+                                <strong style="color: var(--success);">${formatCurrency(rev)}</strong>
+                            </div>
+                            <div class="css-bar-track">
+                                <div class="css-bar-fill green" style="width: ${percent}%;"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                if (sortedMovies.length > TOP_MOVIE_LIMIT) {
+                    chartHtml += `
+                        <div class="admin-chart-toggle-wrap">
+                            <button type="button" class="btn btn-outline btn-sm" id="btnToggleMovieRevChart">
+                                ${showAllMoviesRev ? 'Thu gọn' : `Xem tất cả (${sortedMovies.length} phim)`}
+                            </button>
+                        </div>
+                    `;
+                }
+
+                chartMovieEl.innerHTML = chartHtml;
+                const toggleBtn = document.getElementById('btnToggleMovieRevChart');
+                if (toggleBtn) {
+                    toggleBtn.addEventListener('click', () => {
+                        showAllMoviesRev = !showAllMoviesRev;
+                        renderMovieRevChart();
+                    });
+                }
+            };
+
+            renderMovieRevChart();
+        }
     }
 
     /* ========================================================================
      * 2. QUẢN LÝ PHIM & UPLOAD POSTER (api/admin/movies.php)
      * ======================================================================== */
     async function loadAdminMovies() {
+        const tbody = document.getElementById('adminMoviesTableBody');
+        if (tbody && !tbody.innerHTML.trim()) {
+            tbody.innerHTML = renderTableStateRow(7, 'Đang tải danh sách phim...');
+        }
+
         const res = await CineGoAPI.request('admin/movies.php?action=list');
-        if (!res.success) return;
+        if (!res.success) {
+            if (tbody) tbody.innerHTML = renderTableStateRow(7, res.message || 'Không thể tải danh sách phim.', true);
+            return;
+        }
 
         cachedMovies = res.data.movies || [];
-        const tbody = document.getElementById('adminMoviesTableBody');
+        if (cachedMovies.length === 0) {
+            tbody.innerHTML = renderTableStateRow(7, 'Hiện chưa có bộ phim nào trong hệ thống.');
+            populateMovieSelects();
+            return;
+        }
 
         tbody.innerHTML = cachedMovies.map((m) => `
             <tr>
@@ -161,13 +244,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </td>
                 <td>
                     <strong>${e(m.title)}</strong>
-                    <div style="font-size: 0.78rem; color: var(--text-secondary);">
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">
                         ${e(m.genre)} • Độ tuổi: <strong>${e(m.age_rating)}</strong>
                     </div>
                 </td>
-                <td>${Number(m.duration_minutes)} phút</td>
-                <td><span class="status-ribbon ${e(m.status)}" style="position: static;">${e(m.status)}</span></td>
-                <td>${Number(m.total_showtimes)} suất</td>
+                <td>${Number(m.duration_minutes)}\u00A0phút</td>
+                <td><span class="status-ribbon ${e(m.status)}" style="position: static;">${e(getMovieStatusLabel(m.status))}</span></td>
+                <td>${Number(m.total_showtimes)}\u00A0suất</td>
                 <td>
                     <div style="display: flex; gap: 6px;">
                         <button type="button" class="btn btn-outline btn-sm btn-edit-movie" data-id="${Number(m.id)}">Sửa</button>
@@ -184,7 +267,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.addEventListener('click', () => {
                 const movie = cachedMovies.find((x) => x.id === Number(btn.getAttribute('data-id')));
                 if (!movie) return;
-                document.getElementById('movieFormTitle').textContent = `Sửa Phim #${movie.id}`;
+                document.getElementById('movieFormTitle').textContent = `Sửa phim #${movie.id}`;
                 document.getElementById('movieId').value = movie.id;
                 document.getElementById('movieTitle').value = movie.title;
                 document.getElementById('movieGenre').value = movie.genre;
@@ -204,7 +287,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.querySelectorAll('.btn-del-movie').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const id = Number(btn.getAttribute('data-id'));
-                if (!window.confirm(`Bạn có chắc muốn xóa bộ phim #${id} không?`)) return;
+                const movie = cachedMovies.find((x) => x.id === id);
+                const mTitle = movie ? movie.title : `Phim #${id}`;
+                const stCount = movie ? Number(movie.total_showtimes || 0) : 0;
+
+                const ok = await CineGoAPI.confirmModal({
+                    title: 'Xác nhận xóa bộ phim?',
+                    descriptionHtml: `
+                        <p class="cg-confirm-text">
+                            Bạn sắp xóa bộ phim <strong>${e(mTitle)}</strong> (Mã #${id}${stCount > 0 ? ` • ${stCount}\u00A0suất chiếu` : ''}).
+                        </p>
+                        <p class="cg-confirm-subtext">
+                            Nếu phim đã phát sinh vé bán, hệ thống sẽ chuyển phim sang trạng thái "Ngừng chiếu" và đóng các suất sắp tới chưa bán vé để bảo toàn lịch sử đơn.
+                        </p>
+                    `,
+                    confirmLabel: 'Xác nhận xóa phim',
+                    cancelLabel: 'Hủy',
+                    variant: 'danger',
+                    triggerEl: btn
+                });
+                if (!ok) return;
 
                 const delRes = await CineGoAPI.request('admin/movies.php?action=delete', {
                     method: 'POST',
@@ -281,7 +383,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function resetMovieForm() {
         document.getElementById('adminMovieForm').reset();
         document.getElementById('movieId').value = '0';
-        document.getElementById('movieFormTitle').textContent = '+ Thêm Phim Mới';
+        document.getElementById('movieFormTitle').textContent = '+ Thêm phim mới';
         document.getElementById('movieReleaseDate').value = todayStr;
     }
 
@@ -291,28 +393,43 @@ document.addEventListener('DOMContentLoaded', async () => {
      * 3. QUẢN LÝ PHÒNG CHIẾU (api/admin/rooms.php)
      * ======================================================================== */
     async function loadAdminRooms() {
+        const tbody = document.getElementById('adminRoomsTableBody');
+        if (tbody && !tbody.innerHTML.trim()) {
+            tbody.innerHTML = renderTableStateRow(7, 'Đang tải danh sách phòng chiếu...');
+        }
+
         const res = await CineGoAPI.request('admin/rooms.php?action=list');
-        if (!res.success) return;
+        if (!res.success) {
+            if (tbody) tbody.innerHTML = renderTableStateRow(7, res.message || 'Không thể tải danh sách phòng chiếu.', true);
+            return;
+        }
 
         cachedRooms = res.data.rooms || [];
-        const tbody = document.getElementById('adminRoomsTableBody');
+        if (cachedRooms.length === 0) {
+            tbody.innerHTML = renderTableStateRow(7, 'Hiện chưa có phòng chiếu nào trong hệ thống.');
+            return;
+        }
 
         tbody.innerHTML = cachedRooms.map((r) => `
             <tr>
-                <td>#${Number(r.id)}</td>
-                <td><strong>${e(r.name)}</strong></td>
-                <td><span class="screen-badge">${e(r.screen_type)}</span></td>
-                <td>${Number(r.total_rows)} hàng × ${Number(r.total_cols)} cột (${Number(r.total_seats)} ghế)</td>
-                <td>
-                    Thường: <strong>${Number(r.standard_seats)}</strong> •
-                    VIP: <strong style="color: var(--accent-gold);">${Number(r.vip_seats)}</strong> •
-                    Đôi: <strong style="color: #f472b6;">${Number(r.couple_seats)}</strong>
+                <td class="col-room-id">#${Number(r.id)}</td>
+                <td class="col-room-name"><strong>${e(r.name)}</strong></td>
+                <td class="col-room-screen"><span class="screen-badge">${e(r.screen_type)}</span></td>
+                <td class="col-room-size">${Number(r.total_rows)}×${Number(r.total_cols)} <span>(${Number(r.total_seats)} ghế)</span></td>
+                <td class="col-room-seats">
+                    <span class="room-seat-breakdown">
+                        <span>Thường: <strong>${Number(r.standard_seats)}</strong></span>
+                        <span>|</span>
+                        <span>VIP: <strong style="color: var(--accent);">${Number(r.vip_seats)}</strong></span>
+                        <span>|</span>
+                        <span>Đôi: <strong style="color: #be185d;">${Number(r.couple_seats)}</strong></span>
+                    </span>
                 </td>
-                <td>${r.status === 'active'
-                    ? '<span class="ticket-status-pill paid">Hoạt động</span>'
-                    : '<span class="ticket-status-pill cancelled">Bảo trì</span>'}</td>
-                <td>
-                    <div style="display: flex; gap: 6px;">
+                <td class="col-room-status">${r.status === 'active'
+                ? '<span class="ticket-status-pill paid">Hoạt động</span>'
+                : '<span class="ticket-status-pill cancelled">Bảo trì</span>'}</td>
+                <td class="col-room-actions">
+                    <div class="room-actions-wrap">
                         <button type="button" class="btn btn-outline btn-sm btn-edit-room" data-id="${Number(r.id)}">Sửa</button>
                         <button type="button" class="btn btn-danger btn-sm btn-del-room" data-id="${Number(r.id)}">Xóa</button>
                     </div>
@@ -332,7 +449,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.addEventListener('click', () => {
                 const room = cachedRooms.find((x) => x.id === Number(btn.getAttribute('data-id')));
                 if (!room) return;
-                document.getElementById('roomFormTitle').textContent = `Sửa Phòng #${room.id}`;
+                document.getElementById('roomFormTitle').textContent = `Sửa phòng #${room.id}`;
                 document.getElementById('roomId').value = room.id;
                 document.getElementById('roomName').value = room.name;
                 document.getElementById('roomScreenType').value = room.screen_type;
@@ -345,7 +462,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.querySelectorAll('.btn-del-room').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const id = Number(btn.getAttribute('data-id'));
-                if (!window.confirm(`Xóa phòng chiếu #${id}?`)) return;
+                const room = cachedRooms.find((x) => x.id === id);
+                const rName = room ? room.name : `Phòng #${id}`;
+                const rSeats = room ? Number(room.total_seats || 0) : 0;
+
+                const ok = await CineGoAPI.confirmModal({
+                    title: 'Xác nhận xóa phòng chiếu?',
+                    descriptionHtml: `
+                        <p class="cg-confirm-text">
+                            Bạn sắp xóa phòng chiếu <strong>${e(rName)}</strong> (Mã #${id}${rSeats > 0 ? ` • ${rSeats}\u00A0ghế` : ''}).
+                        </p>
+                        <p class="cg-confirm-subtext">
+                            Chỉ các phòng chưa từng có vé bán mới có thể xóa vĩnh viễn; phòng đã có lịch sử vé bán sẽ được máy chủ giữ lại an toàn.
+                        </p>
+                    `,
+                    confirmLabel: 'Xóa phòng chiếu',
+                    cancelLabel: 'Hủy',
+                    variant: 'danger',
+                    triggerEl: btn
+                });
+                if (!ok) return;
 
                 const delRes = await CineGoAPI.request('admin/rooms.php?action=delete', {
                     method: 'POST',
@@ -387,7 +523,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (res.success) {
             document.getElementById('adminRoomForm').reset();
             document.getElementById('roomId').value = '0';
-            document.getElementById('roomFormTitle').textContent = '+ Thêm Phòng Chiếu Mới';
+            document.getElementById('roomFormTitle').textContent = '+ Thêm phòng chiếu mới';
             await loadAdminRooms();
         }
     });
@@ -395,33 +531,73 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('btnResetRoomForm').addEventListener('click', () => {
         document.getElementById('adminRoomForm').reset();
         document.getElementById('roomId').value = '0';
-        document.getElementById('roomFormTitle').textContent = '+ Thêm Phòng Chiếu Mới';
+        document.getElementById('roomFormTitle').textContent = '+ Thêm phòng chiếu mới';
     });
 
     /* ========================================================================
      * 4. QUẢN LÝ SUẤT CHIẾU - CHẶN TRÙNG GIỜ (api/admin/showtimes.php)
      * ======================================================================== */
-    async function loadAdminShowtimes() {
-        const res = await CineGoAPI.request('admin/showtimes.php?action=list');
-        if (!res.success) return;
+    function normalizeViSearch(str) {
+        return String(str || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[đĐ]/g, 'd')
+            .toLowerCase()
+            .trim();
+    }
 
-        const showtimes = res.data.showtimes || [];
+    function renderAdminShowtimesTable() {
         const tbody = document.getElementById('adminShowtimesTableBody');
+        const paginationEl = document.getElementById('adminShowtimesPagination');
+        const dateSelect = document.getElementById('adminShowtimeFilterDate');
+        const queryInput = document.getElementById('adminShowtimeFilterQuery');
+        if (!tbody) return;
 
-        tbody.innerHTML = showtimes.map((st) => `
+        const selectedDate = dateSelect ? dateSelect.value : 'all';
+        const qNorm = queryInput ? normalizeViSearch(queryInput.value) : '';
+
+        const filtered = cachedAdminShowtimes.filter((st) => {
+            if (selectedDate && selectedDate !== 'all') {
+                const stDate = String(st.start_time || '').slice(0, 10);
+                if (stDate !== selectedDate) return false;
+            }
+            if (qNorm) {
+                const hay = normalizeViSearch(`${st.movie_title || ''} ${st.room_name || ''}`);
+                if (!hay.includes(qNorm)) return false;
+            }
+            return true;
+        });
+
+        const total = filtered.length;
+        if (total === 0) {
+            tbody.innerHTML = renderTableStateRow(8, cachedAdminShowtimes.length === 0
+                ? 'Hiện chưa có suất chiếu nào được xếp lịch.'
+                : 'Không có suất chiếu nào khớp với bộ lọc hiện tại.');
+            if (paginationEl) paginationEl.innerHTML = '';
+            return;
+        }
+
+        const totalPages = Math.max(1, Math.ceil(total / ADMIN_SHOWTIMES_PER_PAGE));
+        if (adminShowtimePage > totalPages) adminShowtimePage = totalPages;
+        if (adminShowtimePage < 1) adminShowtimePage = 1;
+
+        const startIdx = (adminShowtimePage - 1) * ADMIN_SHOWTIMES_PER_PAGE;
+        const pageItems = filtered.slice(startIdx, startIdx + ADMIN_SHOWTIMES_PER_PAGE);
+
+        tbody.innerHTML = pageItems.map((st) => `
             <tr>
                 <td>#${Number(st.id)}</td>
                 <td><strong>${e(st.movie_title)}</strong></td>
                 <td>${e(st.room_name)}</td>
                 <td>
-                    <strong style="color: var(--accent-gold);">${e(CineGoAPI.formatDateTimeVi(st.start_time))}</strong>
-                    <div style="font-size: 0.78rem; color: var(--text-secondary);">~ ${e(String(st.end_time || '').slice(11, 16))}</div>
+                    <strong style="color: var(--accent);">${e(CineGoAPI.formatDateTimeVi(st.start_time))}</strong>
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">– ${e(String(st.end_time || '').slice(11, 16))}</div>
                 </td>
-                <td><span class="screen-badge">${e(st.time_slot_label)}</span></td>
-                <td><strong>${Number(st.sold_seats)}</strong> ghế</td>
+                <td><span class="screen-badge">${e(getTimeSlotViLabel(st.time_slot || st.time_slot_label))}</span></td>
+                <td><strong>${Number(st.sold_seats)}</strong>\u00A0ghế</td>
                 <td>${st.status === 'scheduled'
-                    ? '<span class="ticket-status-pill paid">Mở bán</span>'
-                    : '<span class="ticket-status-pill cancelled">Đã hủy</span>'}</td>
+                ? '<span class="ticket-status-pill paid">Mở bán</span>'
+                : '<span class="ticket-status-pill cancelled">Đã hủy</span>'}</td>
                 <td>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                         <a href="${publicRoot}booking.html?showtime_id=${Number(st.id)}" class="btn btn-outline btn-sm">Sơ đồ</a>
@@ -432,11 +608,45 @@ document.addEventListener('DOMContentLoaded', async () => {
             </tr>
         `).join('');
 
+        if (paginationEl) {
+            const fromNum = startIdx + 1;
+            const toNum = startIdx + pageItems.length;
+            let pagesHtml = '';
+            const winStart = Math.max(1, adminShowtimePage - 2);
+            const winEnd = Math.min(totalPages, winStart + 4);
+            const adjStart = Math.max(1, winEnd - 4);
+            for (let p = adjStart; p <= winEnd; p++) {
+                pagesHtml += `
+                    <button type="button" class="btn btn-sm pagination-page-btn ${p === adminShowtimePage ? 'btn-primary is-active' : 'btn-outline'}" data-st-page="${p}" aria-current="${p === adminShowtimePage ? 'page' : 'false'}">${p}</button>
+                `;
+            }
+
+            paginationEl.innerHTML = `
+                <span class="admin-pg-info">Hiển thị <strong>${fromNum}–${toNum}</strong> / <strong>${total}</strong> suất chiếu (Trang ${adminShowtimePage}/${totalPages})</span>
+                ${totalPages > 1 ? `
+                    <div class="pagination-pages">
+                        <button type="button" class="btn btn-outline btn-sm pagination-btn" data-st-page="${adminShowtimePage - 1}" ${adminShowtimePage <= 1 ? 'disabled' : ''}>← Trang trước</button>
+                        ${pagesHtml}
+                        <button type="button" class="btn btn-outline btn-sm pagination-btn" data-st-page="${adminShowtimePage + 1}" ${adminShowtimePage >= totalPages ? 'disabled' : ''}>Trang sau →</button>
+                    </div>
+                ` : ''}
+            `;
+
+            paginationEl.querySelectorAll('button[data-st-page]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const nextP = Number(btn.getAttribute('data-st-page'));
+                    if (!nextP || nextP === adminShowtimePage || nextP < 1 || nextP > totalPages) return;
+                    adminShowtimePage = nextP;
+                    renderAdminShowtimesTable();
+                });
+            });
+        }
+
         tbody.querySelectorAll('.btn-edit-showtime').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const st = showtimes.find((x) => x.id === Number(btn.getAttribute('data-id')));
+                const st = cachedAdminShowtimes.find((x) => x.id === Number(btn.getAttribute('data-id')));
                 if (!st) return;
-                document.getElementById('showtimeFormTitle').textContent = `Sửa Suất Chiếu #${st.id}`;
+                document.getElementById('showtimeFormTitle').textContent = `Sửa suất chiếu #${st.id}`;
                 document.getElementById('showtimeId').value = st.id;
                 document.getElementById('showtimeMovieId').value = st.movie_id;
                 document.getElementById('showtimeRoomId').value = st.room_id;
@@ -450,7 +660,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.querySelectorAll('.btn-del-showtime').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const id = Number(btn.getAttribute('data-id'));
-                if (!window.confirm(`Xóa hoặc hủy suất chiếu #${id}?`)) return;
+                const st = cachedAdminShowtimes.find((x) => x.id === id);
+                const stDesc = st
+                    ? `phim <strong>${e(st.movie_title)}</strong> tại <strong>${e(st.room_name)}</strong> (${e(CineGoAPI.formatDateTimeVi(st.start_time))})`
+                    : `suất chiếu #${id}`;
+
+                const ok = await CineGoAPI.confirmModal({
+                    title: 'Xóa hoặc hủy suất chiếu?',
+                    descriptionHtml: `
+                        <p class="cg-confirm-text">
+                            Bạn sắp xóa hoặc hủy ${stDesc} (Mã #${id}).
+                        </p>
+                        <p class="cg-confirm-subtext">
+                            Nếu suất chiếu đã có đơn đặt vé, hệ thống sẽ chuyển trạng thái sang "Đã hủy" thay vì xóa bản ghi.
+                        </p>
+                    `,
+                    confirmLabel: 'Xác nhận xóa / hủy',
+                    cancelLabel: 'Hủy',
+                    variant: 'danger',
+                    triggerEl: btn
+                });
+                if (!ok) return;
 
                 const delRes = await CineGoAPI.request('admin/showtimes.php?action=delete', {
                     method: 'POST',
@@ -460,6 +690,63 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await loadAdminShowtimes();
             });
         });
+    }
+
+    async function loadAdminShowtimes() {
+        const tbody = document.getElementById('adminShowtimesTableBody');
+        const paginationEl = document.getElementById('adminShowtimesPagination');
+        if (tbody && !tbody.innerHTML.trim()) {
+            tbody.innerHTML = renderTableStateRow(8, 'Đang tải lịch suất chiếu...');
+        }
+
+        const res = await CineGoAPI.request('admin/showtimes.php?action=list');
+        if (!res.success) {
+            if (tbody) tbody.innerHTML = renderTableStateRow(8, res.message || 'Không thể tải danh sách suất chiếu.', true);
+            if (paginationEl) paginationEl.innerHTML = '';
+            return;
+        }
+
+        cachedAdminShowtimes = res.data.showtimes || [];
+
+        const dateSelect = document.getElementById('adminShowtimeFilterDate');
+        const queryInput = document.getElementById('adminShowtimeFilterQuery');
+        const resetBtn = document.getElementById('btnResetShowtimeFilter');
+        if (dateSelect) {
+            const prevDate = dateSelect.value || 'all';
+            const uniqueDates = Array.from(new Set(
+                cachedAdminShowtimes.map((st) => String(st.start_time || '').slice(0, 10)).filter(Boolean)
+            )).sort();
+            dateSelect.innerHTML = '<option value="all">Tất cả ngày chiếu</option>' + uniqueDates
+                .map((d) => `<option value="${e(d)}">${e(CineGoAPI.formatDateVi(d))}</option>`)
+                .join('');
+            dateSelect.value = uniqueDates.includes(prevDate) ? prevDate : 'all';
+        }
+
+        if (!adminShowtimeFiltersBound) {
+            adminShowtimeFiltersBound = true;
+            if (dateSelect) {
+                dateSelect.addEventListener('change', () => {
+                    adminShowtimePage = 1;
+                    renderAdminShowtimesTable();
+                });
+            }
+            if (queryInput) {
+                queryInput.addEventListener('input', () => {
+                    adminShowtimePage = 1;
+                    renderAdminShowtimesTable();
+                });
+            }
+            if (resetBtn) {
+                resetBtn.addEventListener('click', () => {
+                    if (dateSelect) dateSelect.value = 'all';
+                    if (queryInput) queryInput.value = '';
+                    adminShowtimePage = 1;
+                    renderAdminShowtimesTable();
+                });
+            }
+        }
+
+        renderAdminShowtimesTable();
     }
 
     document.getElementById('adminShowtimeForm').addEventListener('submit', async (ev) => {
@@ -496,7 +783,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.getElementById('btnResetShowtimeForm').addEventListener('click', () => {
         document.getElementById('showtimeId').value = '0';
-        document.getElementById('showtimeFormTitle').textContent = '+ Xếp Suất Chiếu Mới';
+        document.getElementById('showtimeFormTitle').textContent = '+ Xếp suất chiếu mới';
     });
 
     const btnReseedDemoDates = document.getElementById('btnReseedDemoDates');
@@ -520,18 +807,29 @@ document.addEventListener('DOMContentLoaded', async () => {
      * 5. QUẢN LÝ BẢNG GIÁ VÉ (api/admin/prices.php)
      * ======================================================================== */
     async function loadAdminPrices() {
+        const tbody = document.getElementById('adminPricesTableBody');
+        if (tbody && !tbody.innerHTML.trim()) {
+            tbody.innerHTML = renderTableStateRow(5, 'Đang tải bảng cấu hình giá vé...');
+        }
+
         const res = await CineGoAPI.request('admin/prices.php?action=list');
-        if (!res.success) return;
+        if (!res.success) {
+            if (tbody) tbody.innerHTML = renderTableStateRow(5, res.message || 'Không thể tải bảng cấu hình giá vé.', true);
+            return;
+        }
 
         const rules = res.data.price_rules || [];
-        const tbody = document.getElementById('adminPricesTableBody');
+        if (rules.length === 0) {
+            tbody.innerHTML = renderTableStateRow(5, 'Chưa có quy tắc giá vé nào trong cơ sở dữ liệu.');
+            return;
+        }
 
         tbody.innerHTML = rules.map((r) => `
             <tr>
                 <td>#${Number(r.id)}</td>
-                <td><strong style="text-transform: uppercase;">${e(r.seat_type)}</strong></td>
-                <td><span class="screen-badge">${e(r.time_slot)}</span></td>
-                <td>${e(r.description)}</td>
+                <td><strong>${e(getSeatTypeLabel(r.seat_type))}</strong></td>
+                <td><span class="screen-badge">${e(getTimeSlotViLabel(r.time_slot))}</span></td>
+                <td>${e(normalizeRuleDesc(r.description))}</td>
                 <td style="max-width: 180px;">
                     <input
                         type="number"
@@ -540,6 +838,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         value="${Number(r.price)}"
                         step="1000"
                         min="10000"
+                        aria-label="Đơn giá ${e(getSeatTypeLabel(r.seat_type))} ${e(getTimeSlotViLabel(r.time_slot))}"
                     >
                 </td>
             </tr>
@@ -576,6 +875,11 @@ document.addEventListener('DOMContentLoaded', async () => {
      * 6. DANH SÁCH VÉ ĐÃ BÁN & BỘ LỌC (api/admin/stats.php?action=bookings)
      * ======================================================================== */
     async function loadAdminBookings() {
+        const tbody = document.getElementById('adminBookingsTableBody');
+        if (tbody && !tbody.innerHTML.trim()) {
+            tbody.innerHTML = renderTableStateRow(7, 'Đang tải danh sách đơn đặt vé...');
+        }
+
         const dateVal = document.getElementById('bookingFilterDate').value;
         const movieVal = document.getElementById('bookingFilterMovie').value;
         const statusVal = document.getElementById('bookingFilterStatus').value;
@@ -588,40 +892,42 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         const res = await CineGoAPI.request(`admin/stats.php?${params.toString()}`);
-        if (!res.success) return;
+        if (!res.success) {
+            if (tbody) tbody.innerHTML = renderTableStateRow(7, res.message || 'Không thể tải danh sách đơn đặt vé.', true);
+            return;
+        }
 
         const bookings = res.data.bookings || [];
         document.getElementById('filteredRevenueDisplay').textContent = formatCurrency(res.data.filtered_revenue);
 
-        const tbody = document.getElementById('adminBookingsTableBody');
         if (bookings.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-secondary);">Không có đơn vé nào khớp bộ lọc.</td></tr>';
+            tbody.innerHTML = renderTableStateRow(7, 'Không có đơn đặt vé nào khớp bộ lọc.');
             return;
         }
 
         tbody.innerHTML = bookings.map((b) => `
             <tr>
                 <td>
-                    <strong style="font-family: Consolas, monospace; color: var(--accent-gold);">
+                    <strong style="font-family: Consolas, monospace; color: var(--accent);">
                         ${e(b.booking_code)}
                     </strong>
-                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Đặt: ${e(CineGoAPI.formatDateTimeVi(b.booked_at_vi))}</div>
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">Đặt: ${e(CineGoAPI.formatDateTimeVi(b.booked_at_vi))}</div>
                 </td>
                 <td>
                     <strong>${e(b.customer_name)}</strong>
-                    <div style="font-size: 0.78rem; color: var(--text-secondary);">${e(b.customer_phone)}</div>
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">${e(b.customer_phone)}</div>
                 </td>
                 <td>
                     <strong>${e(b.movie_title)}</strong>
-                    <div style="font-size: 0.78rem; color: var(--text-secondary);">${e(b.room_name)}</div>
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">${e(b.room_name)}</div>
                 </td>
                 <td>${e(CineGoAPI.formatDateTimeVi(b.show_time_vi))}</td>
-                <td><strong style="color: #34d399;">${e(b.seat_snapshot)}</strong></td>
-                <td><strong style="color: var(--accent-gold);">${formatCurrency(b.total_amount)}</strong></td>
+                <td><strong style="color: var(--success);">${e(b.seat_snapshot)}</strong></td>
+                <td><strong style="color: var(--accent);">${formatCurrency(b.total_amount)}</strong></td>
                 <td>
                     ${b.status === 'paid'
-                        ? '<span class="ticket-status-pill paid">Đã thanh toán</span>'
-                        : '<span class="ticket-status-pill cancelled">Đã hủy</span>'}
+                ? '<span class="ticket-status-pill paid">Đã thanh toán</span>'
+                : '<span class="ticket-status-pill cancelled">Đã hủy</span>'}
                 </td>
             </tr>
         `).join('');
@@ -640,6 +946,11 @@ document.addEventListener('DOMContentLoaded', async () => {
      * ======================================================================== */
     async function loadAdminUsers(page = 1) {
         currentUsersPage = Math.max(1, Number(page) || 1);
+        const tbody = document.getElementById('adminUsersTableBody');
+        if (tbody && !tbody.innerHTML.trim()) {
+            tbody.innerHTML = renderTableStateRow(8, 'Đang tải danh sách người dùng...');
+        }
+
         const keyword = (document.getElementById('userFilterKeyword')?.value || '').trim();
         const roleVal = document.getElementById('userFilterRole')?.value || 'all';
         const statusVal = document.getElementById('userFilterStatus')?.value || 'all';
@@ -655,6 +966,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const res = await CineGoAPI.request(`admin/users.php?${params.toString()}`);
         if (!res.success) {
+            if (tbody) tbody.innerHTML = renderTableStateRow(8, res.message || 'Không thể tải danh sách người dùng.', true);
             showGlobalAlert(res.message || 'Không thể tải danh sách người dùng.', 'error');
             return;
         }
@@ -665,14 +977,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const summaryBadge = document.getElementById('usersSummaryBadge');
         if (summaryBadge) {
-            summaryBadge.textContent = `${Number(pg.total_items)} tài khoản • ${activeAdminsCount} Admin hoạt động`;
+            summaryBadge.textContent = `${Number(pg.total_items)}\u00A0tài khoản • ${activeAdminsCount}\u00A0quản trị viên hoạt động`;
         }
 
-        const tbody = document.getElementById('adminUsersTableBody');
         if (!tbody) return;
 
         if (usersList.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-secondary);">Không tìm thấy người dùng nào khớp bộ lọc.</td></tr>';
+            tbody.innerHTML = renderTableStateRow(8, 'Không tìm thấy người dùng nào khớp bộ lọc.');
         } else {
             tbody.innerHTML = usersList.map((u) => {
                 const uid = Number(u.id);
@@ -683,7 +994,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const selfTag = isSelf ? ' <span class="screen-badge">Bạn</span>' : '';
                 const roleBadgeHtml = isAdminRole
-                    ? '<span class="role-badge admin">★ Quản trị</span>'
+                    ? '<span class="role-badge admin">Quản trị</span>'
                     : '<span class="role-badge">Thành viên</span>';
 
                 // Huy hiệu trạng thái có cả ký hiệu + chữ, không chỉ dựa vào màu
@@ -693,21 +1004,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const disableLockBtn = (isSelf && isActive) || isLastActiveAdmin;
                 const lockBtnReason = isSelf
-                    ? 'Không thể tự khóa tài khoản của chính mình'
+                    ? 'Đây là tài khoản của bạn'
                     : (isLastActiveAdmin ? 'Hệ thống phải còn ít nhất 1 Quản trị viên hoạt động' : '');
 
                 const disableDemoteBtn = (isSelf && isAdminRole) || isLastActiveAdmin;
                 const roleBtnReason = isSelf
-                    ? 'Không thể tự hạ quyền của chính mình'
+                    ? 'Đây là tài khoản của bạn'
                     : (isLastActiveAdmin ? 'Hệ thống phải còn ít nhất 1 Quản trị viên hoạt động' : '');
+
+                const inlineDisabledReason = (disableLockBtn || disableDemoteBtn)
+                    ? (isSelf
+                        ? 'Đây là tài khoản của bạn'
+                        : 'Hệ thống phải còn ít nhất 1 Quản trị viên hoạt động')
+                    : '';
 
                 const toggleActiveLabel = isActive ? 'Khóa' : 'Mở khóa';
                 const toggleActiveClass = isActive ? 'btn-danger' : 'btn-outline';
                 const nextRole = isAdminRole ? 'member' : 'admin';
-                const toggleRoleLabel = isAdminRole ? 'Hạ về TV' : 'Cấp Admin';
+                const toggleRoleLabel = isAdminRole ? 'Hạ về thành viên' : 'Cấp quyền quản trị';
+                const rowHighlightCls = uid === lastHighlightedUserId ? ' class="is-just-updated"' : '';
 
                 return `
-                    <tr>
+                    <tr data-user-id="${uid}"${rowHighlightCls}>
                         <td>#${uid}</td>
                         <td>
                             <strong>${e(u.full_name)}</strong>${selfTag}
@@ -715,38 +1033,50 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </td>
                         <td>${e(u.phone)}</td>
                         <td>${roleBadgeHtml}</td>
-                        <td><strong>${Number(u.bookings_count)}</strong> vé</td>
+                        <td><strong>${Number(u.bookings_count)}</strong>\u00A0vé</td>
                         <td style="font-size: var(--fs-xs); color: var(--text-secondary);">${e(CineGoAPI.formatDateTimeVi(u.created_at))}</td>
                         <td>${statusBadgeHtml}</td>
                         <td>
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                <button
-                                    type="button"
-                                    class="btn ${toggleActiveClass} btn-sm btn-toggle-user-active"
-                                    data-id="${uid}"
-                                    data-name="${e(u.full_name)}"
-                                    data-email="${e(u.email)}"
-                                    data-next-active="${isActive ? '0' : '1'}"
-                                    ${disableLockBtn ? `disabled title="${e(lockBtnReason)}"` : ''}
-                                >
-                                    ${toggleActiveLabel}
-                                </button>
-                                <button
-                                    type="button"
-                                    class="btn btn-outline btn-sm btn-toggle-user-role"
-                                    data-id="${uid}"
-                                    data-name="${e(u.full_name)}"
-                                    data-email="${e(u.email)}"
-                                    data-next-role="${nextRole}"
-                                    ${disableDemoteBtn ? `disabled title="${e(roleBtnReason)}"` : ''}
-                                >
-                                    ${toggleRoleLabel}
-                                </button>
+                            <div class="user-action-cell">
+                                <div class="user-action-btns">
+                                    <button
+                                        type="button"
+                                        class="btn ${toggleActiveClass} btn-sm btn-toggle-user-active"
+                                        data-id="${uid}"
+                                        data-name="${e(u.full_name)}"
+                                        data-email="${e(u.email)}"
+                                        data-next-active="${isActive ? '0' : '1'}"
+                                        ${disableLockBtn ? `disabled title="${e(lockBtnReason)}"` : ''}
+                                    >
+                                        ${toggleActiveLabel}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline btn-sm btn-toggle-user-role"
+                                        data-id="${uid}"
+                                        data-name="${e(u.full_name)}"
+                                        data-email="${e(u.email)}"
+                                        data-next-role="${nextRole}"
+                                        ${disableDemoteBtn ? `disabled title="${e(roleBtnReason)}"` : ''}
+                                    >
+                                        ${toggleRoleLabel}
+                                    </button>
+                                </div>
+                                ${inlineDisabledReason ? `<div class="user-action-disabled-note">${e(inlineDisabledReason)}</div>` : ''}
                             </div>
                         </td>
                     </tr>
                 `;
             }).join('');
+
+            if (lastHighlightedUserId > 0) {
+                const highlightedId = lastHighlightedUserId;
+                lastHighlightedUserId = 0;
+                setTimeout(() => {
+                    const rowEl = tbody.querySelector(`tr[data-user-id="${highlightedId}"]`);
+                    if (rowEl) rowEl.classList.remove('is-just-updated');
+                }, 2000);
+            }
 
             tbody.querySelectorAll('.btn-toggle-user-active').forEach((btn) => {
                 btn.addEventListener('click', async () => {
@@ -755,11 +1085,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const uname = btn.getAttribute('data-name') || '';
                     const uemail = btn.getAttribute('data-email') || '';
                     const nextActive = Number(btn.getAttribute('data-next-active'));
-                    const verb = nextActive === 0 ? 'KHÓA' : 'MỞ KHÓA';
+                    const isLocking = nextActive === 0;
 
-                    const ok = window.confirm(
-                        `Bạn có chắc chắn muốn ${verb} tài khoản "${uname}" (${uemail}) không?`
-                    );
+                    const ok = await CineGoAPI.confirmModal({
+                        title: isLocking ? 'Khóa tài khoản người dùng?' : 'Mở khóa tài khoản người dùng?',
+                        descriptionHtml: `
+                            <p class="cg-confirm-text">
+                                Bạn sắp <strong>${isLocking ? 'khóa tạm thời' : 'mở khóa hoạt động'}</strong> tài khoản của <strong>${e(uname)}</strong> (${e(uemail)}).
+                            </p>
+                            <p class="cg-confirm-subtext">
+                                ${isLocking
+                                ? 'Người dùng này sẽ không thể đăng nhập hoặc tiếp tục giữ ghế, đặt vé cho đến khi được mở khóa lại.'
+                                : 'Sau khi mở khóa, người dùng có thể đăng nhập và đặt vé trở lại bình thường.'}
+                            </p>
+                        `,
+                        confirmLabel: isLocking ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
+                        cancelLabel: 'Hủy',
+                        variant: isLocking ? 'danger' : 'primary',
+                        triggerEl: btn
+                    });
                     if (!ok) return;
 
                     btn.disabled = true;
@@ -771,6 +1115,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     showGlobalAlert(r.message, r.success ? 'success' : 'error');
                     if (r.success) {
+                        lastHighlightedUserId = uid;
                         await loadAdminUsers(currentUsersPage);
                         await loadDashboardStats();
                     }
@@ -784,11 +1129,26 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const uname = btn.getAttribute('data-name') || '';
                     const uemail = btn.getAttribute('data-email') || '';
                     const nextRole = btn.getAttribute('data-next-role');
-                    const roleText = nextRole === 'admin' ? 'Quản trị viên (Admin)' : 'Thành viên (Member)';
+                    const isPromoting = nextRole === 'admin';
+                    const roleText = isPromoting ? 'Quản trị viên' : 'Thành viên';
 
-                    const ok = window.confirm(
-                        `Bạn có chắc chắn muốn đổi vai trò của "${uname}" (${uemail}) thành ${roleText} không?`
-                    );
+                    const ok = await CineGoAPI.confirmModal({
+                        title: 'Xác nhận thay đổi vai trò tài khoản?',
+                        descriptionHtml: `
+                            <p class="cg-confirm-text">
+                                Bạn sắp chuyển vai trò của <strong>${e(uname)}</strong> (${e(uemail)}) sang <strong>${roleText}</strong>.
+                            </p>
+                            <p class="cg-confirm-subtext">
+                                ${isPromoting
+                                ? 'Tài khoản này sẽ có toàn quyền truy cập Trung tâm quản trị (quản lý phim, phòng chiếu, suất chiếu, giá vé và người dùng).'
+                                : 'Tài khoản này sẽ trở về quyền Thành viên thông thường và không còn truy cập được trang quản trị.'}
+                            </p>
+                        `,
+                        confirmLabel: isPromoting ? 'Cấp quyền quản trị' : 'Hạ về thành viên',
+                        cancelLabel: 'Hủy',
+                        variant: 'danger',
+                        triggerEl: btn
+                    });
                     if (!ok) return;
 
                     btn.disabled = true;
@@ -800,7 +1160,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     showGlobalAlert(r.message, r.success ? 'success' : 'error');
                     if (r.success) {
+                        lastHighlightedUserId = uid;
                         await loadAdminUsers(currentUsersPage);
+                        await loadDashboardStats();
                     }
                 });
             });

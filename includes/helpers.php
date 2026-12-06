@@ -1,16 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: includes/helpers.php
- * MỤC ĐÍCH: Cung cấp các hàm tiện ích dùng chung cho toàn bộ các API của hệ thống
- *           như: trả về phản hồi JSON chuẩn, đọc dữ liệu JSON từ request body,
- *           kiểm tra phương thức HTTP (GET/POST), làm sạch chuỗi, chống XSS,
- *           và xác định khung giờ chiếu (time_slot) để tính giá vé.
- * AI GỌI FILE NÀY: Được gọi (require_once) bởi tất cả các file trong api/ và includes/.
- * ĐẦU VÀO: Các tham số truyền vào từng hàm tiện ích.
- * ĐẦU RA: Dữ liệu đã xử lý hoặc chuỗi JSON chuẩn xuất ra trình duyệt.
- * ============================================================================
- */
+// includes/helpers.php
 
 declare(strict_types=1);
 
@@ -172,10 +161,10 @@ function getTimeSlotFromDateTime(string $startTime): string
 function getTimeSlotLabel(string $timeSlot): string
 {
     return match ($timeSlot) {
-        'morning'   => 'Suất Sáng',
-        'afternoon' => 'Suất Chiều',
-        'evening'   => 'Suất Tối',
-        'weekend'   => 'Cuối Tuần',
-        default     => 'Tiêu Chuẩn',
+        'morning'   => 'Suất sáng',
+        'afternoon' => 'Suất chiều',
+        'evening'   => 'Suất tối',
+        'weekend'   => 'Cuối tuần',
+        default     => 'Tiêu chuẩn',
     };
 }

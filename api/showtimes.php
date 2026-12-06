@@ -1,29 +1,17 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/showtimes.php
- * MỤC ĐÍCH: Cung cấp API lấy danh sách suất chiếu theo ngày và/hoặc theo phim.
- *           Đảm bảo yêu cầu kỹ thuật:
- *           1. Suất chiếu đã qua giờ (start_time <= NOW()) TỰ ĐỘNG ẨN khỏi danh sách.
- *           2. Tính toán khung giờ (Sáng/Chiều/Tối/Cuối tuần) và giá vé tương ứng.
- *           3. Đếm số lượng ghế còn trống thực tế của từng suất chiếu.
- * AI GỌI FILE NÀY: Giao diện public/index.html và public/movie.html qua Fetch API.
- * ĐẦU VÀO:
- *   - GET ?date=YYYY-MM-DD (Tùy chọn, mặc định là ngày hôm nay theo giờ Server)
- *   - GET ?movie_id={id}   (Tùy chọn, lọc suất chiếu của 1 bộ phim cụ thể)
- * ĐẦU RA: JSON chuẩn chứa danh sách 7 ngày tới (date_tabs) và danh sách suất chiếu.
- * ============================================================================
- */
+// api/showtimes.php
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/schedule_service.php';
 
 requireMethod('GET');
 
 try {
     $pdo = getDB();
+    autoTopUpUpcomingShowtimes($pdo);
 
     // Bước 1: Tạo danh sách 7 ngày liên tiếp tính từ hôm nay (Dùng cho thanh chọn ngày ở Frontend)
     $dayNamesVi = [
@@ -33,7 +21,7 @@ try {
         4 => 'Thứ 5',
         5 => 'Thứ 6',
         6 => 'Thứ 7',
-        7 => 'Chủ Nhật',
+        7 => 'Chủ nhật',
     ];
 
     $dateTabs = [];
@@ -56,7 +44,7 @@ try {
 
     // Kiểm tra định dạng ngày YYYY-MM-DD (hoặc cho phép 'all' khi xem tất cả suất của 1 phim)
     if ($selectedDate !== 'all' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $selectedDate)) {
-        sendJson(false, 'Định dạng ngày lọc không hợp lệ (Yêu cầu: YYYY-MM-DD).', [], 400);
+        sendJson(false, 'Định dạng ngày chiếu không hợp lệ.', [], 400);
     }
 
     // Bước 3: Tải bảng giá price_rules lên bộ nhớ để tra cứu nhanh theo khung giờ

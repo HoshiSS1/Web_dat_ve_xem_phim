@@ -1,19 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/concurrency_test.php
- * MỤC ĐÍCH: Công cụ mô phỏng & kiểm thử tình huống tranh chấp đồng thời
- *           (Concurrency / Race Condition): 2 thành viên (Minh Hưng & Gia Huy)
- *           cùng bấm Giữ hoặc Đặt CÙNG MỘT GHẾ tại cùng một thời điểm.
- *           Phục vụ sinh viên kiểm thử, chụp ảnh màn hình đưa vào Báo cáo đồ án
- *           và demo trực tiếp trước Giảng viên khi bảo vệ.
- * AI GỌI FILE NÀY:
- *   - Giao diện kiểm thử: public/concurrency-test.html (Bắn Promise.all song song)
- *   - Hoặc chạy trực tiếp bằng dòng lệnh CLI: C:\xampp\php\php.exe api/concurrency_test.php
- * ĐẦU VÀO: showtime_id, seat_id, actor_user_id (2 = Minh Hưng, 3 = Gia Huy).
- * ĐẦU RA: Kết quả từng người (Ai thành công HTTP 200/201, Ai bị chặn HTTP 409) kèm thời gian ms.
- * ============================================================================
- */
+// api/concurrency_test.php
 
 declare(strict_types=1);
 
@@ -122,7 +108,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Action không hợp lệ trong api/concurrency_test.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (Throwable $ex) {
     error_log('[CineGo Concurrency] ' . $ex->getMessage());
@@ -214,10 +200,10 @@ function getConcurrencyTargets(PDO $pdo, int $limit = 6): array
         $seatStmt->execute([':room_id' => $st['room_id'], ':showtime_id' => $st['id']]);
         $seats = [];
         foreach ($seatStmt->fetchAll() as $seat) {
-            $typeLabel = $seat['seat_type'] === 'vip' ? 'Ghế VIP' : 'Ghế Đôi';
+            $typeLabel = $seat['seat_type'] === 'vip' ? 'Ghế VIP' : 'Ghế đôi';
             $seats[] = [
                 'seat_id' => (int)$seat['id'],
-                'label'   => "{$typeLabel} {$seat['seat_code']} (seat_id = {$seat['id']})",
+                'label'   => "{$typeLabel} {$seat['seat_code']}",
             ];
         }
         if (empty($seats)) {

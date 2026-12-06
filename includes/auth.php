@@ -1,16 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: includes/auth.php
- * MỤC ĐÍCH: Quản lý Phiên đăng nhập (Session), chống tấn công giả mạo yêu cầu
- *           (CSRF Token), và kiểm tra phân quyền ở phía Server (requireLogin,
- *           requireAdmin).
- * AI GỌI FILE NÀY: Được gọi bởi api/auth.php, api/seats.php, api/bookings.php
- *                  và toàn bộ các file trong api/admin/.
- * ĐẦU VÀO: Cookie PHPSESSID từ trình duyệt và Header X-CSRF-Token (hoặc csrf_token).
- * ĐẦU RA: Thông tin người dùng hiện tại hoặc chặn request bằng JSON 401/403.
- * ============================================================================
- */
+// includes/auth.php
 
 declare(strict_types=1);
 
@@ -218,7 +207,7 @@ function requireAdmin(): array
     if ($user['role'] !== 'admin') {
         sendJson(
             false,
-            'Truy cập bị từ chối! Chức năng này chỉ dành cho Quản trị viên (Admin) của CineGo.',
+            'Truy cập bị từ chối! Chức năng này chỉ dành cho Quản trị viên của CineGo.',
             ['require_admin' => true],
             403
         );

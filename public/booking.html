@@ -1,37 +1,20 @@
 <!DOCTYPE html>
-<!--
-============================================================================
-TÊN FILE: public/booking.html
-MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng đếm ngược 5 phút,
-          polling 3 giây kèm toast nhẹ, thanh tóm tắt nổi trên Mobile & Modal.
-============================================================================
--->
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Sơ đồ phòng chiếu trực quan và chọn ghế giữ tạm 5 phút theo thời gian thực tại Rạp chiếu phim CineGo Đà Nẵng.">
-    <meta name="theme-color" content="#090c12">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c12' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M18 22h28v20H18z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpolygon points='28,26 28,38 39,32' fill='%23f59e0b'/%3E%3C/svg%3E">
-    <title>Chọn Ghế &amp; Thanh Toán Mô Phỏng | CineGo Đà Nẵng</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=18">
+    <meta name="description"
+        content="Sơ đồ phòng chiếu trực quan và chọn ghế giữ tạm 5 phút theo thời gian thực tại rạp chiếu phim CineGo Đà Nẵng.">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/svg+xml" href="assets/img/cinego-mark.svg">
+    <title>Chọn ghế &amp; đặt vé | CineGo Đà Nẵng</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=35">
 </head>
+
 <body data-page="booking" class="has-mobile-nav">
     <header class="site-header">
         <div class="container navbar">
-            <a href="index.html" class="brand-logo">
-                <span class="logo-badge">CineGo</span>
-                <span>Cinema</span>
-                <span class="city-tag">Đà Nẵng</span>
-            </a>
-
-            <ul class="nav-links">
-                <li><a href="index.html">Trang chủ</a></li>
-                <li><a href="movies.html">Danh sách phim</a></li>
-                <li class="nav-item-schedule"><a href="index.html#scheduleSection" class="active">Lịch chiếu</a></li>
-                <li><a href="my-tickets.html">Vé của tôi</a></li>
-            </ul>
-
             <div class="nav-auth" id="navAuthArea"></div>
         </div>
     </header>
@@ -43,41 +26,30 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
         <div class="section-header section-header-compact">
             <div>
                 <h1 class="section-title page-main-title">
-                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M5 12V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5"></path>
                         <path d="M3 12h18v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z"></path>
                         <path d="M6 19v2"></path>
                         <path d="M18 19v2"></path>
                     </svg>
-                    Sơ Đồ Phòng Chiếu &amp; Chọn Ghế
+                    Sơ đồ phòng chiếu &amp; chọn ghế
                 </h1>
                 <p class="section-subtitle">
-                    Ghế bạn chọn được khóa tạm riêng trong <strong>5 phút</strong> và đồng bộ trực tiếp mỗi 3 giây.
+                    Ghế bạn chọn được khóa tạm riêng trong <strong>5&nbsp;phút</strong> và đồng bộ trực tiếp mỗi
+                    3&nbsp;giây.
                 </p>
             </div>
             <div class="header-actions-row">
-                <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2: BẢNG KIỂM TRA KỸ THUẬT HỘI ĐỒNG] START === -->
-                <button
-                    type="button"
-                    id="btnToggleJuryInspector"
-                    class="btn btn-outline btn-sm btn-jury-inspector-toggle"
-                    aria-expanded="false"
-                    aria-controls="juryTechDrawer"
-                    title="Mở bảng theo dõi trạng thái ghế và nhật ký đồng bộ thời gian thực cho Hội đồng chấm đồ án"
-                >
-                    <span class="jury-inspector-dot" aria-hidden="true"></span>
-                    <span>Chế độ hội đồng</span>
-                </button>
-                <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2] END === -->
-                <a href="concurrency-test.html" class="btn btn-outline btn-sm btn-lab-header">Lab Kiểm thử tranh ghế</a>
-                <a href="index.html" id="btnBackToMovie" class="btn btn-outline btn-sm"><span class="vf-desktop-only">Đổi suất chiếu khác</span><span class="vf-mobile-only">Đổi suất</span></a>
+                <a href="index.html" id="btnBackToMovie" class="btn btn-outline btn-sm">Đổi suất chiếu khác</a>
             </div>
         </div>
 
         <div id="guestLoginNotice" class="alert-box alert-error">
-            Bạn đang xem sơ đồ ghế ở chế độ <strong>Khách (chưa đăng nhập)</strong>.
-            Mời bạn <a href="login.html" id="linkLoginWithReturn" class="alert-inline-link">đăng nhập tài khoản Thành viên tại đây</a>
-            để chọn và giữ ghế trong 5 phút.
+            Bạn đang xem sơ đồ ghế ở chế độ <strong>khách chưa đăng nhập</strong>.
+            Mời bạn <a href="login.html" id="linkLoginWithReturn" class="alert-inline-link">đăng nhập tài khoản thành
+                viên tại đây</a>
+            để chọn và giữ ghế trong 5&nbsp;phút.
         </div>
 
         <div class="booking-layout">
@@ -103,11 +75,6 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
                     <div class="cinema-screen-arc"></div>
                     <div class="cinema-screen-label" id="screenRoomLabel">MÀN HÌNH CHIẾU — CINEGO ĐÀ NẴNG</div>
                 </div>
-
-                <!-- === [PHẦN 4 - IDEA #1: GÓC NHÌN TỪ GHẾ & GỢI Ý GHẾ LẺ] START === -->
-                <div id="seatViewfinderBar" class="seat-viewfinder-bar" aria-live="polite"></div>
-                <div id="orphanSeatHintBox" class="orphan-seat-hint" role="status"></div>
-                <!-- === [PHẦN 4 - IDEA #1] END === -->
 
                 <div class="seat-scroll-shell" id="seatScrollShell">
                     <div class="seat-scroll-hint" id="seatScrollHint" aria-hidden="true">
@@ -173,7 +140,7 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
 
                 <div class="provisional-total-box">
                     <span class="provisional-total-label">Tổng tiền tạm tính</span>
-                    <span id="provisionalTotalAmount" class="provisional-total-amount">0 đ</span>
+                    <span id="provisionalTotalAmount" class="provisional-total-amount">0&nbsp;đ</span>
                 </div>
 
                 <p id="holdSubMinuteHint" class="hold-subminute-hint" role="status"></p>
@@ -192,67 +159,50 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
                 <span id="mobileBarSeats" class="mobile-bar-seats">Chưa chọn ghế</span>
                 <span id="mobileBarTimer" class="mobile-bar-timer is-hidden">05:00</span>
             </div>
-            <span id="mobileBarTotal" class="mobile-bar-total">0 đ</span>
+            <span id="mobileBarTotal" class="mobile-bar-total">0&nbsp;đ</span>
         </div>
         <button type="button" id="btnMobileProceedCheckout" class="btn btn-primary" disabled>
             Xác nhận vé
         </button>
     </div>
 
-    <!-- HỘP THOẠI (MODAL) THANH TOÁN MÔ PHỎNG -->
-    <div id="checkoutModalOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <div id="checkoutModalOverlay" class="modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="checkoutModalTitle">
         <div class="modal-card">
             <div class="modal-header">
                 <div class="modal-header-main">
-                    <h2 id="checkoutModalTitle" class="summary-movie-title">Xác nhận thanh toán (Mô phỏng)</h2>
+                    <h2 id="checkoutModalTitle" class="summary-movie-title">Xác nhận đặt vé</h2>
                     <span id="modalHoldClockBadge" class="modal-hold-badge">Giữ ghế: 05:00</span>
                 </div>
-                <button type="button" id="btnCloseCheckoutModal" class="btn btn-outline btn-sm" aria-label="Đóng hộp thoại">✕</button>
+                <button type="button" id="btnCloseCheckoutModal" class="btn btn-outline btn-sm"
+                    aria-label="Đóng hộp thoại">✕</button>
             </div>
 
             <div class="modal-body">
                 <div id="checkoutModalAlert" class="alert-box"></div>
 
-                <p class="modal-sim-desc">
-                    Bước <strong>thanh toán mô phỏng</strong> phục vụ đồ án — không phát sinh giao dịch thật.
-                    Chọn phương thức và bấm <strong>"Xác nhận đặt vé (Mô phỏng)"</strong> để chốt ghế và nhận mã vé.
-                </p>
+                <p class="modal-sim-desc">Thanh toán thử nghiệm — không phát sinh giao dịch hay trừ tiền thật.</p>
 
-                <div class="payment-methods-grid" id="paymentMethodSelector" role="radiogroup" aria-label="Phương thức thanh toán mô phỏng">
-                    <div class="payment-method-option active" data-method="SIMULATED_QR" role="radio" aria-checked="true" tabindex="0">
-                        VietQR<br><small>Giả lập QR</small>
-                    </div>
-                    <div class="payment-method-option" data-method="SIMULATED_MOMO" role="radio" aria-checked="false" tabindex="0">
-                        Ví MoMo<br><small>Giả lập</small>
-                    </div>
-                    <div class="payment-method-option" data-method="SIMULATED_ATM" role="radio" aria-checked="false" tabindex="0">
-                        Thẻ ATM<br><small>Nội địa</small>
-                    </div>
+                <div class="payment-methods-grid" id="paymentMethodSelector" role="radiogroup" aria-label="Phương thức thanh toán thử nghiệm">
+                    <button type="button" class="payment-method-option active" data-method="SIMULATED_QR" role="radio" aria-checked="true">VietQR<small>Chuyển khoản</small></button>
+                    <button type="button" class="payment-method-option" data-method="SIMULATED_MOMO" role="radio" aria-checked="false">Ví MoMo<small>Ví điện tử</small></button>
+                    <button type="button" class="payment-method-option" data-method="SIMULATED_ATM" role="radio" aria-checked="false">Thẻ ATM<small>Nội địa</small></button>
                 </div>
 
-                <div class="simulated-qr-box">
-                    <div class="simulated-qr-brand" id="simulatedQrBrand">CINEGO • VIETQR MÔ PHỎNG</div>
-                    <svg width="108" height="108" viewBox="0 0 100 100" aria-hidden="true">
-                        <rect width="100" height="100" fill="#ffffff"/>
-                        <rect x="8" y="8" width="26" height="26" fill="none" stroke="#090c12" stroke-width="6"/>
-                        <rect x="16" y="16" width="10" height="10" fill="#090c12"/>
-                        <rect x="66" y="8" width="26" height="26" fill="none" stroke="#090c12" stroke-width="6"/>
-                        <rect x="16" y="74" width="10" height="10" fill="#090c12"/>
-                        <rect x="8" y="66" width="26" height="26" fill="none" stroke="#090c12" stroke-width="6"/>
-                        <rect x="74" y="16" width="10" height="10" fill="#090c12"/>
-                        <rect x="42" y="12" width="12" height="12" fill="#090c12"/>
-                        <rect x="42" y="34" width="16" height="16" fill="#f59e0b"/>
-                        <rect x="14" y="44" width="18" height="10" fill="#090c12"/>
-                        <rect x="64" y="44" width="22" height="12" fill="#090c12"/>
-                        <rect x="44" y="62" width="18" height="18" fill="#090c12"/>
-                        <rect x="70" y="70" width="20" height="20" fill="#090c12"/>
+                <div class="simulated-qr-box" aria-live="polite">
+                    <strong id="simulatedQrBrand">CINEGO • VIETQR</strong>
+                    <svg width="108" height="108" viewBox="0 0 100 100" aria-label="Mã QR thử nghiệm" role="img">
+                        <rect width="100" height="100" fill="#fff"/>
+                        <path fill="#171412" d="M6 6h30v30H6zm58 0h30v30H64zM6 64h30v30H6zm42 0h12v12H48zm18 0h10v10H66zm16 0h12v20H82zM48 82h12v12H48zm18 0h10v12H66zM42 12h8v8h-8zm10 10h8v8h-8zM42 34h8v8h-8zm10 10h8v8h-8zm10-10h8v8h-8zM42 52h8v8h-8zm20 0h8v8h-8zm-8 8h8v8h-8z"/>
+                        <path fill="#fff" d="M12 12h18v18H12zm58 0h18v18H70zM12 70h18v18H12z"/>
+                        <path fill="#171412" d="M17 17h8v8h-8zm58 0h8v8h-8zM17 75h8v8h-8z"/>
                     </svg>
-                    <div class="simulated-qr-caption" id="simulatedQrCaption">Mã QR Mô Phỏng — Không cần quét thật</div>
+                    <span id="simulatedQrCaption">Mã QR thử nghiệm — không cần quét thật</span>
                 </div>
 
                 <div class="info-grid">
                     <div>
-                        <div class="info-item-label">Phim &amp; Phòng chiếu</div>
+                        <div class="info-item-label">Phim &amp; phòng chiếu</div>
                         <div class="info-item-value" id="modalMovieRoom">-</div>
                     </div>
                     <div>
@@ -260,136 +210,25 @@ MỤC ĐÍCH: Sơ đồ chọn ghế khán phòng (có lối đi giữa), vòng 
                         <div class="info-item-value highlight-seat" id="modalSeatCodes">-</div>
                     </div>
                     <div class="modal-total-row">
-                        <span class="info-item-label">Tổng số tiền mô phỏng</span>
-                        <span id="modalTotalAmount" class="provisional-total-amount">0 đ</span>
+                        <span class="info-item-label">Tổng số tiền</span>
+                        <span id="modalTotalAmount" class="provisional-total-amount">0&nbsp;đ</span>
                     </div>
                 </div>
             </div>
 
             <div class="modal-footer">
                 <button type="button" id="btnCancelModal" class="btn btn-outline">Quay lại sơ đồ ghế</button>
-                <button type="button" id="btnConfirmSimulatedPayment" class="btn btn-primary">
-                    Xác nhận đặt vé (Mô phỏng)
-                </button>
+                <button type="button" id="btnConfirmSimulatedPayment" class="btn btn-primary">Xác nhận đặt vé</button>
             </div>
         </div>
     </div>
 
-    <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2: NGĂN BÊN KIỂM TRA KỸ THUẬT HỘI ĐỒNG] START === -->
-    <div id="juryDrawerBackdrop" class="jury-drawer-backdrop is-hidden" aria-hidden="true"></div>
-    <aside
-        id="juryTechDrawer"
-        class="jury-tech-drawer is-hidden"
-        role="complementary"
-        aria-label="Bảng Kiểm tra kỹ thuật cho Hội đồng"
-    >
-        <div class="jury-drawer-header">
-            <div class="jury-drawer-title-wrap">
-                <span class="jury-drawer-eyebrow">KIỂM TRA KỸ THUẬT • SEATS.PHP</span>
-                <h2 class="jury-drawer-title">Chế Độ Hội Đồng</h2>
-            </div>
-            <button
-                type="button"
-                id="btnCloseJuryDrawer"
-                class="jury-drawer-close"
-                aria-label="Đóng bảng kiểm tra kỹ thuật"
-                title="Đóng (Esc)"
-            >✕</button>
-        </div>
+    <footer class="site-footer" id="siteFooter"></footer>
 
-        <div class="jury-drawer-body">
-            <div id="jurySyncStatusBanner" class="jury-sync-banner is-loading" role="status" aria-live="polite">
-                <span class="jury-sync-dot" aria-hidden="true"></span>
-                <span id="jurySyncStateLabel">Đang chờ phản hồi đầu tiên từ api/seats.php...</span>
-            </div>
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động"></nav>
 
-            <div class="jury-kpi-grid" aria-label="Thống kê số ghế theo trạng thái thực tế">
-                <div class="jury-kpi-card kpi-available">
-                    <span class="jury-kpi-label">Ghế trống</span>
-                    <strong id="juryCountAvailable" class="jury-kpi-value tabular-nums">—</strong>
-                    <span id="jurySubAvailable" class="jury-kpi-sub">status: available</span>
-                </div>
-                <div class="jury-kpi-card kpi-held">
-                    <span class="jury-kpi-label">Đang giữ (5p)</span>
-                    <strong id="juryCountHeld" class="jury-kpi-value tabular-nums">—</strong>
-                    <span id="jurySubHeld" class="jury-kpi-sub">Bạn: 0 • Khác: 0</span>
-                </div>
-                <div class="jury-kpi-card kpi-booked">
-                    <span class="jury-kpi-label">Đã đặt</span>
-                    <strong id="juryCountBooked" class="jury-kpi-value tabular-nums">—</strong>
-                    <span id="jurySubBooked" class="jury-kpi-sub">booking_seats</span>
-                </div>
-            </div>
-
-            <div class="jury-telemetry-box">
-                <div class="jury-telemetry-row">
-                    <span>Đồng bộ gần nhất:</span>
-                    <strong id="juryLastSyncClock" class="tabular-nums">Chưa có</strong>
-                </div>
-                <div class="jury-telemetry-row">
-                    <span>Chu kỳ polling:</span>
-                    <strong id="juryPollingSpec" class="tabular-nums">3 giây/lần (tạm dừng khi ẩn tab)</strong>
-                </div>
-                <div class="jury-telemetry-row">
-                    <span>Độ trễ / Số lượt:</span>
-                    <strong id="juryLatencyAndCount" class="tabular-nums">— • 0 lượt</strong>
-                </div>
-            </div>
-
-            <div class="jury-log-toolbar">
-                <h3 class="jury-log-heading">Nhật ký sự kiện thời gian thực</h3>
-                <div class="jury-log-actions">
-                    <button type="button" id="btnJurySyncNow" class="btn btn-outline btn-sm jury-mini-btn">
-                        Đồng bộ ngay
-                    </button>
-                    <button type="button" id="btnJuryClearLog" class="btn btn-outline btn-sm jury-mini-btn">
-                        Xóa nhật ký
-                    </button>
-                </div>
-            </div>
-
-            <div id="juryEventLogList" class="jury-event-log" role="log" aria-live="polite">
-                <div class="jury-log-empty">
-                    Đang chờ dữ liệu đồng bộ đầu tiên từ máy chủ...
-                </div>
-            </div>
-        </div>
-
-        <div class="jury-drawer-footer">
-            Suy ra trực tiếp từ phản hồi JSON của <code>api/seats.php</code> — mặc định tắt, không can thiệp nghiệp vụ giữ ghế/thanh toán.
-        </div>
-    </aside>
-    <!-- === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2] END === -->
-
-    <footer class="site-footer site-footer-public" id="siteFooter">
-        <div class="container footer-container">
-            <div class="footer-bottom">
-                <p class="footer-copyright">© 2026 CineGo <span class="footer-nowrap">Đà&nbsp;Nẵng</span></p>
-                <p class="footer-disclaimer">Dữ liệu phim, lịch chiếu, địa chỉ rạp và thanh toán chỉ là mô phỏng phục vụ <span class="footer-nowrap">học&nbsp;tập.</span></p>
-            </div>
-        </div>
-    </footer>
-
-    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
-        <a href="index.html" class="mobile-nav-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            <span>Trang chủ</span>
-        </a>
-        <a href="movies.html" class="mobile-nav-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>
-            <span>Phim</span>
-        </a>
-        <a href="index.html#scheduleSection" class="mobile-nav-item active">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            <span>Lịch chiếu</span>
-        </a>
-        <a href="my-tickets.html" class="mobile-nav-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
-            <span>Vé của tôi</span>
-        </a>
-    </nav>
-
-    <script src="assets/js/api.js?v=18"></script>
-    <script src="assets/js/booking.js?v=18"></script>
+    <script src="assets/js/api.js?v=37"></script>
+    <script src="assets/js/booking.js?v=37"></script>
 </body>
+
 </html>

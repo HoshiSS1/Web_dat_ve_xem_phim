@@ -1,13 +1,4 @@
-/**
- * ============================================================================
- * TÊN FILE: public/assets/js/booking.js
- * MỤC ĐÍCH: Điều khiển toàn bộ tương tác trên trang Sơ đồ ghế (public/booking.html):
- *           - Vẽ sơ đồ ghế có lối đi giữa khán phòng & ghế đôi đúng tỷ lệ.
- *           - Giữ ghế 5 phút, vòng đếm ngược conic-gradient (cảnh báo khi < 60s).
- *           - Polling 3 giây phát hiện ghế đổi trạng thái kèm hiệu ứng nhẹ & Toast.
- *           - Đồng bộ thanh tóm tắt nổi trên Mobile & Hộp thoại Thanh toán Mô phỏng.
- * ============================================================================
- */
+// public/assets/js/booking.js
 
 document.addEventListener('DOMContentLoaded', async () => {
     const e = CineGoAPI.escapeHtml;
@@ -35,16 +26,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnMobileProceedCheckout = document.getElementById('btnMobileProceedCheckout');
     const toastStack = document.getElementById('bookingToastStack');
 
-    // Modal Thanh toán Mô phỏng
+    // Modal Thanh toán
     const checkoutModalOverlay = document.getElementById('checkoutModalOverlay');
     const checkoutModalAlert = document.getElementById('checkoutModalAlert');
     const modalHoldClockBadge = document.getElementById('modalHoldClockBadge');
     const simulatedQrBrand = document.getElementById('simulatedQrBrand');
     const simulatedQrCaption = document.getElementById('simulatedQrCaption');
+    const paymentMethodSelector = document.getElementById('paymentMethodSelector');
     const btnCloseCheckoutModal = document.getElementById('btnCloseCheckoutModal');
     const btnCancelModal = document.getElementById('btnCancelModal');
     const btnConfirmSimulatedPayment = document.getElementById('btnConfirmSimulatedPayment');
-    const paymentMethodSelector = document.getElementById('paymentMethodSelector');
 
     let remainingSeconds = 0;
     let holdDurationSeconds = 300;
@@ -55,7 +46,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let selectedPaymentMethod = 'SIMULATED_QR';
     let modalSnapshotSeatIds = [];
     let wasPollingOffline = false;
-    let dismissedOrphanCode = '';
     const prevSeatStateMap = new Map();
 
     if (!showtimeId || showtimeId <= 0) {
@@ -63,7 +53,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="empty-state">
                 Không tìm thấy mã suất chiếu hợp lệ trên đường dẫn.
                 <div class="empty-state-actions">
-                    <a href="index.html" class="btn btn-primary btn-sm">Quay về Trang chủ</a>
+                    <a href="index.html" class="btn btn-primary btn-sm">Quay về trang chủ</a>
                 </div>
             </div>
         `;
@@ -98,10 +88,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             ev.preventDefault();
             const targetHref = btnBackToMovie.getAttribute('href') || 'index.html';
-            const ok = window.confirm(
-                `Bạn đang giữ tạm ${heldCount} ghế ở suất chiếu này.\n\n` +
-                `Chuyển sang suất chiếu khác và trả lại các ghế đang giữ ngay bây giờ?`
-            );
+            const stMeta = latestMapData && latestMapData.showtime ? latestMapData.showtime : null;
+            const heldCodes = (latestMapData.my_held_seats || []).map((s) => s.seat_code).join(', ');
+            const stDesc = stMeta
+                ? `<strong>${e(stMeta.movie_title)}</strong> (${e(stMeta.start_clock)} • ${e(stMeta.room_name)})`
+                : 'suất chiếu hiện tại';
+
+            const ok = await CineGoAPI.confirmModal({
+                title: 'Đổi suất chiếu và nhả ghế đang giữ?',
+                descriptionHtml: `
+                    <p class="cg-confirm-text">
+                        Bạn đang giữ tạm <strong>${heldCount}\u00A0ghế</strong> (${e(heldCodes)}) của phim ${stDesc}.
+                    </p>
+                    <p class="cg-confirm-subtext">
+                        Nếu chuyển sang trang khác ngay bây giờ, các ghế đang giữ sẽ được mở trống lại cho khách khác chọn.
+                    </p>
+                `,
+                confirmLabel: 'Nhả ghế & đổi suất',
+                cancelLabel: 'Ở lại sơ đồ ghế',
+                variant: 'danger',
+                triggerEl: btnBackToMovie
+            });
             if (!ok) return;
 
             try {
@@ -116,7 +123,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function triggerOpenCheckout() {
         if (!latestMapData || !latestMapData.my_held_seats || latestMapData.my_held_seats.length === 0) {
-            showSeatAlert('Chưa có ghế nào đang được giữ cho đơn này. Mời bạn bấm chọn ít nhất 1 ghế trống trên sơ đồ để tiếp tục.', 'error');
+            showSeatAlert('Chưa có ghế nào đang được giữ cho đơn đặt vé này. Mời bạn bấm chọn ít nhất 1 ghế trống trên sơ đồ để tiếp tục.', 'error');
             return;
         }
         openCheckoutModal(latestMapData);
@@ -147,48 +154,53 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    function selectPaymentMethodOption(opt) {
-        if (!paymentMethodSelector || !opt) return;
-        paymentMethodSelector.querySelectorAll('.payment-method-option').forEach((el) => {
-            el.classList.remove('active');
-            el.setAttribute('aria-checked', 'false');
-        });
-        opt.classList.add('active');
-        opt.setAttribute('aria-checked', 'true');
-        selectedPaymentMethod = opt.getAttribute('data-method') || 'SIMULATED_QR';
+    if (btnConfirmSimulatedPayment) {
+        btnConfirmSimulatedPayment.addEventListener('click', handleConfirmSimulatedPayment);
+    }
 
-        if (simulatedQrBrand && simulatedQrCaption) {
-            if (selectedPaymentMethod === 'SIMULATED_MOMO') {
-                simulatedQrBrand.textContent = 'CINEGO • VÍ MOMO MÔ PHỎNG';
-                simulatedQrCaption.textContent = 'Mã Ví MoMo giả lập — Bấm xác nhận bên dưới';
-            } else if (selectedPaymentMethod === 'SIMULATED_ATM') {
-                simulatedQrBrand.textContent = 'CINEGO • CỔNG ATM NỘI ĐỊA';
-                simulatedQrCaption.textContent = 'Giao dịch thẻ nội địa giả lập — Không trừ tiền thật';
-            } else {
-                simulatedQrBrand.textContent = 'CINEGO • VIETQR MÔ PHỎNG';
-                simulatedQrCaption.textContent = 'Mã QR Mô Phỏng — Không cần quét thật';
-            }
-        }
+    function selectPaymentMethod(option) {
+        if (!paymentMethodSelector || !option) return;
+        paymentMethodSelector.querySelectorAll('.payment-method-option').forEach((item) => {
+            const selected = item === option;
+            item.classList.toggle('active', selected);
+            item.setAttribute('aria-checked', selected ? 'true' : 'false');
+        });
+        selectedPaymentMethod = option.dataset.method || 'SIMULATED_QR';
+        const labels = {
+            SIMULATED_QR: ['CINEGO • VIETQR', 'Mã QR thử nghiệm — không cần quét thật'],
+            SIMULATED_MOMO: ['CINEGO • VÍ MOMO', 'Ví MoMo thử nghiệm — xác nhận bên dưới'],
+            SIMULATED_ATM: ['CINEGO • THẺ ATM', 'Thẻ nội địa thử nghiệm — không trừ tiền thật']
+        };
+        const [brand, caption] = labels[selectedPaymentMethod] || labels.SIMULATED_QR;
+        if (simulatedQrBrand) simulatedQrBrand.textContent = brand;
+        if (simulatedQrCaption) simulatedQrCaption.textContent = caption;
     }
 
     if (paymentMethodSelector) {
-        paymentMethodSelector.querySelectorAll('.payment-method-option').forEach((opt) => {
-            opt.addEventListener('click', () => selectPaymentMethodOption(opt));
-            opt.addEventListener('keydown', (ev) => {
-                if (ev.key === 'Enter' || ev.key === ' ') {
-                    ev.preventDefault();
-                    selectPaymentMethodOption(opt);
+        paymentMethodSelector.querySelectorAll('.payment-method-option').forEach((option) => {
+            option.addEventListener('click', () => selectPaymentMethod(option));
+            option.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    selectPaymentMethod(option);
                 }
             });
         });
     }
 
-    if (btnConfirmSimulatedPayment) {
-        btnConfirmSimulatedPayment.addEventListener('click', handleConfirmSimulatedPayment);
+    function formatCurrency(amount) {
+        return Number(amount || 0).toLocaleString('vi-VN') + '\u00A0đ';
     }
 
-    function formatCurrency(amount) {
-        return Number(amount || 0).toLocaleString('vi-VN') + ' đ';
+    function normalizeSlotLabel(lbl) {
+        const map = {
+            'Suất Sáng': 'Suất sáng',
+            'Suất Chiều': 'Suất chiều',
+            'Suất Tối': 'Suất tối',
+            'Cuối Tuần': 'Cuối tuần',
+            'Tiêu Chuẩn': 'Tiêu chuẩn'
+        };
+        return map[lbl] || String(lbl || '');
     }
 
     function formatMmSs(totalSec) {
@@ -200,8 +212,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function getSeatTypeName(seatType) {
         if (seatType === 'vip') return 'Ghế VIP';
-        if (seatType === 'couple') return 'Ghế Đôi cho 2 người';
-        return 'Ghế Thường';
+        if (seatType === 'couple') return 'Ghế đôi cho 2 người';
+        return 'Ghế thường';
     }
 
     function showSeatAlert(message, type = 'error') {
@@ -372,7 +384,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 } else if (seat.status === 'held') {
                     if (seat.is_mine) {
                         stateClass = 'state-mine';
-                        titleTip = `Ghế ${seat.seat_code} bạn đang giữ (Nhấn để bỏ chọn)`;
+                        titleTip = `Ghế ${seat.seat_code} bạn đang giữ (nhấn để bỏ chọn)`;
                     } else {
                         stateClass = 'state-held-other';
                         isDisabled = true;
@@ -418,175 +430,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         seatRowsContainer.querySelectorAll('.seat-btn:not(:disabled)').forEach((btn) => {
             btn.addEventListener('click', () => handleSeatClick(btn));
-            /* === [PHẦN 4 - IDEA #1: GÓC NHÌN TỪ GHẾ & GỢI Ý GHẾ LẺ] START === */
-            btn.addEventListener('mouseenter', () => updateSeatViewfinder(btn.getAttribute('data-seat-code')));
-            btn.addEventListener('focus', () => updateSeatViewfinder(btn.getAttribute('data-seat-code')));
-            /* === [PHẦN 4 - IDEA #1] END === */
         });
 
-        /* === [PHẦN 4 - IDEA #1: KHỞI TẠO GÓC NHÌN & KIỂM TRA GHẾ LẺ] START === */
-        if (seatRowsContainer && !seatRowsContainer.dataset.vfLeaveBound) {
-            seatRowsContainer.dataset.vfLeaveBound = '1';
-            seatRowsContainer.addEventListener('mouseleave', () => updateSeatViewfinder(null));
-        }
-        updateSeatViewfinder(null);
-        updateOrphanSeatHint(seats);
-        /* === [PHẦN 4 - IDEA #1] END === */
     }
-
-    /* ========================================================================
-     * === [PHẦN 4 - IDEA #1: GÓC NHÌN KHÁN PHÒNG & NHẮC NHẸ GHẾ LẺ] START ===
-     * Có thể tắt nhanh bằng: window.CINEGO_DISABLE_IDEA_1 = true
-     * ======================================================================== */
-    function updateSeatViewfinder(previewSeatCode) {
-        const barEl = document.getElementById('seatViewfinderBar');
-        if (!barEl) return;
-        if (window.CINEGO_DISABLE_IDEA_1 || !latestMapData || !Array.isArray(latestMapData.seats)) {
-            barEl.classList.remove('visible');
-            return;
-        }
-
-        const seats = latestMapData.seats;
-        const myHeld = latestMapData.my_held_seats || [];
-        const targetCode = previewSeatCode || (myHeld.length > 0 ? myHeld[myHeld.length - 1].seat_code : '');
-
-        if (!targetCode) {
-            barEl.innerHTML = `
-                <span class="vf-idle-prompt vf-desktop-only">
-                    Rê chuột, nhấn Tab hoặc chạm vào một ghế bất kỳ để xem mô phỏng góc nhìn tương đối tới màn hình.
-                </span>
-                <span class="vf-idle-prompt vf-mobile-only">
-                    Chạm vào ghế bất kỳ để xem góc nhìn tới màn hình
-                </span>
-            `;
-            barEl.classList.add('visible', 'is-idle');
-            return;
-        }
-
-        const seatObj = seats.find((s) => s.seat_code === targetCode);
-        if (!seatObj) return;
-
-        const rowLetters = [];
-        let maxCol = 1;
-        seats.forEach((s) => {
-            if (!rowLetters.includes(s.seat_row)) rowLetters.push(s.seat_row);
-            if (s.seat_col > maxCol) maxCol = s.seat_col;
-        });
-
-        const totalRows = Math.max(1, rowLetters.length);
-        const rowNum = Math.max(1, rowLetters.indexOf(seatObj.seat_row) + 1);
-        const normY = totalRows === 1 ? 0.5 : (rowNum - 1) / (totalRows - 1);
-        const normX = maxCol <= 1 ? 0 : (((seatObj.seat_col - 1) / (maxCol - 1)) * 2 - 1);
-
-        let distanceLabel = 'Trung tâm tầm mắt';
-        if (normY < 0.28) distanceLabel = 'Gần màn hình (Góc ngước nhẹ)';
-        else if (normY > 0.78) distanceLabel = 'Cuối khán phòng (Bao quát toàn cảnh)';
-
-        let axisLabel = 'Trục nhìn chính diện';
-        const absX = Math.abs(normX);
-        if (absX > 0.55) {
-            axisLabel = normX < 0 ? 'Góc nghiêng cánh trái' : 'Góc nghiêng cánh phải';
-        } else if (absX > 0.22) {
-            axisLabel = normX < 0 ? 'Hơi chếch trái trung tâm' : 'Hơi chếch phải trung tâm';
-        }
-
-        // Tọa độ ghế & chùm tia nhìn thực tế trên khung SVG 96x40
-        const seatSvgX = Math.round(48 + normX * 34);
-        const seatSvgY = Math.round(14 + normY * 22);
-        const rotYDeg = Math.round(-normX * 18);
-
-        barEl.classList.remove('is-idle');
-        barEl.classList.add('visible');
-        barEl.innerHTML = `
-            <div class="vf-Diagram" aria-hidden="true">
-                <svg width="96" height="40" viewBox="0 0 96 40">
-                    <polygon points="18,6 78,6 ${seatSvgX},${seatSvgY}" fill="rgba(245, 158, 11, 0.16)" />
-                    <path d="M 16 7 Q 48 3 80 7" fill="none" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round"
-                          style="transform-origin: 48px 6px; transform: perspective(90px) rotateY(${rotYDeg}deg);" />
-                    <circle cx="${seatSvgX}" cy="${seatSvgY}" r="3.6" fill="#10b981" stroke="#ffffff" stroke-width="1.2" />
-                </svg>
-            </div>
-            <div class="vf-meta">
-                <div class="vf-title vf-desktop-only">
-                    <strong>Ghế ${e(seatObj.seat_code)}</strong>
-                    <span class="vf-badge">${e(getSeatTypeName(seatObj.seat_type))} • Hàng ${rowNum}/${totalRows}</span>
-                </div>
-                <div class="vf-desc vf-desktop-only">${distanceLabel} • ${axisLabel}</div>
-                <div class="vf-mobile-summary vf-mobile-only">
-                    <strong>Ghế ${e(seatObj.seat_code)}</strong> • Hàng ${rowNum}/${totalRows}
-                </div>
-            </div>
-        `;
-    }
-
-    function updateOrphanSeatHint(seats) {
-        const hintEl = document.getElementById('orphanSeatHintBox');
-        if (!hintEl) return;
-        if (window.CINEGO_DISABLE_IDEA_1 || !seats || seats.length === 0) {
-            hintEl.classList.remove('visible');
-            hintEl.textContent = '';
-            return;
-        }
-
-        const rowsMap = new Map();
-        seats.forEach((s) => {
-            if (!rowsMap.has(s.seat_row)) rowsMap.set(s.seat_row, []);
-            rowsMap.get(s.seat_row).push(s);
-        });
-
-        let orphanCode = null;
-        rowsMap.forEach((rowSeats) => {
-            if (orphanCode) return;
-            const hasMineInRow = rowSeats.some((s) => s.is_mine);
-            if (!hasMineInRow) return;
-
-            const splitIdx = rowSeats.length >= 6 ? Math.floor(rowSeats.length / 2) : rowSeats.length;
-            const blocks = rowSeats.length >= 6
-                ? [rowSeats.slice(0, splitIdx), rowSeats.slice(splitIdx)]
-                : [rowSeats];
-
-            for (const block of blocks) {
-                for (let i = 0; i < block.length; i++) {
-                    if (block[i].status !== 'available') continue;
-                    const leftOccupied = (i === 0) || (block[i - 1].status !== 'available');
-                    const rightOccupied = (i === block.length - 1) || (block[i + 1].status !== 'available');
-                    const touchesMine = (i > 0 && block[i - 1].is_mine) || (i < block.length - 1 && block[i + 1].is_mine);
-                    if (leftOccupied && rightOccupied && touchesMine) {
-                        orphanCode = block[i].seat_code;
-                        break;
-                    }
-                }
-                if (orphanCode) break;
-            }
-        });
-
-        if (!orphanCode) {
-            dismissedOrphanCode = '';
-            hintEl.classList.remove('visible');
-            hintEl.textContent = '';
-            return;
-        }
-
-        if (dismissedOrphanCode === orphanCode) {
-            hintEl.classList.remove('visible');
-            return;
-        }
-
-        hintEl.innerHTML = `
-            <span class="orphan-hint-text">Còn lẻ ghế <strong>${e(orphanCode)}</strong> cạnh bạn</span>
-            <button type="button" class="orphan-hint-close" id="btnCloseOrphanHint" aria-label="Đóng gợi ý ghế lẻ">✕</button>
-        `;
-        hintEl.classList.add('visible');
-
-        const btnCloseOrphan = document.getElementById('btnCloseOrphanHint');
-        if (btnCloseOrphan) {
-            btnCloseOrphan.addEventListener('click', () => {
-                dismissedOrphanCode = orphanCode;
-                hintEl.classList.remove('visible');
-            });
-        }
-    }
-    /* === [PHẦN 4 - IDEA #1] END === */
 
     /**
      * Tính kích thước ghế trực tiếp từ chiều rộng khung chứa (tối thiểu vùng chạm 36x36px)
@@ -692,8 +538,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (st && headerEl) {
             const ranges = computeSeatRowRanges(seats);
+            const posterSrc = CineGoAPI.resolvePosterUrl(st.poster_url);
             headerEl.innerHTML = `
-                <img src="${e(st.poster_url)}" alt="${e(st.movie_title)}" class="summary-poster" onerror="this.onerror=null;this.src='assets/img/no-poster.png';">
+                <img src="${e(posterSrc)}" alt="${e(st.movie_title)}" class="summary-poster" onerror="this.onerror=null;this.src='assets/img/no-poster.png';">
                 <div>
                     <span class="age-badge is-static age-${e(st.age_rating)}">${e(st.age_rating)}</span>
                     <h2 class="summary-movie-title">${e(st.movie_title)}</h2>
@@ -703,6 +550,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             `;
 
+            const slotLabelVi = normalizeSlotLabel(st.time_slot_label);
             detailsEl.innerHTML = `
                 <div class="summary-meta-row">
                     <span class="summary-meta-label">Phòng chiếu</span>
@@ -714,20 +562,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 <div class="summary-meta-row">
                     <span class="summary-meta-label">Suất chiếu</span>
-                    <span class="summary-meta-val gold">${e(st.start_clock)} ~ ${e(st.end_clock)}</span>
+                    <span class="summary-meta-val accent">${e(st.start_clock)} – ${e(st.end_clock)}</span>
                 </div>
                 <div class="summary-meta-row">
                     <span class="summary-meta-label">Khung giờ tính giá</span>
-                    <span class="screen-badge">${e(st.time_slot_label)}</span>
+                    <span class="screen-badge">${e(slotLabelVi)}</span>
                 </div>
             `;
 
             tiersEl.innerHTML = `
-                <div class="tier-heading">Đơn giá áp dụng (${e(st.time_slot_label)}):</div>
+                <div class="tier-heading">Đơn giá áp dụng (${e(slotLabelVi)}):</div>
                 ${ranges.hasStandard || seats.length === 0 ? `
                 <div class="tier-row">
                     <div class="tier-row-head">
-                        <strong>Ghế Thường (${e(ranges.standardLabel)})</strong>
+                        <strong>Ghế thường (${e(ranges.standardLabel)})</strong>
                         <strong>${formatCurrency(st.prices.standard)}</strong>
                     </div>
                     <div class="tier-row-desc">Gần màn hình với mức giá tiết kiệm.</div>
@@ -743,7 +591,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ${ranges.hasCouple || seats.length === 0 ? `
                 <div class="tier-row">
                     <div class="tier-row-head">
-                        <strong>Ghế Đôi Sweetbox (${e(ranges.coupleLabel)})</strong>
+                        <strong>Ghế đôi Sweetbox (${e(ranges.coupleLabel)})</strong>
                         <strong>${formatCurrency(st.prices.couple)}</strong>
                     </div>
                     <div class="tier-row-desc">Một ghế đôi cho 2 người ở hàng cuối, giá trên là giá cả ghế.</div>
@@ -803,7 +651,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function handleSeatClick(btn) {
         if (!CineGoAPI.getUser()) {
-            showSeatAlert('Để giữ ghế trong 5 phút, bạn cần đăng nhập tài khoản Thành viên. Đang chuyển bạn đến trang đăng nhập và sẽ quay lại đúng suất chiếu này...', 'error');
+            showSeatAlert('Để giữ ghế trong 5\u00A0phút, bạn cần đăng nhập tài khoản thành viên. Đang chuyển bạn đến trang đăng nhập và sẽ quay lại đúng suất chiếu này...', 'error');
             setTimeout(() => {
                 window.location.href = `login.html?return_url=${currentReturnUrl}`;
             }, 900);
@@ -921,7 +769,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         isSubmittingSeatAction = false;
         btnConfirmSimulatedPayment.disabled = false;
         btnConfirmSimulatedPayment.classList.remove('is-loading');
-        btnConfirmSimulatedPayment.textContent = 'Xác nhận đặt vé (Mô phỏng)';
+        btnConfirmSimulatedPayment.textContent = 'Xác nhận đặt vé';
 
         if (res.status === 401 || (res.data && res.data.require_login)) {
             await handleSessionExpiredMidBooking(res.message);
@@ -976,7 +824,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (subMinuteHint) {
                 if (isUnderMin) {
                     subMinuteHint.textContent =
-                        'Còn dưới 1 phút giữ chỗ — nếu chưa kịp xác nhận, ghế sẽ tự mở trống lại để bạn chọn lại sau.';
+                        'Còn dưới 1\u00A0phút giữ ghế — nếu chưa kịp xác nhận, ghế sẽ tự mở trống lại để bạn chọn lại sau.';
                     subMinuteHint.classList.add('visible');
                 } else {
                     subMinuteHint.textContent = '';
@@ -1014,10 +862,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (remainingSeconds === 0) {
                     showSeatAlert(
-                        'Thời gian giữ ghế 5 phút đã kết thúc và các ghế đã mở trống trở lại. Nếu vẫn muốn xem suất này, mời bạn bấm chọn lại ghế trên sơ đồ.',
+                        'Thời gian giữ ghế 5\u00A0phút đã kết thúc và các ghế đã mở trống trở lại. Nếu vẫn muốn xem suất này, mời bạn bấm chọn lại ghế trên sơ đồ.',
                         'error'
                     );
-                    showToast('Đã hết 5 phút giữ chỗ — ghế vừa mở trống trở lại.', true);
+                    showToast('Đã hết 5\u00A0phút giữ ghế — ghế vừa mở trống trở lại.', true);
                     if (seatActionAlert && typeof seatActionAlert.scrollIntoView === 'function') {
                         seatActionAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }
@@ -1051,432 +899,3 @@ document.addEventListener('DOMContentLoaded', async () => {
         fetchSeatMap(true);
     });
 });
-
-
-/* ============================================================================
- * === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2: BẢNG KIỂM TRA KỸ THUẬT HỘI ĐỒNG] START ===
- * Cờ tắt nhanh: gán window.CINEGO_DISABLE_IDEA_2 = true trước khi tải trang
- * hoặc gọi window.CineGoToggleIdea2(true) trên Console để tắt hoàn toàn.
- * Không can thiệp vào logic giữ ghế / thanh toán — chỉ quan sát phản hồi seats.php.
- * ============================================================================ */
-(() => {
-    function applyIdea2DisabledState() {
-        document.documentElement.classList.add('cinego-disable-idea-2');
-        const btn = document.getElementById('btnToggleJuryInspector');
-        const drawer = document.getElementById('juryTechDrawer');
-        const backdrop = document.getElementById('juryDrawerBackdrop');
-        if (btn) {
-            btn.classList.add('is-hidden');
-            btn.setAttribute('aria-expanded', 'false');
-        }
-        if (drawer) drawer.classList.add('is-hidden');
-        if (backdrop) backdrop.classList.add('is-hidden');
-    }
-
-    window.CineGoToggleIdea2 = function (disable) {
-        window.CINEGO_DISABLE_IDEA_2 = Boolean(disable);
-        if (window.CINEGO_DISABLE_IDEA_2) {
-            applyIdea2DisabledState();
-        } else {
-            document.documentElement.classList.remove('cinego-disable-idea-2');
-            const btn = document.getElementById('btnToggleJuryInspector');
-            if (btn) btn.classList.remove('is-hidden');
-        }
-    };
-
-    if (window.CINEGO_DISABLE_IDEA_2) {
-        applyIdea2DisabledState();
-        document.addEventListener('DOMContentLoaded', applyIdea2DisabledState);
-        return;
-    }
-
-    const inspectorState = {
-        isOpen: false,
-        syncCount: 0,
-        lastSyncClock: '',
-        lastLatencyMs: 0,
-        holdTtlSec: 300,
-        counts: null,
-        totalSeats: 0,
-        roomName: '',
-        lastError: '',
-        hasInitialSnapshot: false,
-        seatIdToCode: new Map(),
-        prevSeatSnapshot: new Map(),
-        logs: []
-    };
-
-    function formatClockHms(d = new Date()) {
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mm = String(d.getMinutes()).padStart(2, '0');
-        const ss = String(d.getSeconds()).padStart(2, '0');
-        return `${hh}:${mm}:${ss}`;
-    }
-
-    function describeSeatState(status, isMine) {
-        if (status === 'booked') return 'Đã đặt';
-        if (status === 'held') return isMine ? 'Đang giữ (bạn)' : 'Đang giữ (khách khác)';
-        return 'Trống';
-    }
-
-    function pushLogEntry(kind, badge, text, clockStr = formatClockHms()) {
-        inspectorState.logs.unshift({
-            time: clockStr,
-            kind,
-            badge,
-            text
-        });
-        if (inspectorState.logs.length > 60) {
-            inspectorState.logs.length = 60;
-        }
-        renderInspectorLogs();
-    }
-
-    function renderInspectorMetrics() {
-        const banner = document.getElementById('jurySyncStatusBanner');
-        const stateLabel = document.getElementById('jurySyncStateLabel');
-        const elAvail = document.getElementById('juryCountAvailable');
-        const elSubAvail = document.getElementById('jurySubAvailable');
-        const elHeld = document.getElementById('juryCountHeld');
-        const elSubHeld = document.getElementById('jurySubHeld');
-        const elBooked = document.getElementById('juryCountBooked');
-        const elSubBooked = document.getElementById('jurySubBooked');
-        const elLastClock = document.getElementById('juryLastSyncClock');
-        const elPollingSpec = document.getElementById('juryPollingSpec');
-        const elLatency = document.getElementById('juryLatencyAndCount');
-
-        if (!banner || !stateLabel) return;
-
-        if (inspectorState.lastError) {
-            banner.className = 'jury-sync-banner is-error';
-            stateLabel.textContent = inspectorState.lastError;
-        } else if (document.hidden) {
-            banner.className = 'jury-sync-banner is-paused';
-            stateLabel.textContent = 'Đang tạm dừng polling 3s vì tab trình duyệt đang ẩn.';
-        } else if (inspectorState.hasInitialSnapshot) {
-            banner.className = 'jury-sync-banner is-active';
-            stateLabel.textContent = `Đang đồng bộ trực tiếp từ seats.php (${inspectorState.roomName || 'Phòng chiếu'})`;
-        } else {
-            banner.className = 'jury-sync-banner is-loading';
-            stateLabel.textContent = 'Đang chờ phản hồi đầu tiên từ api/seats.php...';
-        }
-
-        if (inspectorState.counts) {
-            const c = inspectorState.counts;
-            const heldTotal = c.held_me + c.held_other;
-            if (elAvail) elAvail.textContent = String(c.available);
-            if (elSubAvail) elSubAvail.textContent = `/${inspectorState.totalSeats} ghế phòng`;
-            if (elHeld) elHeld.textContent = String(heldTotal);
-            if (elSubHeld) elSubHeld.textContent = `Bạn: ${c.held_me} • Khác: ${c.held_other}`;
-            if (elBooked) elBooked.textContent = String(c.booked);
-            if (elSubBooked) elSubBooked.textContent = `Khóa giữ: ${inspectorState.holdTtlSec}s`;
-        }
-
-        if (elLastClock) {
-            elLastClock.textContent = inspectorState.lastSyncClock || 'Chưa có';
-        }
-        if (elPollingSpec) {
-            elPollingSpec.textContent = document.hidden
-                ? 'Tạm dừng (tự nối lại khi mở tab)'
-                : '3 giây/lần (GET seats.php?action=map)';
-        }
-        if (elLatency) {
-            elLatency.textContent = inspectorState.syncCount > 0
-                ? `${inspectorState.lastLatencyMs} ms • ${inspectorState.syncCount} lượt`
-                : '— • 0 lượt';
-        }
-    }
-
-    function renderInspectorLogs() {
-        const logContainer = document.getElementById('juryEventLogList');
-        if (!logContainer) return;
-        const e = CineGoAPI.escapeHtml;
-
-        if (inspectorState.logs.length === 0) {
-            logContainer.innerHTML = `
-                <div class="jury-log-empty">
-                    Nhật ký đang trống. Hãy chọn/bỏ chọn một ghế trên sơ đồ hoặc chờ chu kỳ đồng bộ 3 giây tiếp theo.
-                </div>
-            `;
-            return;
-        }
-
-        logContainer.innerHTML = inspectorState.logs.map((item) => `
-            <div class="jury-log-item kind-${e(item.kind)}">
-                <div class="jury-log-meta">
-                    <span class="jury-log-time">${e(item.time)}</span>
-                    <span class="jury-log-badge">${e(item.badge)}</span>
-                </div>
-                <div>${e(item.text)}</div>
-            </div>
-        `).join('');
-    }
-
-    function ingestSeatMapPayload(mapData, sourceAction, latencyMs, clockStr) {
-        if (!mapData || !Array.isArray(mapData.seats)) return 0;
-
-        inspectorState.syncCount += 1;
-        inspectorState.lastSyncClock = clockStr;
-        inspectorState.lastLatencyMs = latencyMs;
-        inspectorState.lastError = '';
-        inspectorState.holdTtlSec = Number(mapData.hold_duration_seconds || 300);
-        inspectorState.totalSeats = mapData.seats.length;
-        inspectorState.roomName = (mapData.showtime && mapData.showtime.room_name) ? mapData.showtime.room_name : '';
-
-        let cAvail = 0;
-        let cHeldMe = 0;
-        let cHeldOther = 0;
-        let cBooked = 0;
-
-        mapData.seats.forEach((s) => {
-            inspectorState.seatIdToCode.set(Number(s.seat_id), String(s.seat_code));
-            if (s.status === 'booked') cBooked++;
-            else if (s.status === 'held') {
-                if (s.is_mine) cHeldMe++;
-                else cHeldOther++;
-            } else cAvail++;
-        });
-
-        inspectorState.counts = {
-            available: mapData.counts && typeof mapData.counts.available === 'number' ? mapData.counts.available : cAvail,
-            held_me: mapData.counts && typeof mapData.counts.held_me === 'number' ? mapData.counts.held_me : cHeldMe,
-            held_other: mapData.counts && typeof mapData.counts.held_other === 'number' ? mapData.counts.held_other : cHeldOther,
-            booked: mapData.counts && typeof mapData.counts.booked === 'number' ? mapData.counts.booked : cBooked
-        };
-
-        let transitionsCount = 0;
-
-        if (!inspectorState.hasInitialSnapshot) {
-            mapData.seats.forEach((s) => {
-                inspectorState.prevSeatSnapshot.set(Number(s.seat_id), {
-                    status: s.status,
-                    isMine: Boolean(s.is_mine),
-                    code: String(s.seat_code)
-                });
-            });
-            inspectorState.hasInitialSnapshot = true;
-            pushLogEntry(
-                'release',
-                'KHỞI TẠO',
-                `Đồng bộ sơ đồ (${inspectorState.totalSeats} ghế): ${inspectorState.counts.available} trống, ${inspectorState.counts.held_me + inspectorState.counts.held_other} đang giữ, ${inspectorState.counts.booked} đã đặt (${latencyMs} ms).`,
-                clockStr
-            );
-        } else {
-            mapData.seats.forEach((s) => {
-                const id = Number(s.seat_id);
-                const prev = inspectorState.prevSeatSnapshot.get(id);
-                const nextStatus = s.status;
-                const nextMine = Boolean(s.is_mine);
-
-                if (prev && (prev.status !== nextStatus || prev.isMine !== nextMine)) {
-                    transitionsCount++;
-                    const fromLabel = describeSeatState(prev.status, prev.isMine);
-                    const toLabel = describeSeatState(nextStatus, nextMine);
-
-                    let kind = 'release';
-                    let badge = sourceAction === 'map' ? 'POLL 3S' : 'CẬP NHẬT';
-                    if (nextStatus === 'booked') {
-                        kind = 'booked';
-                        badge = 'ĐÃ ĐẶT';
-                    } else if (nextStatus === 'held' && nextMine) {
-                        kind = 'hold-me';
-                        badge = 'GIỮ 5 PHÚT';
-                    } else if (nextStatus === 'held' && !nextMine) {
-                        kind = 'hold-other';
-                        badge = 'KHÁCH KHÁC GIỮ';
-                    } else if (nextStatus === 'available') {
-                        kind = 'release';
-                        badge = 'MỞ TRỐNG';
-                    }
-
-                    pushLogEntry(
-                        kind,
-                        badge,
-                        `Ghế ${s.seat_code}: ${fromLabel} → ${toLabel}`,
-                        clockStr
-                    );
-                }
-
-                inspectorState.prevSeatSnapshot.set(id, {
-                    status: nextStatus,
-                    isMine: nextMine,
-                    code: String(s.seat_code)
-                });
-            });
-        }
-
-        renderInspectorMetrics();
-        return transitionsCount;
-    }
-
-    // Bọc thụ động CineGoAPI.request ngay trước DOMContentLoaded để ghi nhận từ lần tải sơ đồ đầu tiên
-    if (typeof CineGoAPI !== 'undefined' && typeof CineGoAPI.request === 'function') {
-        const origRequest = CineGoAPI.request;
-        CineGoAPI.request = async function (endpoint, options = {}) {
-            const ep = String(endpoint || '');
-            const isSeatsCall = ep.startsWith('seats.php');
-            const isBookingConfirm = ep.startsWith('bookings.php') && ep.includes('action=confirm');
-
-            if (window.CINEGO_DISABLE_IDEA_2 || (!isSeatsCall && !isBookingConfirm)) {
-                return origRequest.call(this, endpoint, options);
-            }
-
-            const t0 = performance.now();
-            const res = await origRequest.call(this, endpoint, options);
-            const latencyMs = Math.max(1, Math.round(performance.now() - t0));
-            const clockStr = formatClockHms(new Date());
-
-            if (isSeatsCall) {
-                const actionMatch = ep.match(/action=([a-z_]+)/i);
-                const actionName = actionMatch ? actionMatch[1].toLowerCase() : 'map';
-                const reqSeatId = options && options.body && options.body.seat_id ? Number(options.body.seat_id) : 0;
-                const reqSeatCode = reqSeatId
-                    ? (inspectorState.seatIdToCode.get(reqSeatId) || `#${reqSeatId}`)
-                    : '';
-
-                if (!res.success && res.status === 409) {
-                    pushLogEntry(
-                        'conflict',
-                        'HTTP 409 CONFLICT',
-                        `Từ chối chọn ghế ${reqSeatCode ? reqSeatCode + ': ' : ''}${res.message || 'Ghế đang được người khác giữ hoặc đã đặt.'}`,
-                        clockStr
-                    );
-                } else if (!res.success && (actionName === 'hold' || actionName === 'release')) {
-                    pushLogEntry(
-                        'error',
-                        `HTTP ${res.status || 400}`,
-                        `Thao tác ghế ${reqSeatCode ? reqSeatCode + ' ' : ''}không thành công: ${res.message || 'Lỗi yêu cầu.'}`,
-                        clockStr
-                    );
-                } else if (!res.success && actionName === 'map') {
-                    inspectorState.lastError = `Lỗi đồng bộ (${res.status || 'Mạng'}): ${res.message || 'Không phản hồi'}`;
-                    pushLogEntry(
-                        'error',
-                        `LỖI ${res.status || 'NET'}`,
-                        res.message || 'Không thể kết nối tới api/seats.php.',
-                        clockStr
-                    );
-                    renderInspectorMetrics();
-                }
-
-                if (res.data && Array.isArray(res.data.seats)) {
-                    const changed = ingestSeatMapPayload(res.data, actionName, latencyMs, clockStr);
-                    if (options._manualJurySync && changed === 0 && res.success) {
-                        pushLogEntry(
-                            'release',
-                            'ĐỒNG BỘ TAY',
-                            `Kiểm tra tức thì thành công (${latencyMs} ms) — không có ghế đổi trạng thái.`,
-                            clockStr
-                        );
-                    }
-                }
-            } else if (isBookingConfirm) {
-                if (!res.success && res.status === 409) {
-                    pushLogEntry(
-                        'conflict',
-                        'HTTP 409 CONFLICT',
-                        `Từ chối chốt vé: ${res.message || 'Ghế giữ tạm đã hết hạn hoặc thay đổi.'}`,
-                        clockStr
-                    );
-                } else if (res.success) {
-                    const code = res.data && res.data.booking_code ? ` (${res.data.booking_code})` : '';
-                    pushLogEntry(
-                        'booked',
-                        'HTTP 201 CHỐT VÉ',
-                        `Giao dịch xác nhận đặt vé thành công${code} trong ${latencyMs} ms.`,
-                        clockStr
-                    );
-                }
-            }
-
-            return res;
-        };
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        if (window.CINEGO_DISABLE_IDEA_2) {
-            applyIdea2DisabledState();
-            return;
-        }
-        if ((document.body.getAttribute('data-page') || '') !== 'booking') return;
-
-        const btnToggle = document.getElementById('btnToggleJuryInspector');
-        const btnClose = document.getElementById('btnCloseJuryDrawer');
-        const drawer = document.getElementById('juryTechDrawer');
-        const backdrop = document.getElementById('juryDrawerBackdrop');
-        const btnSyncNow = document.getElementById('btnJurySyncNow');
-        const btnClearLog = document.getElementById('btnJuryClearLog');
-
-        if (!btnToggle || !drawer) return;
-
-        const showtimeId = Number(new URLSearchParams(window.location.search).get('showtime_id') || 0);
-
-        function setDrawerOpen(open) {
-            inspectorState.isOpen = Boolean(open);
-            drawer.classList.toggle('is-hidden', !inspectorState.isOpen);
-            if (backdrop) {
-                backdrop.classList.toggle('is-hidden', !inspectorState.isOpen);
-            }
-            btnToggle.setAttribute('aria-expanded', inspectorState.isOpen ? 'true' : 'false');
-            if (inspectorState.isOpen) {
-                renderInspectorMetrics();
-                renderInspectorLogs();
-            }
-        }
-
-        btnToggle.addEventListener('click', () => {
-            setDrawerOpen(!inspectorState.isOpen);
-        });
-
-        if (btnClose) {
-            btnClose.addEventListener('click', () => {
-                setDrawerOpen(false);
-                btnToggle.focus();
-            });
-        }
-
-        if (backdrop) {
-            backdrop.addEventListener('click', () => {
-                setDrawerOpen(false);
-            });
-        }
-
-        document.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Escape' && inspectorState.isOpen) {
-                const checkoutModal = document.getElementById('checkoutModalOverlay');
-                if (checkoutModal && checkoutModal.classList.contains('open')) return;
-                setDrawerOpen(false);
-                btnToggle.focus();
-            }
-        });
-
-        if (btnClearLog) {
-            btnClearLog.addEventListener('click', () => {
-                inspectorState.logs = [];
-                renderInspectorLogs();
-            });
-        }
-
-        if (btnSyncNow && showtimeId > 0) {
-            btnSyncNow.addEventListener('click', async () => {
-                btnSyncNow.disabled = true;
-                try {
-                    await CineGoAPI.request(`seats.php?action=map&showtime_id=${showtimeId}`, {
-                        method: 'GET',
-                        _manualJurySync: true
-                    });
-                } finally {
-                    btnSyncNow.disabled = false;
-                }
-            });
-        }
-
-        document.addEventListener('visibilitychange', () => {
-            renderInspectorMetrics();
-        });
-
-        renderInspectorMetrics();
-        renderInspectorLogs();
-    });
-})();
-/* === [NÂNG CẤP ĐỒ ÁN - Ý TƯỞNG 2] END === */

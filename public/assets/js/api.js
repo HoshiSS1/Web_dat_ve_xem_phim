@@ -1,13 +1,4 @@
-/**
- * ============================================================================
- * TÊN FILE: public/assets/js/api.js
- * MỤC ĐÍCH: Cung cấp các hàm tiện ích dùng chung ở phía Client (JavaScript):
- *           - Gọi Fetch API tự động kèm CSRF Token và Cookie phiên làm việc.
- *           - Lưu trữ trạng thái người dùng hiện tại (currentUser).
- *           - Hàm escapeHtml() chống lỗ hổng XSS khi đưa dữ liệu động ra HTML.
- *           - Tự động cập nhật thanh điều hướng (Navbar) tinh gọn, không lặp mục.
- * ============================================================================
- */
+// public/assets/js/api.js
 
 const CineGoAPI = (() => {
     let csrfToken = '';
@@ -18,15 +9,7 @@ const CineGoAPI = (() => {
         if (resolvedBaseUrl) {
             return [resolvedBaseUrl];
         }
-        if (window.location.protocol !== 'file:') {
-            return ['../api', 'api'];
-        }
-        return [
-            'http://localhost:8080/cinego/api',
-            'http://localhost/cinego/api',
-            'http://localhost:8000/api',
-            'http://127.0.0.1:8000/api'
-        ];
+        return ['../api'];
     }
 
     function escapeHtml(unsafeText) {
@@ -235,6 +218,165 @@ const CineGoAPI = (() => {
         `;
     }
 
+    /**
+     * Chuẩn hóa đường dẫn ảnh áp phích phim (dùng chung cho cả public/ và admin/).
+     * Nếu rỗng hoặc thiếu thì trả về ngay ảnh dự phòng cục bộ assets/img/no-poster.png.
+     */
+    function resolvePosterUrl(posterUrl, prefix = '') {
+        const fallback = `${prefix}assets/img/no-poster.png`;
+        if (posterUrl === null || posterUrl === undefined) return fallback;
+        const raw = String(posterUrl).trim();
+        if (!raw) return fallback;
+        if (/^https?:\/\//i.test(raw) || raw.startsWith('data:')) {
+            return raw;
+        }
+        const normalized = raw
+            .replace(/^\/+/, '')
+            .replace(/^assets\/images\/posters\//i, 'assets/img/posters/');
+        return `${prefix}${normalized}`;
+    }
+
+    /**
+     * Hộp thoại xác nhận dùng chung (thay thế hoàn toàn window.confirm trên public/ và admin/):
+     * - Có role="dialog", aria-modal="true", bẫy tiêu điểm (focus trap), đóng bằng phím Esc,
+     *   và trả lại focus về đúng nút đã kích hoạt sau khi đóng.
+     */
+    let activeConfirmResolver = null;
+    function confirmModal(options = {}) {
+        const {
+            title = 'Xác nhận thao tác',
+            message = '',
+            descriptionHtml = '',
+            confirmLabel = 'Xác nhận',
+            cancelLabel = 'Hủy',
+            variant = 'danger',
+            triggerEl = null
+        } = options;
+
+        if (activeConfirmResolver) {
+            activeConfirmResolver(false);
+            activeConfirmResolver = null;
+        }
+
+        const returnFocusEl = (triggerEl instanceof HTMLElement)
+            ? triggerEl
+            : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+
+        let overlay = document.getElementById('cgSharedConfirmOverlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'cgSharedConfirmOverlay';
+            overlay.className = 'modal-overlay cg-confirm-overlay';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-labelledby', 'cgConfirmModalTitle');
+            overlay.setAttribute('aria-describedby', 'cgConfirmModalDesc');
+            document.body.appendChild(overlay);
+        }
+
+        const bodyContentHtml = descriptionHtml
+            ? descriptionHtml
+            : `<p class="cg-confirm-text">${escapeHtml(message).replace(/\n/g, '<br>')}</p>`;
+
+        const confirmBtnClass = variant === 'danger' ? 'btn btn-danger cg-confirm-danger-btn' : 'btn btn-primary';
+
+        overlay.innerHTML = `
+            <div class="modal-dialog cg-confirm-dialog" role="document">
+                <div class="modal-header cg-confirm-header">
+                    <div class="cg-confirm-title-wrap">
+                        <span class="cg-confirm-icon ${variant === 'danger' ? 'is-danger' : 'is-primary'}" aria-hidden="true">
+                            ${variant === 'danger'
+                ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
+                : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'}
+                        </span>
+                        <h2 id="cgConfirmModalTitle" class="cg-confirm-title">${escapeHtml(title)}</h2>
+                    </div>
+                    <button type="button" class="modal-close-btn" id="btnCgConfirmClose" aria-label="Đóng hộp thoại">✕</button>
+                </div>
+                <div class="modal-body cg-confirm-body" id="cgConfirmModalDesc">
+                    ${bodyContentHtml}
+                </div>
+                <div class="modal-footer cg-confirm-footer">
+                    <button type="button" class="btn btn-outline" id="btnCgConfirmCancel">${escapeHtml(cancelLabel)}</button>
+                    <button type="button" class="${confirmBtnClass}" id="btnCgConfirmAccept">${escapeHtml(confirmLabel)}</button>
+                </div>
+            </div>
+        `;
+
+        return new Promise((resolve) => {
+            activeConfirmResolver = resolve;
+            overlay.classList.add('open');
+            document.body.classList.add('cg-modal-open');
+
+            const btnCancel = document.getElementById('btnCgConfirmCancel');
+            const btnAccept = document.getElementById('btnCgConfirmAccept');
+            const btnClose = document.getElementById('btnCgConfirmClose');
+
+            const getFocusable = () => Array.from(
+                overlay.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+            );
+
+            function cleanupAndResolve(result) {
+                if (activeConfirmResolver !== resolve) return;
+                activeConfirmResolver = null;
+                document.removeEventListener('keydown', onKeyDown, true);
+                overlay.classList.remove('open');
+                document.body.classList.remove('cg-modal-open');
+                if (returnFocusEl && document.contains(returnFocusEl)) {
+                    try {
+                        returnFocusEl.focus();
+                    } catch (_) { }
+                }
+                resolve(result);
+            }
+
+            function onKeyDown(ev) {
+                if (!overlay.classList.contains('open')) return;
+                if (ev.key === 'Escape') {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    cleanupAndResolve(false);
+                    return;
+                }
+                if (ev.key === 'Tab') {
+                    const focusables = getFocusable();
+                    if (focusables.length === 0) {
+                        ev.preventDefault();
+                        return;
+                    }
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    const active = document.activeElement;
+                    if (ev.shiftKey) {
+                        if (active === first || !overlay.contains(active)) {
+                            ev.preventDefault();
+                            last.focus();
+                        }
+                    } else {
+                        if (active === last || !overlay.contains(active)) {
+                            ev.preventDefault();
+                            first.focus();
+                        }
+                    }
+                }
+            }
+
+            document.addEventListener('keydown', onKeyDown, true);
+            btnCancel.addEventListener('click', () => cleanupAndResolve(false));
+            btnClose.addEventListener('click', () => cleanupAndResolve(false));
+            btnAccept.addEventListener('click', () => cleanupAndResolve(true));
+            overlay.onclick = (ev) => {
+                if (ev.target === overlay) {
+                    cleanupAndResolve(false);
+                }
+            };
+
+            requestAnimationFrame(() => {
+                btnCancel.focus();
+            });
+        });
+    }
+
     function detectActiveNavKey() {
         const bodyPage = document.body.getAttribute('data-page') || '';
         const fileName = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
@@ -247,16 +389,18 @@ const CineGoAPI = (() => {
         if (bodyPage === 'booking' || fileName === 'booking.html') {
             return 'schedule';
         }
+        if (bodyPage === 'pricing' || fileName === 'pricing.html') {
+            return 'pricing';
+        }
+        if (bodyPage === 'contact' || fileName === 'contact.html') {
+            return 'contact';
+        }
         if (bodyPage === 'my-tickets' || bodyPage === 'ticket-result' || fileName === 'my-tickets.html' || fileName === 'ticket-result.html') {
             return 'tickets';
         }
         return '';
     }
 
-    /**
-     * Đồng bộ một bộ menu duy nhất cho mọi trang public:
-     * Trang chủ | Danh sách phim | Lịch chiếu | Vé của tôi
-     */
     function renderUnifiedPublicNav() {
         if (window.location.pathname.includes('/admin/')) return;
 
@@ -265,36 +409,73 @@ const CineGoAPI = (() => {
         const scheduleHref = isHome ? '#scheduleSection' : 'index.html#scheduleSection';
 
         const navItems = [
-            { key: 'home', label: 'Trang chủ', mobileLabel: 'Trang chủ', href: 'index.html', liClass: '', icon: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>' },
-            { key: 'movies', label: 'Danh sách phim', mobileLabel: 'Phim', href: 'movies.html', liClass: '', icon: '<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line>' },
-            { key: 'schedule', label: 'Lịch chiếu', mobileLabel: 'Lịch chiếu', href: scheduleHref, liClass: 'nav-item-schedule', icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>' },
-            { key: 'tickets', label: 'Vé của tôi', mobileLabel: 'Vé của tôi', href: 'my-tickets.html', liClass: '', icon: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path>' }
+            { key: 'movies', label: 'Phim', href: 'movies.html' },
+            { key: 'schedule', label: 'Lịch chiếu', href: scheduleHref },
+            { key: 'pricing', label: 'Bảng giá', href: 'pricing.html' },
+            { key: 'contact', label: 'Liên hệ', href: 'contact.html' },
+            { key: 'tickets', label: 'Vé của tôi', href: 'my-tickets.html' }
         ];
 
-        const topNav = document.querySelector('.site-header .nav-links');
-        if (topNav) {
-            topNav.innerHTML = navItems.map((item) => `
-                <li${item.liClass ? ` class="${item.liClass}"` : ''}>
-                    <a href="${item.href}"${item.key === activeKey ? ' class="active" aria-current="page"' : ''}>${item.label}</a>
-                </li>
-            `).join('');
+        const headerNavbar = document.querySelector('.site-header .navbar');
+        if (headerNavbar) {
+            let brandEl = headerNavbar.querySelector('.home-brand');
+            const oldBrand = headerNavbar.querySelector('.brand-logo');
+            if (oldBrand) oldBrand.remove();
+
+            if (!brandEl) {
+                brandEl = document.createElement('a');
+                brandEl.href = 'index.html';
+                brandEl.className = 'home-brand';
+                headerNavbar.insertBefore(brandEl, headerNavbar.firstChild);
+            }
+            brandEl.innerHTML = '<img class="cinego-mark" src="assets/img/cinego-mark.svg" alt=""><span class="home-brand-word">CineGo</span><span class="home-brand-city">Đà Nẵng</span>';
+
+            const oldNavUl = headerNavbar.querySelector(':scope > ul.nav-links');
+            if (oldNavUl) oldNavUl.remove();
+
+            let navWrap = headerNavbar.querySelector('nav.public-main-nav');
+            if (!navWrap) {
+                navWrap = document.createElement('nav');
+                navWrap.className = 'public-main-nav';
+                navWrap.setAttribute('aria-label', 'Điều hướng chính');
+                const authBox = headerNavbar.querySelector('#navAuthArea');
+                if (authBox) {
+                    headerNavbar.insertBefore(navWrap, authBox);
+                } else {
+                    headerNavbar.appendChild(navWrap);
+                }
+            }
+
+            navWrap.innerHTML = `
+                <ul class="home-nav-links">
+                    ${navItems.map((item) => `
+                        <li>
+                            <a href="${item.href}"${item.key === activeKey ? ' class="active" aria-current="page"' : ''}>${item.label}</a>
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
         }
+
+        const mobileItems = [
+            { key: 'home', label: 'Trang chủ', href: 'index.html', icon: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>' },
+            { key: 'movies', label: 'Phim', href: 'movies.html', icon: '<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line>' },
+            { key: 'schedule', label: 'Lịch chiếu', href: scheduleHref, icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>' },
+            { key: 'pricing', label: 'Bảng giá', href: 'pricing.html', icon: '<line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>' },
+            { key: 'tickets', label: 'Vé của tôi', href: 'my-tickets.html', icon: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path>' }
+        ];
 
         const mobileNav = document.querySelector('.mobile-bottom-nav');
         if (mobileNav) {
-            mobileNav.innerHTML = navItems.map((item) => `
+            mobileNav.innerHTML = mobileItems.map((item) => `
                 <a href="${item.href}" class="mobile-nav-item${item.key === activeKey ? ' active' : ''}"${item.key === activeKey ? ' aria-current="page"' : ''}>
                     <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.icon}</svg>
-                    <span>${item.mobileLabel}</span>
+                    <span>${item.label}</span>
                 </a>
             `).join('');
         }
     }
 
-    /**
-     * Đồng bộ chân trang (Footer) thống nhất từ một nguồn duy nhất cho toàn bộ 9 trang public.
-     * Tự động tính tiền tố đường dẫn và cập nhật cột "Tài khoản" theo trạng thái đăng nhập (currentUser).
-     */
     function syncMobileNavClearance() {
         if (window.location.pathname.includes('/admin/')) return;
         const mobileNav = document.querySelector('.mobile-bottom-nav');
@@ -313,99 +494,45 @@ const CineGoAPI = (() => {
         const footerEl = document.querySelector('footer.site-footer');
         if (!footerEl) return;
 
-        footerEl.classList.add('site-footer-public');
-
-        const isInsideAdmin = window.location.pathname.includes('/admin/');
-        const publicPrefix = isInsideAdmin ? (window.CINEGO_PUBLIC_ROOT || '../public/') : '';
-        const adminPrefix = isInsideAdmin ? '' : (window.location.pathname.includes('/public/') ? '../admin/' : 'admin/');
-
-        const activeKey = detectActiveNavKey();
-        const fileName = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-        const bodyPage = document.body.getAttribute('data-page') || '';
-        const isProfilePage = bodyPage === 'profile' || fileName === 'profile.html';
-        const isLoginPage = bodyPage === 'login' || fileName === 'login.html';
-        const isRegisterTab = isLoginPage && new URLSearchParams(window.location.search).get('tab') === 'register';
-        const isLabPage = bodyPage === 'concurrency-lab' || fileName === 'concurrency-test.html';
-
-        const exploreLinks = [
-            { label: 'Trang chủ', href: `${publicPrefix}index.html`, active: activeKey === 'home' },
-            { label: 'Danh sách phim', href: `${publicPrefix}movies.html`, active: activeKey === 'movies' },
-            { label: 'Lịch chiếu', href: `${publicPrefix}index.html#scheduleSection`, active: activeKey === 'schedule' },
-            { label: 'Vé của tôi', href: `${publicPrefix}my-tickets.html`, active: activeKey === 'tickets' }
-        ];
-
-        const accountLinks = [
-            { label: 'Hồ sơ cá nhân', href: `${publicPrefix}profile.html`, active: isProfilePage },
-            { label: 'Vé của tôi', href: `${publicPrefix}my-tickets.html`, active: activeKey === 'tickets' }
-        ];
-
-        if (!currentUser) {
-            accountLinks.push(
-                { label: 'Đăng nhập', href: `${publicPrefix}login.html`, active: isLoginPage && !isRegisterTab },
-                { label: 'Đăng ký', href: `${publicPrefix}login.html?tab=register`, active: isLoginPage && isRegisterTab }
-            );
-        } else if (currentUser.role === 'admin') {
-            accountLinks.push(
-                { label: 'Quản trị', href: `${adminPrefix}index.html`, active: false }
-            );
-        }
-
-        const renderLinkItems = (items) => items.map((item) => `
-            <li>
-                <a href="${item.href}" class="footer-link${item.active ? ' is-current' : ''}"${item.active ? ' aria-current="page"' : ''}>${escapeHtml(item.label)}</a>
-            </li>
-        `).join('');
-
+        footerEl.className = 'site-footer home-footer';
         footerEl.innerHTML = `
-            <div class="container footer-container">
-                <div class="footer-grid">
-                    <div class="footer-col footer-col-brand">
-                        <a href="${publicPrefix}index.html" class="brand-logo footer-brand-logo">
-                            <span class="logo-badge">CineGo</span>
-                            <span>Cinema</span>
-                            <span class="city-tag footer-nowrap">Đà\u00A0Nẵng</span>
-                        </a>
-                        <p class="footer-brand-desc">
-                            Hệ thống đặt vé xem phim trực\u00A0tuyến, chọn ghế trực\u00A0tiếp, giữ chỗ <span class="footer-nowrap">5\u00A0phút.</span>
-                        </p>
-                        <p class="footer-brand-meta">
-                            Rạp chiếu phim CineGo <span class="footer-nowrap">Đà\u00A0Nẵng\u00A0•</span> <span class="footer-nowrap">3\u00A0phòng chiếu\u00A0•</span> <span class="footer-nowrap">144\u00A0ghế</span>
-                        </p>
-                        <p class="footer-brand-addr">
-                            123 Đường Bạch\u00A0Đằng, Hải\u00A0Châu, <span class="footer-nowrap">Đà\u00A0Nẵng</span> <span class="footer-nowrap">(địa chỉ giả\u00A0định)</span>
+            <div class="container">
+                <div class="home-footer-inner">
+                    <div class="home-footer-col">
+                        <div class="home-footer-brand">
+                            <img class="cinego-mark" src="assets/img/cinego-mark.svg" alt="">
+                            <strong>CineGo Đà Nẵng</strong>
+                        </div>
+                        <p class="home-footer-desc">
+                            Rạp chiếu phim và hệ thống đặt vé trực tuyến tại Đà Nẵng với 4 phòng chiếu tiêu chuẩn, giữ ghế thời gian thực và vé điện tử tiện lợi.
                         </p>
                     </div>
 
-                    <nav class="footer-col" aria-label="Khám phá">
-                        <h2 class="footer-heading">Khám phá</h2>
-                        <ul class="footer-links">
-                            ${renderLinkItems(exploreLinks)}
+                    <div class="home-footer-col">
+                        <h3 class="home-footer-heading">Liên kết nhanh</h3>
+                        <ul class="home-footer-links">
+                            <li><a href="movies.html?status=now_showing">Phim đang chiếu</a></li>
+                            <li><a href="index.html#scheduleSection">Lịch chiếu trong tuần</a></li>
+                            <li><a href="pricing.html">Bảng giá vé</a></li>
+                            <li><a href="my-tickets.html">Vé của tôi</a></li>
+                            <li><a href="contact.html">Liên hệ &amp; góp ý</a></li>
                         </ul>
-                    </nav>
+                    </div>
 
-                    <nav class="footer-col" aria-label="Tài khoản">
-                        <h2 class="footer-heading">Tài khoản</h2>
-                        <ul class="footer-links">
-                            ${renderLinkItems(accountLinks)}
+                    <div class="home-footer-col">
+                        <h3 class="home-footer-heading">Thông tin liên hệ</h3>
+                        <ul class="home-footer-info">
+                            <li><strong>Địa chỉ:</strong> 123 Bạch Đằng, Hải Châu, Đà Nẵng</li>
+                            <li><strong>Hotline:</strong> <a href="tel:+842360000000">0236 000 0000</a></li>
+                            <li><strong>Email:</strong> <a href="mailto:lienhe@cinego.vn">lienhe@cinego.vn</a></li>
+                            <li><strong>Giờ mở cửa:</strong> 08:00 – 23:30 (Hằng ngày)</li>
                         </ul>
-                    </nav>
-
-                    <div class="footer-col footer-col-project">
-                        <h2 class="footer-heading">Dự án đồ án</h2>
-                        <div class="footer-lab-group">
-                            <a href="${publicPrefix}concurrency-test.html" class="footer-link footer-lab-link${isLabPage ? ' is-current' : ''}"${isLabPage ? ' aria-current="page"' : ''}>
-                                <span>Kiểm thử đặt trùng ghế</span>
-                                <span class="footer-lab-arrow" aria-hidden="true">→</span>
-                            </a>
-                            <p class="footer-lab-desc">Chứng minh 1 ghế chỉ giữ được cho <span class="footer-nowrap">1\u00A0người</span></p>
-                        </div>
-                        <p class="footer-tech-stack">Công nghệ: HTML/CSS/JS\u00A0thuần, <span class="footer-nowrap">PHP,\u00A0MySQL</span></p>
                     </div>
                 </div>
 
-                <div class="footer-bottom">
-                    <p class="footer-copyright">© 2026 CineGo <span class="footer-nowrap">Đà\u00A0Nẵng</span></p>
-                    <p class="footer-disclaimer">Dữ liệu phim, lịch chiếu, địa chỉ rạp và thanh toán chỉ là mô phỏng phục vụ <span class="footer-nowrap">học\u00A0tập.</span></p>
+                <div class="home-footer-bottom">
+                    <span class="home-footer-copy">© 2026 CineGo Đà Nẵng. Bảo lưu mọi quyền.</span>
+                    <span class="home-footer-copy">123 Bạch Đằng, Quận Hải Châu, TP. Đà Nẵng</span>
                 </div>
             </div>
         `;
@@ -460,7 +587,7 @@ const CineGoAPI = (() => {
         const roleClass = isAdmin ? 'role-badge admin' : 'role-badge';
 
         const adminLinkHtml = (isAdmin && !isInsideAdmin)
-            ? `<a href="${adminPrefix}index.html" class="btn btn-outline btn-sm nav-admin-btn" aria-label="Trang Quản trị" title="Trang Quản trị">
+            ? `<a href="${adminPrefix}index.html" class="btn btn-outline btn-sm nav-admin-btn" aria-label="Trang quản trị" title="Trang quản trị">
                    <svg class="inline-svg-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                    <span>Quản trị</span>
                </a>`
@@ -522,6 +649,8 @@ const CineGoAPI = (() => {
         escapeHtml,
         formatDateVi,
         formatDateTimeVi,
+        resolvePosterUrl,
+        confirmModal,
         renderLoadingState,
         renderEmptyState,
         renderErrorState,

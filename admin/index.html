@@ -1,40 +1,31 @@
 <!DOCTYPE html>
-<!--
-============================================================================
-TÊN FILE: admin/index.html
-MỤC ĐÍCH: Trang Quản trị viên (Admin Dashboard) của hệ thống CineGo Đà Nẵng.
-          Bao gồm 6 phân hệ:
-          1. Dashboard & Biểu đồ Thống kê doanh thu (theo ngày / theo phim).
-          2. Quản lý Phim (CRUD + Upload Poster kiểm tra định dạng/kích thước).
-          3. Quản lý Phòng chiếu (CRUD + Tự động sinh sơ đồ ghế).
-          4. Quản lý Suất chiếu (CRUD + Chặn xếp trùng giờ trong cùng phòng).
-          5. Quản lý Bảng giá vé (Theo Loại ghế & Khung giờ).
-          6. Danh sách Vé đã bán (Có lọc theo Ngày, theo Phim, theo Trạng thái).
-AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
-============================================================================
--->
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Bảng điều khiển Quản trị viên CineGo Đà Nẵng — thống kê doanh thu, quản lý phim, phòng chiếu, suất chiếu, giá vé và người dùng.">
-    <meta name="theme-color" content="#090c12">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c12' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M18 22h28v20H18z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpolygon points='28,26 28,38 39,32' fill='%23f59e0b'/%3E%3C/svg%3E">
-    <title>Quản Trị Hệ Thống (Admin Dashboard) | CineGo Đà Nẵng</title>
-    <link rel="stylesheet" href="../public/assets/css/style.css?v=13">
+    <meta name="description"
+        content="Bảng điều khiển Quản trị viên CineGo Đà Nẵng — thống kê doanh thu, quản lý phim, phòng chiếu, suất chiếu, giá vé và người dùng.">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/svg+xml" href="../public/assets/img/cinego-mark.svg">
+    <title>Quản trị hệ thống | CineGo Đà Nẵng</title>
+    <link rel="stylesheet" href="../public/assets/css/style.css?v=35">
 </head>
+
 <body>
     <!-- Thanh điều hướng Quản trị -->
     <header class="site-header">
         <div class="container navbar">
             <a href="index.html" class="brand-logo">
-                <span class="logo-badge">CineGo Admin</span>
-                <span class="city-tag">Đà Nẵng</span>
+                <img class="cinego-mark" src="../public/assets/img/cinego-mark.svg" alt="">
+                <span>CineGo</span>
+                <span>Quản trị</span>
+                <span class="city-tag">Đà&nbsp;Nẵng</span>
             </a>
 
             <ul class="nav-links">
-                <li><a href="../public/index.html">Xem Trang Khách Hàng</a></li>
-                <li><a href="../public/concurrency-test.html">Lab Chống Trùng Ghế</a></li>
+                <li><a href="../public/index.html">Xem trang khách hàng</a></li>
+                <li><a href="../public/concurrency-test.html">Kiểm thử đặt trùng ghế</a></li>
             </ul>
 
             <div class="nav-auth" id="navAuthArea"></div>
@@ -45,41 +36,46 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
         <div class="section-header" style="margin-bottom: 18px;">
             <div>
                 <h1 class="section-title">
-                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="18" y1="20" x2="18" y2="10"></line>
                         <line x1="12" y1="20" x2="12" y2="4"></line>
                         <line x1="6" y1="20" x2="6" y2="14"></line>
                     </svg>
-                    Trung Tâm Quản Trị Rạp CineGo Đà Nẵng
+                    Trung tâm quản trị rạp CineGo Đà&nbsp;Nẵng
                 </h1>
                 <p class="section-subtitle">
-                    Mọi thao tác thêm/sửa/xóa đều được xác thực quyền Admin ở phía Server và bảo vệ bằng CSRF Token.
+                    Mọi thao tác thêm, sửa, xóa đều được kiểm tra phân quyền quản trị ở phía máy chủ.
                 </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="../public/index.html" class="btn btn-outline btn-sm">← Trang khách hàng</a>
+                <a href="../public/concurrency-test.html" class="btn btn-outline btn-sm">Kiểm thử trùng ghế</a>
             </div>
         </div>
 
         <!-- Hộp thông báo chung toàn trang Admin -->
         <div id="adminGlobalAlert" class="alert-box" role="alert"></div>
 
-        <!-- Thanh chuyển đổi 6 phân hệ Quản trị -->
-        <nav class="admin-tabs-nav" id="adminTabsNav">
+        <!-- Thanh chuyển đổi 7 phân hệ Quản trị -->
+        <nav class="admin-tabs-nav" id="adminTabsNav" aria-label="Phân hệ quản trị">
             <button type="button" class="admin-tab-btn active" data-panel="panel-dashboard">
-                1. Thống kê &amp; Doanh thu
+                1. Thống kê &amp; doanh thu
             </button>
             <button type="button" class="admin-tab-btn" data-panel="panel-movies">
-                2. Quản lý Phim
+                2. Quản lý phim
             </button>
             <button type="button" class="admin-tab-btn" data-panel="panel-rooms">
-                3. Phòng chiếu &amp; Ghế
+                3. Phòng chiếu &amp; ghế
             </button>
             <button type="button" class="admin-tab-btn" data-panel="panel-showtimes">
-                4. Quản lý Suất chiếu
+                4. Quản lý suất chiếu
             </button>
             <button type="button" class="admin-tab-btn" data-panel="panel-prices">
-                5. Quản lý Giá vé
+                5. Quản lý giá vé
             </button>
             <button type="button" class="admin-tab-btn" data-panel="panel-bookings">
-                6. Vé đã bán
+                6. Đơn đặt vé
             </button>
             <button type="button" class="admin-tab-btn" data-panel="panel-users">
                 7. Người dùng
@@ -92,11 +88,11 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
         <section id="panel-dashboard" class="admin-panel active">
             <div class="kpi-grid" id="adminKpiGrid">
                 <div class="kpi-card">
-                    <div class="kpi-label">Tổng doanh thu (Vé hợp lệ)</div>
-                    <div class="kpi-value gold" id="kpiTotalRevenue">0 đ</div>
+                    <div class="kpi-label">Tổng doanh thu (vé hợp lệ)</div>
+                    <div class="kpi-value accent" id="kpiTotalRevenue">0&nbsp;đ</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-label">Đơn vé đã thanh toán</div>
+                    <div class="kpi-label">Đơn hợp lệ / đã hủy</div>
                     <div class="kpi-value" id="kpiPaidOrders">0</div>
                 </div>
                 <div class="kpi-card">
@@ -104,7 +100,7 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
                     <div class="kpi-value" id="kpiSeatsSold">0</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-label">Phim đang chiếu / Thành viên</div>
+                    <div class="kpi-label">Phim đang chiếu / thành viên</div>
                     <div class="kpi-value" id="kpiMoviesMembers">0 / 0</div>
                 </div>
             </div>
@@ -112,18 +108,18 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
             <div class="charts-grid">
                 <!-- Biểu đồ 1: Doanh thu theo ngày chiếu (Vẽ bằng CSS) -->
                 <div class="chart-card">
-                    <h3 style="font-size: 1.1rem;">Biểu đồ Doanh thu theo Ngày chiếu</h3>
+                    <h3 style="font-size: 1.1rem;">Doanh thu theo ngày chiếu</h3>
                     <p style="font-size: 0.82rem; color: var(--text-secondary);">
-                        Tính trên các đơn đặt vé hợp lệ (status = 'paid')
+                        Tính trên các đơn đặt vé hợp lệ đã thanh toán
                     </p>
                     <div id="chartRevenueByDate" class="css-bar-list"></div>
                 </div>
 
                 <!-- Biểu đồ 2: Doanh thu & Số ghế bán theo từng bộ phim (Vẽ bằng CSS) -->
                 <div class="chart-card">
-                    <h3 style="font-size: 1.1rem;">Biểu đồ Doanh thu theo Bộ phim</h3>
+                    <h3 style="font-size: 1.1rem;">Doanh thu theo bộ phim</h3>
                     <p style="font-size: 0.82rem; color: var(--text-secondary);">
-                        Xếp hạng các bộ phim mang lại doanh thu cao nhất tại CineGo
+                        Xếp hạng các bộ phim có doanh thu cao nhất tại CineGo Đà&nbsp;Nẵng
                     </p>
                     <div id="chartRevenueByMovie" class="css-bar-list"></div>
                 </div>
@@ -137,80 +133,91 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
             <div class="admin-split-layout">
                 <!-- Form Thêm / Sửa Phim -->
                 <div class="admin-card">
-                    <h3 id="movieFormTitle" style="margin-bottom: 14px;">+ Thêm Phim Mới</h3>
+                    <h3 id="movieFormTitle" style="margin-bottom: 14px;">+ Thêm phim mới</h3>
                     <form id="adminMovieForm" enctype="multipart/form-data">
                         <input type="hidden" id="movieId" name="id" value="0">
 
                         <div class="form-group">
                             <label class="form-label" for="movieTitle">Tên bộ phim *</label>
-                            <input type="text" id="movieTitle" name="title" class="form-control" required placeholder="VD: Mật Mã Cầu Rồng">
+                            <input type="text" id="movieTitle" name="title" class="form-control" required
+                                placeholder="VD: Mật Mã Cầu Rồng">
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="movieGenre">Thể loại *</label>
-                            <input type="text" id="movieGenre" name="genre" class="form-control" required placeholder="VD: Hành động, Giả tưởng">
+                            <input type="text" id="movieGenre" name="genre" class="form-control" required
+                                placeholder="VD: Hành động, Giả tưởng">
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="profile-form-row">
                             <div class="form-group">
                                 <label class="form-label" for="movieDuration">Thời lượng (phút) *</label>
-                                <input type="number" id="movieDuration" name="duration_minutes" class="form-control" value="110" min="30" max="360" required>
+                                <input type="number" id="movieDuration" name="duration_minutes" class="form-control"
+                                    value="110" min="30" max="360" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="movieAgeRating">Độ tuổi *</label>
                                 <select id="movieAgeRating" name="age_rating" class="form-control">
                                     <option value="P">P (Mọi lứa tuổi)</option>
-                                    <option value="K">K (Dưới 13t có giám hộ)</option>
-                                    <option value="T13">T13 (13+)</option>
-                                    <option value="T16">T16 (16+)</option>
-                                    <option value="T18">T18 (18+)</option>
+                                    <option value="K">K (Dưới 13 tuổi có giám hộ)</option>
+                                    <option value="T13">T13 (Từ đủ 13 tuổi)</option>
+                                    <option value="T16">T16 (Từ đủ 16 tuổi)</option>
+                                    <option value="T18">T18 (Từ đủ 18 tuổi)</option>
                                 </select>
                             </div>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="profile-form-row">
                             <div class="form-group">
                                 <label class="form-label" for="movieDirector">Đạo diễn</label>
-                                <input type="text" id="movieDirector" name="director" class="form-control" placeholder="Tên đạo diễn">
+                                <input type="text" id="movieDirector" name="director" class="form-control"
+                                    placeholder="Tên đạo diễn">
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="movieReleaseDate">Ngày khởi chiếu *</label>
-                                <input type="date" id="movieReleaseDate" name="release_date" class="form-control" required>
+                                <input type="date" id="movieReleaseDate" name="release_date" class="form-control"
+                                    required>
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="movieCast">Diễn viên chính</label>
-                            <input type="text" id="movieCast" name="cast_members" class="form-control" placeholder="VD: Quốc Trường, Thanh Tú">
+                            <input type="text" id="movieCast" name="cast_members" class="form-control"
+                                placeholder="VD: Quốc Trường, Thanh Tú">
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="movieStatus">Trạng thái chiếu *</label>
                             <select id="movieStatus" name="status" class="form-control">
-                                <option value="now_showing">Đang chiếu (now_showing)</option>
-                                <option value="coming_soon">Sắp chiếu (coming_soon)</option>
-                                <option value="ended">Ngừng chiếu (ended)</option>
+                                <option value="now_showing">Đang chiếu</option>
+                                <option value="coming_soon">Sắp chiếu</option>
+                                <option value="ended">Ngừng chiếu</option>
                             </select>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="moviePosterFile">Tải ảnh Poster lên (JPG/PNG/WEBP, &lt;= 2MB)</label>
-                            <input type="file" id="moviePosterFile" name="poster_file" class="form-control" accept="image/jpeg,image/png,image/webp">
+                            <label class="form-label" for="moviePosterFile">Tải ảnh áp phích lên (JPG/PNG/WEBP, tối đa
+                                2&nbsp;MB)</label>
+                            <input type="file" id="moviePosterFile" name="poster_file" class="form-control"
+                                accept="image/jpeg,image/png,image/webp">
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="moviePosterUrl">Hoặc nhập URL ảnh Poster</label>
-                            <input type="text" id="moviePosterUrl" name="poster_url" class="form-control" placeholder="Để trống nếu tự dùng ảnh mặc định">
+                            <label class="form-label" for="moviePosterUrl">Hoặc nhập đường dẫn ảnh áp phích</label>
+                            <input type="text" id="moviePosterUrl" name="poster_url" class="form-control"
+                                placeholder="Để trống nếu dùng ảnh mặc định">
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="movieTrailerUrl">Link Trailer (YouTube URL)</label>
-                            <input type="url" id="movieTrailerUrl" name="trailer_url" class="form-control" placeholder="VD: https://www.youtube.com/watch?v=...">
+                            <label class="form-label" for="movieTrailerUrl">Đường dẫn trailer (YouTube)</label>
+                            <input type="url" id="movieTrailerUrl" name="trailer_url" class="form-control"
+                                placeholder="VD: https://www.youtube.com/watch?v=...">
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="movieDescription">Mô tả nội dung phim *</label>
-                            <textarea id="movieDescription" name="description" class="form-control" rows="3" required placeholder="Tóm tắt nội dung bộ phim..."></textarea>
+                            <textarea id="movieDescription" name="description" class="form-control" rows="3" required
+                                placeholder="Tóm tắt nội dung bộ phim..."></textarea>
                         </div>
 
                         <div style="display: flex; gap: 10px;">
@@ -222,21 +229,25 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
 
                 <!-- Bảng danh sách Phim -->
                 <div class="admin-card">
-                    <h3 style="margin-bottom: 14px;">Danh sách Phim hiện có</h3>
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Poster</th>
-                                <th>Tên phim & Thể loại</th>
-                                <th>Thời lượng</th>
-                                <th>Trạng thái</th>
-                                <th>Suất chiếu</th>
-                                <th>Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adminMoviesTableBody"></tbody>
-                    </table>
+                    <h3 style="margin-bottom: 14px;">Danh sách phim hiện có</h3>
+                    <div class="admin-table-scroll-hint" aria-hidden="true">⇄ Vuốt ngang bảng để xem đầy đủ thông tin và
+                        nút thao tác</div>
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Áp phích</th>
+                                    <th>Tên phim &amp; thể loại</th>
+                                    <th>Thời lượng</th>
+                                    <th>Trạng thái</th>
+                                    <th>Suất chiếu</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminMoviesTableBody"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </section>
@@ -247,13 +258,14 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
         <section id="panel-rooms" class="admin-panel">
             <div class="admin-split-layout">
                 <div class="admin-card">
-                    <h3 id="roomFormTitle" style="margin-bottom: 14px;">+ Thêm Phòng Chiếu Mới</h3>
+                    <h3 id="roomFormTitle" style="margin-bottom: 14px;">+ Thêm phòng chiếu mới</h3>
                     <form id="adminRoomForm">
                         <input type="hidden" id="roomId" value="0">
 
                         <div class="form-group">
                             <label class="form-label" for="roomName">Tên phòng chiếu *</label>
-                            <input type="text" id="roomName" class="form-control" required placeholder="VD: Phòng 04 - Ngũ Hành Sơn">
+                            <input type="text" id="roomName" class="form-control" required
+                                placeholder="VD: Phòng 04 - Ngũ Hành Sơn">
                         </div>
 
                         <div class="form-group">
@@ -266,27 +278,30 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
                             </select>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div class="profile-form-row">
                             <div class="form-group">
-                                <label class="form-label" for="roomRows">Số hàng ghế (A..L)</label>
-                                <input type="number" id="roomRows" class="form-control" value="6" min="3" max="12" required>
+                                <label class="form-label" for="roomRows">Số hàng ghế (A–L)</label>
+                                <input type="number" id="roomRows" class="form-control" value="6" min="3" max="12"
+                                    required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="roomCols">Số cột mỗi hàng</label>
-                                <input type="number" id="roomCols" class="form-control" value="8" min="4" max="16" required>
+                                <input type="number" id="roomCols" class="form-control" value="8" min="4" max="16"
+                                    required>
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="roomStatus">Trạng thái phòng</label>
                             <select id="roomStatus" class="form-control">
-                                <option value="active">Đang hoạt động (active)</option>
-                                <option value="maintenance">Đang bảo trì (maintenance)</option>
+                                <option value="active">Đang hoạt động</option>
+                                <option value="maintenance">Đang bảo trì</option>
                             </select>
                         </div>
 
-                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 14px;">
-                            Khi tạo phòng mới, hệ thống tự động sinh toàn bộ sơ đồ ghế (2 hàng đầu Thường, các hàng giữa VIP, hàng cuối Ghế Đôi).
+                        <p style="font-size: var(--fs-xs); color: var(--text-secondary); margin-bottom: 14px;">
+                            Khi tạo phòng mới, hệ thống tự động sinh sơ đồ ghế (2 hàng đầu ghế thường, các hàng giữa ghế
+                            VIP, hàng cuối ghế đôi).
                         </p>
 
                         <div style="display: flex; gap: 10px;">
@@ -297,21 +312,25 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
                 </div>
 
                 <div class="admin-card">
-                    <h3 style="margin-bottom: 14px;">Danh sách Phòng chiếu tại CineGo Đà Nẵng</h3>
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Tên phòng chiếu</th>
-                                <th>Màn hình</th>
-                                <th>Kích thước</th>
-                                <th>Cơ cấu ghế (Thường / VIP / Đôi)</th>
-                                <th>Trạng thái</th>
-                                <th>Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adminRoomsTableBody"></tbody>
-                    </table>
+                    <h3 style="margin-bottom: 14px;">Danh sách phòng chiếu tại CineGo Đà&nbsp;Nẵng</h3>
+                    <div class="admin-table-scroll-hint" aria-hidden="true">⇄ Vuốt ngang bảng để xem đầy đủ thông tin và
+                        nút thao tác</div>
+                    <div class="table-responsive admin-rooms-table-wrap">
+                        <table class="admin-table admin-rooms-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Tên phòng chiếu</th>
+                                    <th>Màn hình</th>
+                                    <th>Kích thước</th>
+                                    <th>Cơ cấu ghế</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminRoomsTableBody"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </section>
@@ -322,7 +341,7 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
         <section id="panel-showtimes" class="admin-panel">
             <div class="admin-split-layout">
                 <div class="admin-card">
-                    <h3 id="showtimeFormTitle" style="margin-bottom: 14px;">+ Xếp Suất Chiếu Mới</h3>
+                    <h3 id="showtimeFormTitle" style="margin-bottom: 14px;">+ Xếp suất chiếu mới</h3>
                     <form id="adminShowtimeForm">
                         <input type="hidden" id="showtimeId" value="0">
 
@@ -337,25 +356,27 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="showtimeStartTime">Ngày & Giờ bắt đầu chiếu *</label>
+                            <label class="form-label" for="showtimeStartTime">Ngày &amp; giờ bắt đầu chiếu *</label>
                             <input type="datetime-local" id="showtimeStartTime" class="form-control" required>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="showtimeBasePrice">Giá cơ sở tham chiếu (VNĐ)</label>
-                            <input type="number" id="showtimeBasePrice" class="form-control" value="65000" step="1000" required>
+                            <input type="number" id="showtimeBasePrice" class="form-control" value="65000" step="1000"
+                                required>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="showtimeStatus">Trạng thái suất chiếu</label>
                             <select id="showtimeStatus" class="form-control">
-                                <option value="scheduled">Đang mở bán (scheduled)</option>
-                                <option value="cancelled">Đã hủy (cancelled)</option>
+                                <option value="scheduled">Đang mở bán</option>
+                                <option value="cancelled">Đã hủy</option>
                             </select>
                         </div>
 
-                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 14px;">
-                            Hệ thống tự động tính <code>end_time = start_time + thời lượng phim + 15 phút dọn phòng</code> và chặn tuyệt đối nếu trùng giờ với suất khác trong cùng phòng.
+                        <p style="font-size: var(--fs-xs); color: var(--text-secondary); margin-bottom: 14px;">
+                            Hệ thống tự động cộng thời lượng phim và 15&nbsp;phút dọn phòng để tính giờ kết thúc, đồng
+                            thời chặn xếp trùng giờ trong cùng một phòng chiếu.
                         </p>
 
                         <div style="display: flex; gap: 10px;">
@@ -366,27 +387,44 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
                 </div>
 
                 <div class="admin-card">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-                        <h3 style="margin: 0;">Lịch Suất chiếu đã xếp</h3>
-                        <button type="button" id="btnReseedDemoDates" class="btn btn-outline btn-sm" title="Dời các suất chiếu mẫu chưa có vé bán về tuần hiện tại">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                        <h3 style="margin: 0;">Lịch suất chiếu đã xếp</h3>
+                        <button type="button" id="btnReseedDemoDates" class="btn btn-outline btn-sm"
+                            title="Dời các suất chiếu mẫu chưa có vé bán về tuần hiện tại">
                             Dời lịch mẫu về tuần hiện tại
                         </button>
                     </div>
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Bộ phim</th>
-                                <th>Phòng chiếu</th>
-                                <th>Bắt đầu ~ Kết thúc</th>
-                                <th>Khung giờ</th>
-                                <th>Đã bán</th>
-                                <th>Trạng thái</th>
-                                <th>Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adminShowtimesTableBody"></tbody>
-                    </table>
+                    <div class="admin-showtime-filters">
+                        <select id="adminShowtimeFilterDate" class="form-control" aria-label="Lọc suất chiếu theo ngày">
+                            <option value="all">Tất cả ngày chiếu</option>
+                        </select>
+                        <input type="search" id="adminShowtimeFilterQuery" class="form-control"
+                            placeholder="Lọc theo tên phim hoặc phòng chiếu..."
+                            aria-label="Lọc theo tên phim hoặc phòng chiếu">
+                        <button type="button" id="btnResetShowtimeFilter" class="btn btn-outline btn-sm">Đặt
+                            lại</button>
+                    </div>
+                    <div class="admin-table-scroll-hint" aria-hidden="true">⇄ Vuốt ngang bảng để xem đầy đủ thông tin và
+                        nút thao tác</div>
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Bộ phim</th>
+                                    <th>Phòng chiếu</th>
+                                    <th>Bắt đầu – kết thúc</th>
+                                    <th>Khung giờ</th>
+                                    <th>Đã bán</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminShowtimesTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="adminShowtimesPagination" class="admin-pagination-bar"></div>
                 </div>
             </div>
         </section>
@@ -396,9 +434,10 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
              ================================================================ -->
         <section id="panel-prices" class="admin-panel">
             <div class="admin-card">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
                     <div>
-                        <h3>Cấu Hình Bảng Giá Vé Theo Loại Ghế &amp; Khung Giờ</h3>
+                        <h3>Cấu hình bảng giá vé theo loại ghế &amp; khung giờ</h3>
                         <p style="font-size: 0.85rem; color: var(--text-secondary);">
                             Chỉnh sửa mức giá (VNĐ) bên dưới rồi nhấn <strong>"Lưu toàn bộ bảng giá"</strong>.
                         </p>
@@ -408,73 +447,86 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
                     </button>
                 </div>
 
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Loại ghế (seat_type)</th>
-                            <th>Khung giờ (time_slot)</th>
-                            <th>Mô tả quy tắc áp dụng</th>
-                            <th>Đơn giá vé (VNĐ)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="adminPricesTableBody"></tbody>
-                </table>
+                <div class="admin-table-scroll-hint" aria-hidden="true">⇄ Vuốt ngang bảng để xem đầy đủ thông tin và nút
+                    thao tác</div>
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Loại ghế</th>
+                                <th>Khung giờ</th>
+                                <th>Mô tả quy tắc áp dụng</th>
+                                <th>Đơn giá vé (VNĐ)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminPricesTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
         <!-- ================================================================
-             PHÂN HỆ 6: DANH SÁCH VÉ ĐÃ BÁN (LỌC THEO NGÀY / PHIM / TRẠNG THÁI)
+             PHÂN HỆ 6: DANH SÁCH ĐƠN ĐẶT VÉ (LỌC THEO NGÀY / PHIM / TRẠNG THÁI)
              ================================================================ -->
         <section id="panel-bookings" class="admin-panel">
             <div class="filter-toolbar">
                 <div>
-                    <label class="form-label" for="bookingFilterDate" style="font-size: 0.78rem;">Ngày chiếu</label>
+                    <label class="form-label" for="bookingFilterDate" style="font-size: var(--fs-xs);">Ngày
+                        chiếu</label>
                     <input type="date" id="bookingFilterDate" class="form-control">
                 </div>
 
                 <div>
-                    <label class="form-label" for="bookingFilterMovie" style="font-size: 0.78rem;">Lọc theo Phim</label>
+                    <label class="form-label" for="bookingFilterMovie" style="font-size: var(--fs-xs);">Lọc theo
+                        phim</label>
                     <select id="bookingFilterMovie" class="form-control filter-select">
                         <option value="">Tất cả các phim</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="form-label" for="bookingFilterStatus" style="font-size: 0.78rem;">Trạng thái vé</label>
+                    <label class="form-label" for="bookingFilterStatus" style="font-size: var(--fs-xs);">Trạng thái
+                        đơn</label>
                     <select id="bookingFilterStatus" class="form-control filter-select">
                         <option value="all">Tất cả trạng thái</option>
-                        <option value="paid">Đã thanh toán (paid)</option>
-                        <option value="cancelled">Đã hủy (cancelled)</option>
+                        <option value="paid">Đã thanh toán</option>
+                        <option value="cancelled">Đã hủy</option>
                     </select>
                 </div>
 
                 <div style="margin-top: 20px; display: flex; gap: 8px;">
-                    <button type="button" id="btnApplyBookingFilter" class="btn btn-primary btn-sm">Lọc vé bán</button>
+                    <button type="button" id="btnApplyBookingFilter" class="btn btn-primary btn-sm">Lọc đơn vé</button>
                     <button type="button" id="btnResetBookingFilter" class="btn btn-outline btn-sm">Tất cả</button>
                 </div>
 
                 <div style="margin-left: auto; text-align: right;">
-                    <div style="font-size: 0.78rem; color: var(--text-secondary);">Doanh thu danh sách đang lọc:</div>
-                    <div id="filteredRevenueDisplay" style="font-size: 1.25rem; font-weight: 800; color: var(--accent-gold);">0 đ</div>
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">Doanh thu danh sách đang lọc:
+                    </div>
+                    <div id="filteredRevenueDisplay"
+                        style="font-size: 1.25rem; font-weight: 800; color: var(--accent);">0&nbsp;đ</div>
                 </div>
             </div>
 
             <div class="admin-card">
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>Mã vé</th>
-                            <th>Khách hàng</th>
-                            <th>Bộ phim & Phòng chiếu</th>
-                            <th>Suất chiếu</th>
-                            <th>Ghế</th>
-                            <th>Tổng tiền</th>
-                            <th>Trạng thái</th>
-                        </tr>
-                    </thead>
-                    <tbody id="adminBookingsTableBody"></tbody>
-                </table>
+                <div class="admin-table-scroll-hint" aria-hidden="true">⇄ Vuốt ngang bảng để xem đầy đủ thông tin và nút
+                    thao tác</div>
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Mã vé</th>
+                                <th>Khách hàng</th>
+                                <th>Bộ phim &amp; phòng chiếu</th>
+                                <th>Suất chiếu</th>
+                                <th>Ghế</th>
+                                <th>Tổng tiền</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminBookingsTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -484,21 +536,18 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
         <section id="panel-users" class="admin-panel">
             <form id="adminUserFilterForm" class="filter-toolbar">
                 <div class="search-box">
-                    <label class="form-label" for="userFilterKeyword" style="font-size: var(--fs-xs);">Tìm theo tên, email, SĐT</label>
-                    <input
-                        type="search"
-                        id="userFilterKeyword"
-                        class="form-control"
-                        placeholder="Nhập tên, email hoặc số điện thoại..."
-                    >
+                    <label class="form-label" for="userFilterKeyword" style="font-size: var(--fs-xs);">Tìm theo tên,
+                        email, số điện thoại</label>
+                    <input type="search" id="userFilterKeyword" class="form-control"
+                        placeholder="Nhập tên, email hoặc số điện thoại...">
                 </div>
 
                 <div>
                     <label class="form-label" for="userFilterRole" style="font-size: var(--fs-xs);">Vai trò</label>
                     <select id="userFilterRole" class="form-control filter-select">
                         <option value="all">Tất cả vai trò</option>
-                        <option value="member">Thành viên (member)</option>
-                        <option value="admin">Quản trị viên (admin)</option>
+                        <option value="member">Thành viên</option>
+                        <option value="admin">Quản trị viên</option>
                     </select>
                 </div>
 
@@ -518,17 +567,20 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
 
                 <div style="margin-left: auto; text-align: right;">
                     <div style="font-size: var(--fs-xs); color: var(--text-secondary);">Tổng quan tài khoản:</div>
-                    <div id="usersSummaryBadge" style="font-size: 0.95rem; font-weight: 800; color: var(--accent-gold);">Đang tải...</div>
+                    <div id="usersSummaryBadge" style="font-size: 0.95rem; font-weight: 800; color: var(--accent);">Đang
+                        tải...</div>
                 </div>
             </form>
 
             <div class="admin-card">
+                <div class="admin-table-scroll-hint" aria-hidden="true">⇄ Vuốt ngang bảng để xem đầy đủ thông tin và nút
+                    thao tác</div>
                 <div class="table-responsive">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Họ tên &amp; Email</th>
+                                <th>Mã</th>
+                                <th>Họ tên &amp; email</th>
                                 <th>Số điện thoại</th>
                                 <th>Vai trò</th>
                                 <th>Số vé</th>
@@ -548,12 +600,13 @@ AI GỌI FILE NÀY: Quản trị viên (role = 'admin') sau khi đăng nhập.
 
     <footer class="site-footer">
         <div class="container">
-            © 2026 Rạp chiếu phim <strong>CineGo Đà Nẵng</strong> — Hệ thống Quản trị viên (Admin Panel)
+            © 2026 Rạp chiếu phim <strong>CineGo Đà&nbsp;Nẵng</strong> — Hệ thống quản trị viên • Dữ liệu và thanh toán
+            mô phỏng phục vụ học tập.
         </div>
     </footer>
 
-    <script src="../public/assets/js/api.js?v=13"></script>
-    <script src="admin.js?v=13"></script>
+    <script src="../public/assets/js/api.js?v=37"></script>
+    <script src="admin.js?v=37"></script>
 </body>
-</html>
 
+</html>

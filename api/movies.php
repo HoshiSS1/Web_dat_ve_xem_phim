@@ -1,29 +1,19 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/movies.php
- * MỤC ĐÍCH: Cung cấp API lấy danh sách phim (Đang chiếu / Sắp chiếu / Tìm kiếm)
- *           và thông tin chi tiết của một bộ phim cho giao diện Khách & Thành viên.
- * AI GỌI FILE NÀY: Giao diện public/index.html, public/movies.html, public/movie.html
- *                  thông qua Fetch API.
- * ĐẦU VÀO:
- *   - GET ?action=list (mặc định): kèm tùy chọn &status=now_showing|coming_soon|all,
- *     &q=tu_khoa, &age_rating=P|K|T13|T16|T18
- *   - GET ?action=detail&id={movie_id}: lấy chi tiết 1 bộ phim
- * ĐẦU RA: JSON chuẩn {"success": true/false, "message": "...", "data": {...}}
- * ============================================================================
- */
+// api/movies.php
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/schedule_service.php';
 
 requireMethod('GET');
 
 $action = $_GET['action'] ?? 'list';
 
 try {
+    autoTopUpUpcomingShowtimes(getDB());
+
     switch ($action) {
         case 'list':
             handleListMovies();
@@ -34,7 +24,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/movies.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     error_log('[CineGo Movies PDO] ' . $pdoEx->getMessage());
@@ -54,10 +44,15 @@ function handleListMovies(): void
 {
     $pdo = getDB();
 
-    // Bước 1: Đọc và kiểm tra các tham số lọc từ URL
+    // Bước 1: Đọc và kiểm tra các tham số lọc và phân trang từ URL
     $status    = cleanInput($_GET['status'] ?? 'all');
     $keyword   = cleanInput($_GET['q'] ?? '');
     $ageRating = cleanInput($_GET['age_rating'] ?? '');
+    $page      = max(1, (int)($_GET['page'] ?? 1));
+    $limit     = (int)($_GET['limit'] ?? 0); // 0 = trả toàn bộ (dùng cho trang chủ)
+    if ($limit > 50) {
+        $limit = 50;
+    }
 
     // Bước 2: Xây dựng mệnh đề WHERE động nhưng luôn dùng Prepared Statement
     // Chỉ hiển thị phim đang chiếu (now_showing) hoặc sắp chiếu (coming_soon) cho khách
@@ -75,8 +70,17 @@ function handleListMovies(): void
     }
 
     if ($keyword !== '') {
-        $whereClauses[] = '(m.title LIKE :kw1 OR m.genre LIKE :kw2 OR m.cast_members LIKE :kw3 OR m.director LIKE :kw4)';
-        $likeValue = '%' . $keyword . '%';
+        // Chuẩn hóa Đ/đ -> D/d để tìm không dấu chữ "đ" và thoát ký tự wildcard %, _, \
+        $normalizedKw = str_replace(['Đ', 'đ'], ['D', 'd'], $keyword);
+        $escapedKw    = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $normalizedKw);
+        $likeValue    = '%' . $escapedKw . '%';
+
+        $whereClauses[] = "(
+            REPLACE(REPLACE(m.title, 'Đ', 'D'), 'đ', 'd') LIKE :kw1 ESCAPE '\\\\'
+            OR REPLACE(REPLACE(m.genre, 'Đ', 'D'), 'đ', 'd') LIKE :kw2 ESCAPE '\\\\'
+            OR REPLACE(REPLACE(COALESCE(m.cast_members, ''), 'Đ', 'D'), 'đ', 'd') LIKE :kw3 ESCAPE '\\\\'
+            OR REPLACE(REPLACE(COALESCE(m.director, ''), 'Đ', 'D'), 'đ', 'd') LIKE :kw4 ESCAPE '\\\\'
+        )";
         $params[':kw1'] = $likeValue;
         $params[':kw2'] = $likeValue;
         $params[':kw3'] = $likeValue;
@@ -85,8 +89,23 @@ function handleListMovies(): void
 
     $whereSql = implode(' AND ', $whereClauses);
 
+    // Đếm tổng số phim thỏa điều kiện để tính tổng số trang khi có phân trang
+    $countStmt = $pdo->prepare("SELECT COUNT(*) FROM movies m WHERE {$whereSql}");
+    $countStmt->execute($params);
+    $total = (int)$countStmt->fetchColumn();
+
+    $limitSql = '';
+    $totalPages = 1;
+    if ($limit > 0) {
+        $totalPages = max(1, (int)ceil($total / $limit));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $offset = ($page - 1) * $limit;
+        $limitSql = " LIMIT {$limit} OFFSET {$offset}";
+    }
+
     // Bước 3: Truy vấn danh sách phim kèm số lượng suất chiếu CHƯA QUA GIỜ (st.start_time > NOW())
-    // Tại sao làm vậy: Giúp hiển thị trên thẻ phim biết ngay phim đó hiện có bao nhiêu suất sắp chiếu
     $sql = "
         SELECT
             m.id,
@@ -114,6 +133,7 @@ function handleListMovies(): void
             FIELD(m.status, 'now_showing', 'coming_soon'),
             m.release_date DESC,
             m.id ASC
+        {$limitSql}
     ";
 
     $stmt = $pdo->prepare($sql);
@@ -129,8 +149,14 @@ function handleListMovies(): void
     unset($movie);
 
     sendJson(true, 'Tải danh sách phim thành công.', [
-        'movies' => $movies,
-        'total'  => count($movies)
+        'movies'     => $movies,
+        'total'      => $total,
+        'pagination' => [
+            'page'        => $page,
+            'limit'       => $limit > 0 ? $limit : $total,
+            'total'       => $total,
+            'total_pages' => $totalPages,
+        ],
     ]);
 }
 
@@ -146,7 +172,7 @@ function handleMovieDetail(): void
 
     $movieId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
     if (!$movieId || $movieId <= 0) {
-        sendJson(false, 'Mã phim (id) không hợp lệ.', [], 400);
+        sendJson(false, 'Mã phim không hợp lệ.', [], 400);
     }
 
     // Bước 1: Lấy thông tin chi tiết bộ phim bằng Prepared Statement

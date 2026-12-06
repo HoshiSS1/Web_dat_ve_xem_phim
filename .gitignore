@@ -3,3 +3,5 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+public/assets/img/avatars/*
+!public/assets/img/avatars/.gitkeep

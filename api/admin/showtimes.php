@@ -1,14 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/admin/showtimes.php
- * MỤC ĐÍCH: API Quản trị Suất chiếu (Thêm mới, Cập nhật, Hủy/Xóa, Danh sách)
- *           tích hợp thuật toán CHẶN XẾP TRÙNG GIỜ trong cùng một phòng chiếu.
- * AI GỌI FILE NÀY: Giao diện quản trị admin/index.html (admin/admin.js).
- * ĐẦU VÀO: GET ?action=list | POST ?action=save | POST ?action=delete.
- * ĐẦU RA: JSON chuẩn.
- * ============================================================================
- */
+// api/admin/showtimes.php
 
 declare(strict_types=1);
 
@@ -38,7 +29,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/admin/showtimes.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     if (getDB()->inTransaction()) {
@@ -192,7 +183,7 @@ function handleAdminSaveShowtime(): void
     }
     if ($movie['status'] === 'ended' && $status === 'scheduled') {
         $pdo->rollBack();
-        sendJson(false, 'Không thể mở bán suất chiếu cho bộ phim đã ở trạng thái Ngừng chiếu (ended).', [], 422);
+        sendJson(false, 'Không thể mở bán suất chiếu cho bộ phim đang ở trạng thái ngừng chiếu.', [], 422);
     }
 
     $durationMinutes = (int)$movie['duration_minutes'];
@@ -324,7 +315,7 @@ function handleAdminDeleteShowtime(): void
 
     if ((int)$checkStmt->fetchColumn() > 0) {
         $pdo->prepare("UPDATE showtimes SET status = 'cancelled' WHERE id = :id")->execute([':id' => $id]);
-        sendJson(true, 'Suất chiếu này đã có đơn đặt vé nên được chuyển sang trạng thái "Đã hủy" (cancelled).');
+        sendJson(true, 'Suất chiếu này đã có đơn đặt vé nên được chuyển sang trạng thái "Đã hủy".');
     }
 
     $pdo->prepare('DELETE FROM showtimes WHERE id = :id')->execute([':id' => $id]);

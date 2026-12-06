@@ -1,19 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/profile.php
- * MỤC ĐÍCH: API Hồ sơ cá nhân dành cho người dùng đang đăng nhập:
- *           1. GET  ?action=get             : Lấy thông tin cá nhân & thống kê vé.
- *           2. POST ?action=update          : Cập nhật họ tên (2–100 ký tự) & SĐT.
- *           3. POST ?action=change_password : Đổi mật khẩu (xác minh mật khẩu cũ,
- *                                             cập nhật Bcrypt hash, tái tạo Session ID).
- * BẢO MẬT:
- *   - Bắt buộc đăng nhập qua requireLogin() (chưa đăng nhập -> 401, bị khóa -> 403).
- *   - Chỉ thao tác trên chính ID trong $_SESSION['user']['id'], bỏ qua mọi ID từ Client.
- *   - Mọi thao tác ghi đều kiểm tra CSRF bằng verifyCsrfToken() và dùng PDO Prepared Statement.
- *   - Tuyệt đối không bao giờ trả về cột password_hash trong bất kỳ phản hồi nào.
- * ============================================================================
- */
+// api/profile.php
 
 declare(strict_types=1);
 
@@ -37,12 +23,16 @@ try {
             handleUpdateProfile($currentUserId);
             break;
 
+        case 'upload_avatar':
+            handleUploadAvatar($currentUserId);
+            break;
+
         case 'change_password':
             handleChangePassword($currentUserId);
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/profile.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     error_log('[CineGo Profile PDO] ' . $pdoEx->getMessage());
@@ -63,6 +53,7 @@ function fetchSafeUserProfile(PDO $pdo, int $userId): ?array
             u.full_name,
             u.email,
             u.phone,
+            u.avatar_url,
             u.role,
             u.created_at,
             (SELECT COUNT(*) FROM bookings b WHERE b.user_id = u.id) AS total_bookings,
@@ -83,6 +74,7 @@ function fetchSafeUserProfile(PDO $pdo, int $userId): ?array
         'full_name'      => (string)$row['full_name'],
         'email'          => (string)$row['email'],
         'phone'          => (string)$row['phone'],
+        'avatar_url'     => $row['avatar_url'] !== null ? (string)$row['avatar_url'] : null,
         'role'           => (string)$row['role'],
         'created_at'     => (string)$row['created_at'],
         'total_bookings' => (int)$row['total_bookings'],
@@ -169,6 +161,86 @@ function handleUpdateProfile(int $userId): void
     sendJson(true, 'Đã lưu thay đổi thông tin hồ sơ cá nhân.', [
         'profile' => $updatedProfile,
     ]);
+}
+
+/** Upload one safe raster avatar (JPG, PNG or WebP), up to 2 MB. */
+function handleUploadAvatar(int $userId): void
+{
+    requireMethod('POST');
+    verifyCsrfToken($_POST);
+
+    $file = $_FILES['avatar'] ?? null;
+    if (!is_array($file) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        sendJson(false, 'Vui lòng chọn ảnh đại diện.', [], 400);
+    }
+
+    $uploadError = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($uploadError !== UPLOAD_ERR_OK) {
+        $status = in_array($uploadError, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 413 : 400;
+        sendJson(false, $status === 413 ? 'Ảnh vượt quá dung lượng cho phép 2 MB.' : 'Không thể nhận ảnh. Vui lòng chọn lại.', [], $status);
+    }
+
+    $maxBytes = 2 * 1024 * 1024;
+    $tmpPath = (string)($file['tmp_name'] ?? '');
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath) || (int)($file['size'] ?? 0) > $maxBytes) {
+        sendJson(false, 'Ảnh phải có dung lượng tối đa 2 MB.', [], 413);
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($tmpPath);
+    $imageInfo = @getimagesize($tmpPath);
+    $extensions = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+    if (!isset($extensions[$mime]) || $imageInfo === false || ($imageInfo['mime'] ?? '') !== $mime) {
+        sendJson(false, 'Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.', [], 422);
+    }
+    if ((int)$imageInfo[0] > 6000 || (int)$imageInfo[1] > 6000) {
+        sendJson(false, 'Kích thước ảnh tối đa là 6000 × 6000 pixel.', [], 422);
+    }
+
+    $uploadDir = __DIR__ . '/../public/assets/img/avatars';
+    if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+        sendJson(false, 'Không thể tạo thư mục lưu ảnh đại diện.', [], 500);
+    }
+
+    $fileName = $userId . '_' . bin2hex(random_bytes(12)) . '.' . $extensions[$mime];
+    $destination = $uploadDir . DIRECTORY_SEPARATOR . $fileName;
+    if (!move_uploaded_file($tmpPath, $destination)) {
+        sendJson(false, 'Không thể lưu ảnh đại diện. Vui lòng thử lại.', [], 500);
+    }
+
+    $avatarUrl = 'assets/img/avatars/' . $fileName;
+
+    try {
+        $pdo = getDB();
+        $oldStmt = $pdo->prepare('SELECT avatar_url FROM users WHERE id = :id LIMIT 1');
+        $oldStmt->execute([':id' => $userId]);
+        $oldAvatarUrl = $oldStmt->fetchColumn();
+        $updateStmt = $pdo->prepare('UPDATE users SET avatar_url = :avatar_url WHERE id = :id');
+        $updateStmt->execute([':avatar_url' => $avatarUrl, ':id' => $userId]);
+    } catch (Throwable $ex) {
+        @unlink($destination);
+        throw $ex;
+    }
+
+    if (is_string($oldAvatarUrl) && str_starts_with($oldAvatarUrl, 'assets/img/avatars/')) {
+        $oldFileName = basename($oldAvatarUrl);
+        if ($oldFileName !== $fileName) {
+            $oldPath = $uploadDir . DIRECTORY_SEPARATOR . $oldFileName;
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
+    }
+
+    $_SESSION['user']['avatar_url'] = $avatarUrl;
+    session_write_close();
+
+    $profile = fetchSafeUserProfile($pdo, $userId);
+    sendJson(true, 'Đã cập nhật ảnh đại diện.', ['profile' => $profile]);
 }
 
 /**

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Thông tin liên hệ và gửi góp ý tới rạp CineGo Đà Nẵng.">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/svg+xml" href="assets/img/cinego-mark.svg">
+    <title>Liên hệ | CineGo Đà Nẵng</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=35">
+</head>
+<body data-page="contact" class="has-mobile-nav">
+    <header class="site-header">
+        <div class="container navbar">
+            <div class="nav-auth" id="navAuthArea"></div>
+        </div>
+    </header>
+
+    <main class="container section-block">
+        <div class="section-header section-header-compact">
+            <div>
+                <h1 class="section-title page-main-title">Liên hệ rạp CineGo Đà Nẵng</h1>
+            </div>
+        </div>
+
+        <div class="contact-layout">
+            <section class="card-panel contact-info-card">
+                <h2 class="card-heading">Thông tin rạp</h2>
+                <ul class="contact-info-list">
+                    <li>
+                        <span class="contact-label">Địa chỉ</span>
+                        <strong>123 Bạch Đằng, Quận Hải Châu, TP. Đà Nẵng</strong>
+                    </li>
+                    <li>
+                        <span class="contact-label">Hotline</span>
+                        <strong><a href="tel:+842360000000">0236 000 0000</a></strong>
+                    </li>
+                    <li>
+                        <span class="contact-label">Email</span>
+                        <strong><a href="mailto:lienhe@cinego.vn">lienhe@cinego.vn</a></strong>
+                    </li>
+                    <li>
+                        <span class="contact-label">Giờ mở cửa</span>
+                        <strong>08:00 – 23:30 (Tất cả các ngày trong tuần)</strong>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="card-panel contact-form-card">
+                <h2 class="card-heading">Gửi góp ý</h2>
+                <div id="contactAlert" class="alert-box" role="status"></div>
+
+                <form id="contactFeedbackForm" novalidate>
+                    <div class="form-group">
+                        <label class="form-label" for="fbName">Họ và tên</label>
+                        <input type="text" id="fbName" class="form-control" placeholder="Nhập họ tên của bạn" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="fbContact">Email hoặc Số điện thoại</label>
+                        <input type="text" id="fbContact" class="form-control" placeholder="VD: 0905 123 456" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="fbMessage">Nội dung góp ý</label>
+                        <textarea id="fbMessage" class="form-control" rows="4" placeholder="Nhập nội dung cần hỗ trợ hoặc góp ý..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Mở ứng dụng email</button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer" id="siteFooter"></footer>
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động"></nav>
+
+    <script src="assets/js/api.js?v=37"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        await CineGoAPI.syncSession();
+        const form = document.getElementById('contactFeedbackForm');
+        const alertBox = document.getElementById('contactAlert');
+
+        form.addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const name = document.getElementById('fbName').value.trim();
+            const contact = document.getElementById('fbContact').value.trim();
+            const msg = document.getElementById('fbMessage').value.trim();
+
+            if (!name || !contact || !msg) {
+                alertBox.textContent = 'Vui lòng điền đầy đủ họ tên, thông tin liên hệ và nội dung góp ý.';
+                alertBox.className = 'alert-box show alert-error';
+                return;
+            }
+
+            const subject = `Góp ý CineGo từ ${name}`;
+            const body = `Họ và tên: ${name}\nThông tin liên hệ: ${contact}\n\nNội dung góp ý:\n${msg}`;
+            const mailto = `mailto:lienhe@cinego.vn?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            alertBox.textContent = 'Đang mở ứng dụng email để bạn gửi góp ý đến CineGo.';
+            alertBox.className = 'alert-box show alert-success';
+            window.location.href = mailto;
+        });
+    });
+    </script>
+</body>
+</html>

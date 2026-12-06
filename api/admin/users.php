@@ -1,19 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/admin/users.php
- * MỤC ĐÍCH: API Quản lý người dùng dành riêng cho Quản trị viên (Admin):
- *           1. GET  ?action=list       : Danh sách người dùng kèm số vé, tìm kiếm
- *                                        theo tên/email/SĐT và phân trang.
- *           2. POST ?action=set_active : Khóa hoặc mở khóa tài khoản.
- *           3. POST ?action=set_role   : Đổi vai trò member <-> admin.
- * QUY TẮC BẢO VỆ Ở SERVER:
- *   - Admin không được tự khóa chính mình (HTTP 409).
- *   - Admin không được tự hạ quyền chính mình (HTTP 409).
- *   - Không bao giờ cho phép thao tác làm hệ thống không còn Admin nào đang hoạt động (HTTP 409).
- *   - Tuyệt đối không lộ cột password_hash trong bất kỳ phản hồi nào.
- * ============================================================================
- */
+// api/admin/users.php
 
 declare(strict_types=1);
 
@@ -40,7 +26,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/admin/users.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     if (getDB()->inTransaction()) {
@@ -257,7 +243,7 @@ function handleAdminSetUserRole(int $currentAdminId): void
     $newRole = cleanInput($input['role'] ?? '');
 
     if ($targetUserId <= 0 || !in_array($newRole, ['member', 'admin'], true)) {
-        sendJson(false, 'Tham số tài khoản hoặc vai trò mới không hợp lệ (chỉ chấp nhận member hoặc admin).', [], 422);
+        sendJson(false, 'Tham số tài khoản hoặc vai trò mới không hợp lệ.', [], 422);
     }
 
     // Quy tắc bảo vệ 1: Admin không được tự hạ quyền chính mình
@@ -300,7 +286,7 @@ function handleAdminSetUserRole(int $currentAdminId): void
 
     $pdo->commit();
 
-    $roleLabel = ($newRole === 'admin') ? 'Quản trị viên (Admin)' : 'Thành viên (Member)';
+    $roleLabel = ($newRole === 'admin') ? 'Quản trị viên' : 'Thành viên';
     sendJson(true, sprintf('Đã chuyển vai trò của %s (%s) sang %s.', $targetUser['full_name'], $targetUser['email'], $roleLabel), [
         'user_id' => $targetUserId,
         'role'    => $newRole,

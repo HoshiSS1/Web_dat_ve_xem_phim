@@ -1,15 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/admin/prices.php
- * MỤC ĐÍCH: API Quản trị Bảng giá vé (price_rules) theo 3 Loại ghế
- *           (standard, vip, couple) và 4 Khung giờ (morning, afternoon,
- *           evening, weekend).
- * AI GỌI FILE NÀY: Giao diện quản trị admin/index.html (admin/admin.js).
- * ĐẦU VÀO: GET ?action=list | POST ?action=update (Mảng rules hoặc từng id).
- * ĐẦU RA: JSON chuẩn.
- * ============================================================================
- */
+// api/admin/prices.php
 
 declare(strict_types=1);
 
@@ -31,7 +21,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/admin/prices.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     if (getDB()->inTransaction()) {
@@ -109,7 +99,7 @@ function handleAdminUpdatePrices(): void
 
         if ($ruleId <= 0 || $price < 10000 || $price > 2000000) {
             $pdo->rollBack();
-            sendJson(false, 'Mức giá vé phải nằm trong khoảng từ 10.000đ đến 2.000.000đ.', [], 422);
+            sendJson(false, 'Mức giá vé phải nằm trong khoảng từ 10.000 đ đến 2.000.000 đ.', [], 422);
         }
 
         $updateStmt->execute([

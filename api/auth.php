@@ -1,18 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/auth.php
- * MỤC ĐÍCH: Cung cấp các API Xác thực người dùng (Đăng ký, Đăng nhập, Đăng xuất,
- *           Lấy thông tin phiên hiện tại & cấp CSRF Token).
- * AI GỌI FILE NÀY: Giao diện public/login.html, thanh điều hướng ở các trang
- *                  public/*.html và admin/index.html thông qua Fetch API.
- * ĐẦU VÀO:
- *   - Tham số GET: ?action=me | register | login | logout
- *   - Dữ liệu JSON body (khi POST): full_name, email, phone, password,
- *     password_confirm + Header X-CSRF-Token.
- * ĐẦU RA: JSON chuẩn {"success": true/false, "message": "...", "data": {...}}
- * ============================================================================
- */
+// api/auth.php
 
 declare(strict_types=1);
 
@@ -43,7 +30,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/auth.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     error_log('[CineGo Auth PDO] ' . $pdoEx->getMessage());
@@ -235,7 +222,7 @@ function handleLogin(): void
 
     // Bước 5: Kiểm tra xem tài khoản có đang hoạt động không
     if ((int)$userRow['is_active'] !== 1) {
-        sendJson(false, 'Tài khoản của bạn hiện đang bị khóa. Vui lòng liên hệ rạp CineGo.', [], 403);
+        sendJson(false, 'Tài khoản của bạn hiện đang tạm khóa. Vui lòng liên hệ quản trị viên hệ thống.', [], 403);
     }
 
     // Bước 6: Thiết lập Session đăng nhập (Bên trong hàm này có gọi session_regenerate_id(true))

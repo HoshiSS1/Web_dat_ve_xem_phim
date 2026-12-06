@@ -1,12 +1,6 @@
--- ============================================================================
--- TÊN FILE: database/schema.sql
--- MỤC ĐÍCH: Khởi tạo cấu trúc Cơ sở dữ liệu (CSDL) "cinego" cho hệ thống
---           đặt vé xem phim CineGo Đà Nẵng.
--- AI GỌI FILE NÀY: Lập trình viên / Quản trị viên chạy file này trong
---                  phpMyAdmin hoặc MySQL CLI để tạo bảng.
--- ĐẦU VÀO: Không có.
--- ĐẦU RA: CSDL "cinego" với 9 bảng chuẩn InnoDB, bảng mã utf8mb4_unicode_ci.
--- ============================================================================
+-- database/schema.sql
+
+SET NAMES utf8mb4;
 
 -- Tạo CSDL nếu chưa tồn tại và thiết lập bảng mã tiếng Việt đầy đủ (utf8mb4)
 CREATE DATABASE IF NOT EXISTS cinego
@@ -28,14 +22,13 @@ DROP TABLE IF EXISTS movies;
 DROP TABLE IF EXISTS users;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- ============================================================================
--- 1. BẢNG users: Lưu thông tin tài khoản người dùng (Thành viên & Quản trị viên)
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã định danh người dùng (Khóa chính)',
     full_name VARCHAR(100) NOT NULL COMMENT 'Họ và tên người dùng',
     email VARCHAR(150) NOT NULL COMMENT 'Địa chỉ email dùng để đăng nhập (Duy nhất)',
     phone VARCHAR(20) NOT NULL COMMENT 'Số điện thoại liên hệ nhận vé',
+    avatar_url VARCHAR(255) DEFAULT NULL COMMENT 'Đường dẫn ảnh đại diện',
     password_hash VARCHAR(255) NOT NULL COMMENT 'Mật khẩu đã băm bằng hàm password_hash() của PHP',
     role ENUM('member', 'admin') NOT NULL DEFAULT 'member' COMMENT 'Vai trò: member (thành viên), admin (quản trị viên)',
     is_active TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Trạng thái tài khoản: 1 = hoạt động, 0 = bị khóa',
@@ -45,9 +38,7 @@ CREATE TABLE users (
     INDEX idx_users_role (role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng tài khoản người dùng';
 
--- ============================================================================
--- 2. BẢNG movies: Lưu thông tin danh sách phim (Đang chiếu & Sắp chiếu)
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE movies (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã phim (Khóa chính)',
     title VARCHAR(200) NOT NULL COMMENT 'Tên bộ phim',
@@ -68,9 +59,7 @@ CREATE TABLE movies (
     INDEX idx_movies_status_release (status, release_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng thông tin phim';
 
--- ============================================================================
--- 3. BẢNG rooms: Lưu thông tin các phòng chiếu tại rạp CineGo Đà Nẵng
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE rooms (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã phòng chiếu (Khóa chính)',
     name VARCHAR(50) NOT NULL COMMENT 'Tên phòng chiếu (VD: Phòng 01 - Hàn Giang)',
@@ -82,9 +71,7 @@ CREATE TABLE rooms (
     UNIQUE KEY uq_rooms_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng danh sách phòng chiếu';
 
--- ============================================================================
--- 4. BẢNG seats: Lưu sơ đồ ghế vật lý của từng phòng chiếu
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE seats (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã ghế vật lý (Khóa chính)',
     room_id INT UNSIGNED NOT NULL COMMENT 'Thuộc phòng chiếu nào (Khóa ngoại tới rooms.id)',
@@ -99,9 +86,7 @@ CREATE TABLE seats (
     CONSTRAINT fk_seats_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng sơ đồ ghế trong từng phòng chiếu';
 
--- ============================================================================
--- 5. BẢNG showtimes: Lưu lịch chiếu phim (Phim nào, chiếu phòng nào, lúc mấy giờ)
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE showtimes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã suất chiếu (Khóa chính)',
     movie_id INT UNSIGNED NOT NULL COMMENT 'Mã phim được chiếu (Khóa ngoại tới movies.id)',
@@ -118,9 +103,7 @@ CREATE TABLE showtimes (
     CONSTRAINT fk_showtimes_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng lịch suất chiếu';
 
--- ============================================================================
--- 6. BẢNG price_rules: Quy tắc tính giá vé theo Loại ghế và Khung giờ
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE price_rules (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã quy tắc giá (Khóa chính)',
     seat_type ENUM('standard', 'vip', 'couple') NOT NULL COMMENT 'Loại ghế áp dụng: thường, VIP, đôi',
@@ -131,11 +114,7 @@ CREATE TABLE price_rules (
     UNIQUE KEY uq_price_seat_slot (seat_type, time_slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng cấu hình giá vé theo loại ghế và khung giờ';
 
--- ============================================================================
--- 7. BẢNG seat_holds: Lưu trạng thái GIỮ GHẾ TẠM THỜI (5 phút)
---    Khi người dùng click chọn ghế trên giao diện, ghế được ghi vào bảng này
---    kèm expires_at = NOW() + 5 phút.
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE seat_holds (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã bản ghi giữ ghế (Khóa chính)',
     showtime_id INT UNSIGNED NOT NULL COMMENT 'Suất chiếu đang giữ ghế (Khóa ngoại tới showtimes.id)',
@@ -152,9 +131,7 @@ CREATE TABLE seat_holds (
     CONSTRAINT fk_holds_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng giữ ghế tạm thời 5 phút';
 
--- ============================================================================
--- 8. BẢNG bookings: Lưu đơn đặt vé (Hóa đơn tổng của mỗi lần đặt vé)
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE bookings (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã đơn đặt vé (Khóa chính)',
     booking_code VARCHAR(20) NOT NULL COMMENT 'Mã vé hiển thị cho khách (VD: CG-20261101-A8F2)',
@@ -174,17 +151,7 @@ CREATE TABLE bookings (
     CONSTRAINT fk_bookings_showtime FOREIGN KEY (showtime_id) REFERENCES showtimes(id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng đơn đặt vé của thành viên';
 
--- ============================================================================
--- 9. BẢNG booking_seats: Chi tiết từng ghế đã đặt trong đơn vé (Chống trùng ghế!)
---    LƯU Ý QUAN TRỌNG VỀ KỸ THUẬT:
---    - Cột (showtime_id, seat_id) được đánh UNIQUE KEY uq_booked_showtime_seat.
---    - Đây là chốt chặn cuối cùng ở tầng CSDL: Dù có 2 request vượt qua tầng PHP
---      cùng lúc, MySQL InnoDB cũng chỉ cho phép 1 lệnh INSERT thành công, lệnh
---      còn lại sẽ báo lỗi Duplicate Entry (SQLSTATE 23000) và bị rollback.
---    - Khi người dùng HỦY VÉ (bookings.status = 'cancelled'), hệ thống sẽ XÓA
---      các dòng tương ứng trong bảng booking_seats để giải phóng ghế cho người
---      khác đặt lại (thông tin ghế cũ vẫn còn lưu ở cột bookings.seat_snapshot).
--- ============================================================================
+-- database/schema.sql
 CREATE TABLE booking_seats (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã chi tiết ghế đặt (Khóa chính)',
     booking_id BIGINT UNSIGNED NOT NULL COMMENT 'Thuộc đơn đặt vé nào (Khóa ngoại tới bookings.id)',

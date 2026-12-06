@@ -1,18 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/admin/rooms.php
- * MỤC ĐÍCH: API Quản trị Phòng chiếu tại rạp CineGo Đà Nẵng:
- *           - Lấy danh sách phòng chiếu kèm thống kê số ghế Thường / VIP / Đôi.
- *           - Thêm mới phòng chiếu & TỰ ĐỘNG SINH sơ đồ ghế (seats) trong
- *             một Transaction.
- *           - Cập nhật thông tin phòng chiếu hoặc trạng thái bảo trì.
- *           - Xóa phòng chiếu (nếu chưa có lịch chiếu gắn kèm).
- * AI GỌI FILE NÀY: Giao diện quản trị admin/index.html (admin/admin.js).
- * ĐẦU VÀO: GET ?action=list | POST ?action=save | POST ?action=delete.
- * ĐẦU RA: JSON chuẩn.
- * ============================================================================
- */
+// api/admin/rooms.php
 
 declare(strict_types=1);
 
@@ -38,7 +25,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/admin/rooms.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     if (getDB()->inTransaction()) {
@@ -309,7 +296,7 @@ function handleAdminDeleteRoom(): void
     if ((int)$checkStmt->fetchColumn() > 0) {
         sendJson(
             false,
-            'Không thể xóa phòng chiếu đã có lịch sử bán vé! Bạn có thể chuyển trạng thái phòng sang "Bảo trì" (maintenance).',
+            'Không thể xóa phòng chiếu đã có lịch sử bán vé! Bạn có thể chuyển trạng thái phòng sang "Đang bảo trì".',
             [],
             409
         );

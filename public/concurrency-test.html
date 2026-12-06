@@ -1,36 +1,17 @@
 <!DOCTYPE html>
-<!--
-============================================================================
-TÊN FILE: public/concurrency-test.html
-MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / Race Condition)
-============================================================================
--->
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Phòng thí nghiệm kiểm thử đồng thời (Concurrency Lab): chứng minh cơ chế chống 2 người cùng đặt trùng 1 ghế tại CineGo Đà Nẵng.">
-    <meta name="theme-color" content="#090c12">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c12' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M18 22h28v20H18z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpolygon points='28,26 28,38 39,32' fill='%23f59e0b'/%3E%3C/svg%3E">
-    <title>Lab Kiểm Thử 2 Người Cùng Đặt 1 Ghế | CineGo Đà Nẵng</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=18">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/svg+xml" href="assets/img/cinego-mark.svg">
+    <title>Kiểm thử đặt trùng ghế | CineGo Đà Nẵng</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=35">
 </head>
 <body data-page="concurrency-lab" class="has-mobile-nav">
     <header class="site-header">
         <div class="container navbar">
-            <a href="index.html" class="brand-logo">
-                <span class="logo-badge">CineGo</span>
-                <span>Cinema</span>
-                <span class="city-tag">Đà Nẵng</span>
-            </a>
-
-            <ul class="nav-links">
-                <li><a href="index.html">Trang chủ</a></li>
-                <li><a href="movies.html">Danh sách phim</a></li>
-                <li class="nav-item-schedule"><a href="index.html#scheduleSection">Lịch chiếu</a></li>
-                <li><a href="my-tickets.html">Vé của tôi</a></li>
-            </ul>
-
             <div class="nav-auth" id="navAuthArea"></div>
         </div>
     </header>
@@ -42,11 +23,10 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
                     <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                     </svg>
-                    Mô Phỏng 2 Người Cùng Đặt 1 Ghế
+                    Mô phỏng 2 người cùng đặt 1 ghế
                 </h1>
                 <p class="section-subtitle">
-                    Kiểm chứng yêu cầu kỹ thuật cốt lõi: Dùng <code>TRANSACTION</code> + khóa dòng <code>SELECT ... FOR UPDATE</code>
-                    + <code>UNIQUE(showtime_id, seat_id)</code>. Hai yêu cầu song song vào 1 ghế chỉ có <strong>1 người thành công</strong>.
+                    Mô phỏng hai khách hàng bấm chọn cùng một ghế tại cùng một thời điểm — hệ thống tự động khóa an toàn để chỉ có <strong>1&nbsp;người thành công</strong>, không bao giờ bán trùng ghế.
                 </p>
             </div>
         </div>
@@ -63,72 +43,48 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
                 <div>
                     <label class="form-label form-label-xs" for="simSeatId">Ghế tranh chấp</label>
                     <select id="simSeatId" class="form-control">
-                        <option value="22">Ghế VIP C6 (seat_id = 22)</option>
+                        <option value="22">Ghế VIP C6</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="form-label form-label-xs" for="simMode">Chế độ tranh chấp</label>
+                    <label class="form-label form-label-xs" for="simMode">Chế độ kiểm thử</label>
                     <select id="simMode" class="form-control">
-                        <option value="hold_only">Chế độ 1: Hai người cùng giữ ghế 5 phút (holdSeat)</option>
-                        <option value="hold_and_book">Chế độ 2: Hai người cùng giữ và chốt vé (confirmBooking)</option>
+                        <option value="hold_only">Chế độ 1: Hai người cùng giữ ghế 5&nbsp;phút</option>
+                        <option value="hold_and_book">Chế độ 2: Hai người cùng giữ và chốt vé</option>
                     </select>
                 </div>
             </div>
 
             <button type="button" id="btnRunConcurrencyTest" class="btn btn-primary">
-                Bắn 2 Request Đồng Thời (Promise.all)
+                Gửi 2 yêu cầu đồng thời
             </button>
         </div>
 
         <div class="concurrency-grid" id="simResultGrid">
             <div class="actor-card" id="actorCard1">
-                <span class="role-badge">Request #1 — Thành viên A</span>
-                <h3 class="actor-card-heading">Nguyễn Minh Hưng (user_id = 2)</h3>
+                <span class="role-badge">Yêu cầu #1 — Khách hàng A</span>
+                <h3 class="actor-card-heading">Nguyễn Minh Hưng</h3>
                 <p class="section-subtitle">
-                    Nhấn nút <strong>"Bắn 2 Request Đồng Thời (Promise.all)"</strong> ở trên để bắt đầu mô phỏng.
+                    Nhấn nút <strong>"Gửi 2 yêu cầu đồng thời"</strong> ở trên để bắt đầu mô phỏng.
                 </p>
             </div>
 
             <div class="actor-card" id="actorCard2">
-                <span class="role-badge">Request #2 — Thành viên B</span>
-                <h3 class="actor-card-heading">Trần Gia Huy (user_id = 3)</h3>
+                <span class="role-badge">Yêu cầu #2 — Khách hàng B</span>
+                <h3 class="actor-card-heading">Trần Gia Huy</h3>
                 <p class="section-subtitle">
-                    Nhấn nút <strong>"Bắn 2 Request Đồng Thời (Promise.all)"</strong> ở trên để bắt đầu mô phỏng.
+                    Nhấn nút <strong>"Gửi 2 yêu cầu đồng thời"</strong> ở trên để bắt đầu mô phỏng.
                 </p>
             </div>
         </div>
     </main>
 
-    <footer class="site-footer site-footer-public" id="siteFooter">
-        <div class="container footer-container">
-            <div class="footer-bottom">
-                <p class="footer-copyright">© 2026 CineGo <span class="footer-nowrap">Đà&nbsp;Nẵng</span></p>
-                <p class="footer-disclaimer">Dữ liệu phim, lịch chiếu, địa chỉ rạp và thanh toán chỉ là mô phỏng phục vụ <span class="footer-nowrap">học&nbsp;tập.</span></p>
-            </div>
-        </div>
-    </footer>
+    <footer class="site-footer" id="siteFooter"></footer>
 
-    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
-        <a href="index.html" class="mobile-nav-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            <span>Trang chủ</span>
-        </a>
-        <a href="movies.html" class="mobile-nav-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>
-            <span>Phim</span>
-        </a>
-        <a href="index.html#scheduleSection" class="mobile-nav-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            <span>Lịch chiếu</span>
-        </a>
-        <a href="my-tickets.html" class="mobile-nav-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
-            <span>Vé của tôi</span>
-        </a>
-    </nav>
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động"></nav>
 
-    <script src="assets/js/api.js?v=18"></script>
+    <script src="assets/js/api.js?v=37"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const e = CineGoAPI.escapeHtml;
@@ -141,7 +97,7 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
                 const warnBox = document.createElement('div');
                 warnBox.className = 'alert-box show alert-error';
                 warnBox.setAttribute('role', 'alert');
-                warnBox.innerHTML = '<strong>Lưu ý phân quyền:</strong> Chức năng bắn mô phỏng tranh chấp có can thiệp bảng <code>seat_holds</code> nên yêu cầu đăng nhập tài khoản <strong>Quản trị viên (admin@cinego.vn / 123456)</strong>. <a href="login.html?return_url=concurrency-test.html" class="alert-inline-link">Đăng nhập Admin tại đây</a>';
+                warnBox.innerHTML = '<strong>Lưu ý phân quyền:</strong> Công cụ mô phỏng này làm mới trạng thái giữ ghế thử nghiệm nên chỉ mở cho tài khoản <strong>Quản trị viên (admin@cinego.vn / 123456)</strong>. <a href="login.html?return_url=concurrency-test.html" class="alert-inline-link">Đăng nhập quản trị tại đây</a>';
                 mainEl.insertBefore(warnBox, mainEl.children[1]);
             }
             const card1 = document.getElementById('actorCard1');
@@ -151,10 +107,21 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
             const navSeatMapLink = document.getElementById('navSeatMapLink');
             let targetShowtimes = [];
 
+            function formatLabTimestamp(raw) {
+                if (!raw) return '–';
+                const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2}:\d{2}(?:\.\d+)?)/);
+                return m ? `${m[4]} (${m[3]}/${m[2]}/${m[1]})` : String(raw);
+            }
+
             function renderSeatOptions() {
                 const st = targetShowtimes.find((x) => String(x.showtime_id) === selShowtime.value);
                 selSeat.innerHTML = st
-                    ? st.seats.map((s) => `<option value="${s.seat_id}">${e(s.label)}</option>`).join('')
+                    ? st.seats.map((s) => {
+                        const cleanLabel = String(s.label || '')
+                            .replace(/\s*\(seat_id\s*=\s*\d+\)/gi, '')
+                            .replace(/Ghế Đôi/g, 'Ghế đôi');
+                        return `<option value="${s.seat_id}">${e(cleanLabel)}</option>`;
+                    }).join('')
                     : '';
                 if (st && navSeatMapLink) {
                     navSeatMapLink.href = `booking.html?showtime_id=${st.showtime_id}`;
@@ -169,7 +136,7 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
                     .map((st) => `<option value="${st.showtime_id}">${e(st.label)}</option>`).join('');
                 renderSeatOptions();
             } else {
-                selShowtime.innerHTML = '<option value="">Không có suất chiếu sắp tới — hãy thêm suất chiếu trong trang Admin</option>';
+                selShowtime.innerHTML = '<option value="">Không có suất chiếu sắp tới — hãy thêm suất chiếu trong trang quản trị</option>';
                 selSeat.innerHTML = '';
                 btnRun.disabled = true;
             }
@@ -182,7 +149,7 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
 
                 btnRun.disabled = true;
                 btnRun.classList.add('is-loading');
-                btnRun.textContent = 'Đang bắn 2 request song song...';
+                btnRun.textContent = 'Đang gửi 2 yêu cầu song song...';
 
                 await CineGoAPI.request('concurrency_test.php?action=prepare_seat', {
                     method: 'POST',
@@ -200,12 +167,12 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
                     })
                 ]);
 
-                renderActorCard(card1, 'Request #1 — Nguyễn Minh Hưng (user_id = 2)', res1);
-                renderActorCard(card2, 'Request #2 — Trần Gia Huy (user_id = 3)', res2);
+                renderActorCard(card1, 'Yêu cầu #1 — Nguyễn Minh Hưng', res1);
+                renderActorCard(card2, 'Yêu cầu #2 — Trần Gia Huy', res2);
 
                 btnRun.disabled = false;
                 btnRun.classList.remove('is-loading');
-                btnRun.textContent = 'Bắn 2 Request Đồng Thời (Promise.all)';
+                btnRun.textContent = 'Gửi 2 yêu cầu đồng thời';
             });
 
             function renderActorCard(cardEl, title, res) {
@@ -214,8 +181,8 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
                 cardEl.className = `actor-card ${isWinner ? 'winner' : 'blocked'}`;
 
                 const statusBadge = isWinner
-                    ? `<span class="ticket-status-pill paid">THÀNH CÔNG (HTTP ${Number(d.http_code || res.status)})</span>`
-                    : `<span class="ticket-status-pill cancelled">BỊ CHẶN AN TOÀN (HTTP ${Number(d.http_code || res.status)})</span>`;
+                    ? `<span class="ticket-status-pill paid">Thành công (HTTP ${Number(d.http_code || res.status)})</span>`
+                    : `<span class="ticket-status-pill cancelled">Bị chặn an toàn (HTTP ${Number(d.http_code || res.status)})</span>`;
 
                 const bookingRow = d.booking
                     ? `<div class="actor-booking-link">
@@ -229,16 +196,16 @@ MỤC ĐÍCH: Trang Lab Kiểm thử Chống Đặt Trùng Ghế (Concurrency / 
                         ${statusBadge}
                     </div>
                     <h3 class="actor-card-heading">
-                        ${isWinner ? 'Giành được quyền khóa dòng (FOR UPDATE)' : 'Bị chặn bởi khóa Transaction / UNIQUE'}
+                        ${isWinner ? 'Giữ được quyền đặt ghế trước' : 'Được chặn trùng ghế an toàn'}
                     </h3>
                     <div class="alert-box show ${isWinner ? 'alert-success' : 'alert-error'}">
-                        <strong>Thông báo từ Server:</strong><br>${e(res.message)}
+                        <strong>Thông báo từ máy chủ:</strong><br>${e(res.message)}
                         ${bookingRow}
                     </div>
                     <div class="actor-metrics">
-                        <span>Bắt đầu xử lý tại Server: <code>${e(d.started_at || '-')}</code></span>
-                        <span>Kết thúc xử lý tại Server: <code>${e(d.finished_at || '-')}</code></span>
-                        <span>Thời gian thực thi Transaction: <strong>${Number(d.duration_ms || 0)} ms</strong></span>
+                        <span>Bắt đầu xử lý: <code>${e(formatLabTimestamp(d.started_at))}</code></span>
+                        <span>Hoàn tất xử lý: <code>${e(formatLabTimestamp(d.finished_at))}</code></span>
+                        <span>Thời gian xử lý giao dịch: <strong>${Number(d.duration_ms || 0)}\u00A0ms</strong></span>
                     </div>
                 `;
             }

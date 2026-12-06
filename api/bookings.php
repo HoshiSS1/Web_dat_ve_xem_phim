@@ -1,21 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/bookings.php
- * MỤC ĐÍCH: Cung cấp các API Đặt vé, Xem chi tiết mã vé, Xem danh sách "Vé của tôi",
- *           và Hủy vé (khi còn cách giờ chiếu ít nhất 2 tiếng).
- * AI GỌI FILE NÀY:
- *   - public/booking.html       (Thanh toán mô phỏng & Xác nhận đặt vé)
- *   - public/ticket-result.html (Hiển thị mã vé vừa đặt thành công)
- *   - public/my-tickets.html    (Xem lại "Vé của tôi" & Hủy vé)
- * ĐẦU VÀO:
- *   - POST ?action=confirm : {"showtime_id": 7, "payment_method": "SIMULATED_QR"}
- *   - GET  ?action=detail&code=CG-...
- *   - GET  ?action=my_tickets
- *   - POST ?action=cancel  : {"booking_id": 1}
- * ĐẦU RA: JSON chuẩn {"success": true/false, "message": "...", "data": {...}}
- * ============================================================================
- */
+// api/bookings.php
 
 declare(strict_types=1);
 
@@ -45,14 +29,14 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/bookings.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     error_log('[CineGo Bookings PDO] ' . $pdoEx->getMessage());
     sendJson(false, 'Lỗi cơ sở dữ liệu khi xử lý đặt vé.', [], 500);
 } catch (Throwable $ex) {
     error_log('[CineGo Bookings] ' . $ex->getMessage());
-    sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý đơn vé.', [], 500);
+    sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý đơn đặt vé.', [], 500);
 }
 
 /**
@@ -117,7 +101,7 @@ function handleGetBookingDetail(): void
     $bookingCode = cleanInput($_GET['code'] ?? '');
 
     if ($bookingCode === '') {
-        sendJson(false, 'Vui lòng cung cấp mã vé (code).', [], 400);
+        sendJson(false, 'Vui lòng nhập mã vé cần tra cứu.', [], 400);
     }
 
     $pdo = getDB();

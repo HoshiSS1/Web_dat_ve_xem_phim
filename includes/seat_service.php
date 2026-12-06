@@ -1,23 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: includes/seat_service.php
- * MỤC ĐÍCH: Chứa toàn bộ nghiệp vụ cốt lõi về XỬ LÝ GHẾ & ĐẶT VÉ của CineGo:
- *           1. Dọn dẹp các bản ghi giữ ghế đã quá hạn 5 phút.
- *           2. Hàm calculatePrice() tính giá vé theo Loại ghế + Khung giờ.
- *           3. Lấy sơ đồ ghế 3 trạng thái (Trống / Đang giữ / Đã đặt).
- *           4. Giữ ghế tạm 5 phút (holdSeatWithTransaction) và Nhả ghế.
- *           5. Xác nhận đặt vé (confirmBookingWithTransaction) trong MỘT
- *              Transaction duy nhất (kiểm tra giữ ghế, chống mua trùng,
- *              tạo mã vé duy nhất, ghi vé, xóa bản ghi giữ ghế).
- *           6. Hủy vé (cancelBookingWithTransaction) khi còn cách giờ chiếu
- *              ít nhất 2 tiếng và hoàn trả ghế về trạng thái trống.
- * AI GỌI FILE NÀY: api/seats.php, api/bookings.php, api/concurrency_test.php,
- *                  includes/cleanup_holds.php.
- * ĐẦU VÀO: Đối tượng PDO và các tham số showtime_id, seat_id, user_id, booking_id.
- * ĐẦU RA: Mảng kết quả nghiệp vụ để API trả về JSON cho Client.
- * ============================================================================
- */
+// includes/seat_service.php
 
 declare(strict_types=1);
 
@@ -156,7 +138,7 @@ function getShowtimeSeatMap(PDO $pdo, int $showtimeId, ?int $currentUserId): arr
     $showtime = $stStmt->fetch();
 
     if (!$showtime) {
-        sendJson(false, 'Không tìm thấy thông tin suất chiếu này. Mời bạn quay về Trang chủ để xem lịch chiếu mới nhất.', [], 404);
+        sendJson(false, 'Không tìm thấy thông tin suất chiếu này. Mời bạn quay về trang chủ để xem lịch chiếu mới nhất.', [], 404);
     }
 
     if ($showtime['showtime_status'] !== 'scheduled' || $showtime['room_status'] !== 'active' || $showtime['movie_status'] === 'ended') {

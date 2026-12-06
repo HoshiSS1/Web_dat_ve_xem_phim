@@ -1,18 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: includes/db.php
- * MỤC ĐÍCH: Quản lý kết nối Cơ sở dữ liệu MySQL bằng PDO theo mẫu Singleton.
- *           Đảm bảo trong suốt 1 vòng đời request HTTP chỉ tạo duy nhất 1 kết
- *           nối tới MySQL, giúp tiết kiệm tài nguyên và giữ đúng ngữ cảnh
- *           khi sử dụng Transaction (beginTransaction / commit / rollBack).
- * AI GỌI FILE NÀY: Tất cả các file trong thư mục api/, includes/ và các trang
- *                  cần truy vấn CSDL thông qua require_once.
- * ĐẦU VÀO: Các hằng số cấu hình DB_HOST, DB_NAME, DB_USER, DB_PASS.
- * ĐẦU RA: Đối tượng PDO kết nối thành công, hoặc trả về JSON lỗi 500 và dừng
- *         chương trình nếu không thể kết nối CSDL.
- * ============================================================================
- */
+// includes/db.php
 
 declare(strict_types=1);
 
@@ -27,6 +14,9 @@ define('DB_NAME', 'cinego');
 define('DB_USER', 'root');
 define('DB_PASS', ''); // Mặc định XAMPP để trống mật khẩu root
 define('DB_CHARSET', 'utf8mb4');
+
+// Tự động bổ sung lịch chiếu 7 ngày tới khi gọi API khách (đặt false để tắt)
+define('AUTO_SCHEDULE', true);
 
 /**
  * Lớp Database cài đặt mẫu thiết kế Singleton (Độc bản)

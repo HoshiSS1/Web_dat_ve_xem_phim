@@ -1,18 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/admin/movies.php
- * MỤC ĐÍCH: API Quản trị Phim (Thêm mới, Cập nhật, Xóa, Lấy danh sách phim)
- *           tích hợp tính năng Upload ảnh Poster có kiểm tra định dạng thực tế
- *           (MIME type) và kích thước file (tối đa 2MB).
- * AI GỌI FILE NÀY: Giao diện quản trị admin/index.html (admin/admin.js).
- * ĐẦU VÀO:
- *   - GET  ?action=list
- *   - POST ?action=save   (Hỗ trợ cả multipart/form-data có file poster_file và JSON)
- *   - POST ?action=delete (JSON body: {"id": 1})
- * ĐẦU RA: JSON chuẩn {"success": true/false, "message": "...", "data": {...}}
- * ============================================================================
- */
+// api/admin/movies.php
 
 declare(strict_types=1);
 
@@ -38,7 +25,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/admin/movies.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     if (getDB()->inTransaction()) {
@@ -113,10 +100,10 @@ function handlePosterUpload(array $fileInfo): string
         sendJson(false, 'Định dạng file không được hỗ trợ! Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP.', [], 422);
     }
 
-    // Bước 4: Tạo tên file ngẫu nhiên an toàn và di chuyển vào thư mục public/assets/images/posters/
+    // Bước 4: Tạo tên file ngẫu nhiên an toàn và di chuyển vào thư mục public/assets/img/posters/
     $extension = $allowedMimeMap[$realMimeType];
     $newFileName = sprintf('poster_%s_%s.%s', date('YmdHis'), bin2hex(random_bytes(4)), $extension);
-    $uploadDir = __DIR__ . '/../../public/assets/images/posters';
+    $uploadDir = __DIR__ . '/../../public/assets/img/posters';
 
     if (!is_dir($uploadDir)) {
         mkdir($uploadDir, 0755, true);
@@ -124,10 +111,10 @@ function handlePosterUpload(array $fileInfo): string
 
     $destinationPath = $uploadDir . '/' . $newFileName;
     if (!move_uploaded_file($tmpPath, $destinationPath)) {
-        sendJson(false, 'Không thể lưu file ảnh Poster vào thư mục máy chủ.', [], 500);
+        sendJson(false, 'Không thể lưu tệp ảnh áp phích vào thư mục máy chủ.', [], 500);
     }
 
-    return 'assets/images/posters/' . $newFileName;
+    return 'assets/img/posters/' . $newFileName;
 }
 
 /**
@@ -236,7 +223,7 @@ function handleAdminSaveMovie(): void
         $oldMovie = $oldStmt->fetch() ?: [];
 
         if ($finalPosterUrl === '') {
-            $finalPosterUrl = (string)($oldMovie['poster_url'] ?? 'https://placehold.co/400x600/1e293b/f59e0b?text=CineGo');
+            $finalPosterUrl = (string)($oldMovie['poster_url'] ?? 'assets/img/no-poster.png');
         }
         if ($trailerUrl === '' && !array_key_exists('trailer_url', $input)) {
             $trailerUrl = (string)($oldMovie['trailer_url'] ?? '');
@@ -277,7 +264,7 @@ function handleAdminSaveMovie(): void
 
     // Trường hợp THÊM MỚI phim
     if ($finalPosterUrl === '') {
-        $finalPosterUrl = 'https://placehold.co/400x600/0f172a/f59e0b?text=' . rawurlencode($title);
+        $finalPosterUrl = 'assets/img/no-poster.png';
     }
 
     $slug = createVietnameseSlug($title) . '-' . substr(bin2hex(random_bytes(2)), 0, 4);

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Bảng giá vé theo loại ghế và khung giờ tại rạp CineGo Đà Nẵng.">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/svg+xml" href="assets/img/cinego-mark.svg">
+    <title>Bảng giá vé | CineGo Đà Nẵng</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=35">
+</head>
+<body data-page="pricing" class="has-mobile-nav">
+    <header class="site-header">
+        <div class="container navbar">
+            <div class="nav-auth" id="navAuthArea"></div>
+        </div>
+    </header>
+
+    <main class="container section-block">
+        <div class="section-header section-header-compact">
+            <div>
+                <h1 class="section-title page-main-title">Bảng giá vé</h1>
+                <p class="section-subtitle">Giá vé tự động áp dụng theo loại ghế và khung giờ bắt đầu suất chiếu.</p>
+            </div>
+        </div>
+
+        <div id="pricingContainer" class="card-panel">
+            <div class="empty-state">Đang tải bảng giá vé...</div>
+        </div>
+    </main>
+
+    <footer class="site-footer" id="siteFooter"></footer>
+    <nav class="mobile-bottom-nav" aria-label="Điều hướng di động"></nav>
+
+    <script src="assets/js/api.js?v=37"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        await CineGoAPI.syncSession();
+        const container = document.getElementById('pricingContainer');
+        const e = CineGoAPI.escapeHtml;
+        const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + '\u00A0đ';
+
+        const res = await CineGoAPI.request('prices.php');
+        if (!res.success || !Array.isArray(res.data.price_rules)) {
+            container.innerHTML = CineGoAPI.renderErrorState(res.message || 'Không thể tải bảng giá.');
+            return;
+        }
+
+        const matrix = { standard: {}, vip: {}, couple: {} };
+        res.data.price_rules.forEach((r) => {
+            if (matrix[r.seat_type]) {
+                matrix[r.seat_type][r.time_slot] = r.price;
+            }
+        });
+
+        const rows = [
+            { key: 'standard', name: 'Ghế thường (Hàng A – B)', note: '1 người / ghế' },
+            { key: 'vip', name: 'Ghế VIP (Hàng C – E)', note: 'Chính giữa phòng chiếu' },
+            { key: 'couple', name: 'Ghế đôi (Hàng F)', note: 'Giá trọn ghế đôi 2 người' }
+        ];
+
+        container.innerHTML = `
+            <div class="table-responsive">
+                <table class="data-table pricing-table">
+                    <thead>
+                        <tr>
+                            <th>Loại ghế</th>
+                            <th>Suất sáng<br><small>Trước 12:00 (T2–T6)</small></th>
+                            <th>Suất chiều<br><small>12:00 – 17:00 (T2–T6)</small></th>
+                            <th>Suất tối<br><small>Từ 17:00 (T2–T6)</small></th>
+                            <th>Cuối tuần<br><small>Thứ 7 &amp; Chủ nhật</small></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map((row) => `
+                            <tr>
+                                <td>
+                                    <strong>${e(row.name)}</strong>
+                                    <div class="text-muted-sm">${e(row.note)}</div>
+                                </td>
+                                <td class="price-cell">${fmt(matrix[row.key].morning)}</td>
+                                <td class="price-cell">${fmt(matrix[row.key].afternoon)}</td>
+                                <td class="price-cell">${fmt(matrix[row.key].evening)}</td>
+                                <td class="price-cell is-weekend">${fmt(matrix[row.key].weekend)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    });
+    </script>
+</body>
+</html>

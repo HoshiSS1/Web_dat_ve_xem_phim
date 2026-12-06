@@ -1,17 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: includes/cleanup_holds.php
- * MỤC ĐÍCH: Script dọn dẹp định kỳ (Periodic Cleanup Script) các ghế giữ tạm
- *           đã quá thời hạn 5 phút (expires_at <= NOW()) trong bảng seat_holds.
- * AI GỌI FILE NÀY:
- *   - Cách 1 (Định kỳ bằng Windows Task Scheduler / Cronjob):
- *     Chạy lệnh: C:\xampp\php\php.exe includes/cleanup_holds.php
- *   - Cách 2 (Gọi qua API): GET /api/seats.php?action=cleanup
- * ĐẦU VÀO: Không có.
- * ĐẦU RA: Số bản ghi giữ ghế hết hạn đã được xóa khỏi CSDL.
- * ============================================================================
- */
+// includes/cleanup_holds.php
 
 declare(strict_types=1);
 

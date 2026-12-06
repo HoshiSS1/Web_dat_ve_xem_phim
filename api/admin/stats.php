@@ -1,16 +1,5 @@
 <?php
-/**
- * ============================================================================
- * TÊN FILE: api/admin/stats.php
- * MỤC ĐÍCH: Cung cấp API Thống kê Doanh thu (Theo ngày, Theo phim, Tổng quan KPI)
- *           và Danh sách Vé đã bán (Có lọc theo Ngày, theo Phim, theo Trạng thái).
- * AI GỌI FILE NÀY: Giao diện quản trị admin/index.html (admin/admin.js).
- * ĐẦU VÀO:
- *   - GET ?action=overview : Trả về KPI tổng quan + Doanh thu theo ngày + Doanh thu theo phim
- *   - GET ?action=bookings : Trả về danh sách vé đã bán (kèm bộ lọc &date=..., &movie_id=..., &status=...)
- * ĐẦU RA: JSON chuẩn.
- * ============================================================================
- */
+// api/admin/stats.php
 
 declare(strict_types=1);
 
@@ -34,7 +23,7 @@ try {
             break;
 
         default:
-            sendJson(false, 'Hành động (action) không hợp lệ trong api/admin/stats.php.', [], 400);
+            sendJson(false, 'Yêu cầu thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.', [], 400);
     }
 } catch (PDOException $pdoEx) {
     error_log('[CineGo Admin Stats PDO] ' . $pdoEx->getMessage());
@@ -95,14 +84,26 @@ function handleAdminStatsOverview(): void
             m.id AS movie_id,
             m.title AS movie_title,
             m.status AS movie_status,
-            COUNT(DISTINCT CASE WHEN b.status = 'paid' THEN b.id END) AS paid_orders,
-            COUNT(bs.id) AS seats_sold,
-            COALESCE(SUM(CASE WHEN b.status = 'paid' THEN b.total_amount ELSE 0 END), 0) AS revenue
+            (
+                SELECT COUNT(*)
+                FROM showtimes st
+                INNER JOIN bookings b ON b.showtime_id = st.id
+                WHERE st.movie_id = m.id AND b.status = 'paid'
+            ) AS paid_orders,
+            (
+                SELECT COUNT(*)
+                FROM showtimes st
+                INNER JOIN bookings b ON b.showtime_id = st.id
+                INNER JOIN booking_seats bs ON bs.booking_id = b.id
+                WHERE st.movie_id = m.id AND b.status = 'paid'
+            ) AS seats_sold,
+            (
+                SELECT COALESCE(SUM(b.total_amount), 0)
+                FROM showtimes st
+                INNER JOIN bookings b ON b.showtime_id = st.id
+                WHERE st.movie_id = m.id AND b.status = 'paid'
+            ) AS revenue
         FROM movies m
-        LEFT JOIN showtimes st ON st.movie_id = m.id
-        LEFT JOIN bookings b ON b.showtime_id = st.id AND b.status = 'paid'
-        LEFT JOIN booking_seats bs ON bs.booking_id = b.id
-        GROUP BY m.id
         ORDER BY revenue DESC, seats_sold DESC, m.id ASC
     ");
     $revenueByMovie = $movieStatsStmt->fetchAll();

@@ -1,14 +1,4 @@
-/**
- * ============================================================================
- * TÊN FILE: public/assets/js/profile.js
- * MỤC ĐÍCH: Điều khiển trang Hồ sơ cá nhân (public/profile.html):
- *           1. Chưa đăng nhập -> chuyển hướng login.html?return_url=profile.html.
- *           2. Avatar lấy 2 chữ cái đầu của họ và tên (VD: "Nguyễn Minh Hưng" -> "NH").
- *           3. Thống kê vé rõ ràng: "X đơn • Y còn hiệu lực • Z đã hủy".
- *           4. Nếu là Admin -> hiện nút "Vào trang Quản trị".
- *           5. Nút Hiện/Ẩn mật khẩu, thông báo ngay dưới từng form, giữ focus khi lỗi.
- * ============================================================================
- */
+// public/assets/js/profile.js
 
 document.addEventListener('DOMContentLoaded', async () => {
     const stateBox = document.getElementById('profileStateBox');
@@ -17,6 +7,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pwdAlert = document.getElementById('profilePasswordAlert');
     const updateForm = document.getElementById('profileUpdateForm');
     const passwordForm = document.getElementById('profilePasswordForm');
+    const avatarFileInput = document.getElementById('profileAvatarFile');
+    const avatarImage = document.getElementById('profileAvatarImage');
+    const avatarInitial = document.getElementById('profileAvatarInitial');
+    const avatarUploadButton = document.getElementById('btnUploadAvatar');
+    const avatarAlert = document.getElementById('profileAvatarAlert');
+    let pendingAvatarFile = null;
+    let avatarPreviewUrl = '';
+    let currentProfileData = null;
 
     const EYE_OPEN_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
     const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
@@ -97,10 +95,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function renderProfileData(profile) {
+        currentProfileData = profile;
         const isAdmin = profile.role === 'admin';
-        const roleText = isAdmin ? '★ Quản trị viên' : 'Thành viên';
+        const roleText = isAdmin ? 'Quản trị viên' : 'Thành viên';
 
-        document.getElementById('profileAvatarInitial').textContent = getTwoInitials(profile.full_name);
+        avatarInitial.textContent = getTwoInitials(profile.full_name);
+        avatarImage.alt = `Ảnh đại diện của ${profile.full_name}`;
+        if (profile.avatar_url) {
+            avatarImage.src = CineGoAPI.resolvePosterUrl(profile.avatar_url);
+            avatarImage.classList.remove('is-hidden');
+            avatarInitial.classList.add('is-hidden');
+        } else {
+            avatarImage.removeAttribute('src');
+            avatarImage.classList.add('is-hidden');
+            avatarInitial.classList.remove('is-hidden');
+        }
         document.getElementById('profileDisplayName').textContent = profile.full_name;
         const roleBadge = document.getElementById('profileRoleBadge');
         roleBadge.textContent = roleText;
@@ -113,7 +122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const paidOrders = Math.max(0, Number(profile.paid_bookings || 0));
         const cancelledOrders = Math.max(0, totalOrders - paidOrders);
         document.getElementById('profileDisplayBookings').textContent =
-            `${totalOrders} đơn • ${paidOrders} còn hiệu lực • ${cancelledOrders} đã hủy`;
+            `${totalOrders}\u00A0đơn đặt vé • ${paidOrders}\u00A0còn hiệu lực • ${cancelledOrders}\u00A0đã hủy`;
 
         const btnGoAdmin = document.getElementById('btnProfileGoAdmin');
         if (btnGoAdmin) {
@@ -125,8 +134,88 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('profileFullName').value = profile.full_name || '';
         document.getElementById('profilePhone').value = profile.phone || '';
         document.getElementById('profileEmailReadonly').value = profile.email || '';
-        document.getElementById('profileRoleReadonly').value = isAdmin ? 'Quản trị viên (Admin)' : 'Thành viên (Member)';
+        document.getElementById('profileRoleReadonly').value = isAdmin ? 'Quản trị viên' : 'Thành viên';
     }
+
+    function setAvatarMessage(message, type = 'success') {
+        if (!avatarAlert) return;
+        avatarAlert.textContent = message;
+        avatarAlert.className = message
+            ? `alert-box profile-avatar-alert show ${type === 'success' ? 'alert-success' : 'alert-error'}`
+            : 'alert-box profile-avatar-alert';
+    }
+
+    function clearAvatarSelection() {
+        pendingAvatarFile = null;
+        avatarFileInput.value = '';
+        avatarUploadButton.classList.add('is-hidden');
+        if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+        avatarPreviewUrl = '';
+        if (currentProfileData) renderProfileData(currentProfileData);
+    }
+
+    avatarFileInput.addEventListener('change', () => {
+        setAvatarMessage('');
+        const file = avatarFileInput.files && avatarFileInput.files[0];
+        if (!file) {
+            clearAvatarSelection();
+            return;
+        }
+
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            clearAvatarSelection();
+            setAvatarMessage('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.', 'error');
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            clearAvatarSelection();
+            setAvatarMessage('Ảnh đại diện phải nhỏ hơn 2 MB.', 'error');
+            return;
+        }
+
+        pendingAvatarFile = file;
+        if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+        avatarPreviewUrl = URL.createObjectURL(file);
+        avatarImage.src = avatarPreviewUrl;
+        avatarImage.classList.remove('is-hidden');
+        avatarInitial.classList.add('is-hidden');
+        avatarUploadButton.classList.remove('is-hidden');
+    });
+
+    avatarUploadButton.addEventListener('click', async () => {
+        if (!pendingAvatarFile || avatarUploadButton.disabled) return;
+
+        avatarUploadButton.disabled = true;
+        avatarUploadButton.classList.add('is-loading');
+        avatarUploadButton.textContent = 'Đang tải...';
+        setAvatarMessage('');
+
+        const formData = new FormData();
+        formData.append('avatar', pendingAvatarFile, pendingAvatarFile.name);
+        const res = await CineGoAPI.request('profile.php?action=upload_avatar', {
+            method: 'POST',
+            body: formData,
+            timeoutMs: 20000
+        });
+
+        avatarUploadButton.disabled = false;
+        avatarUploadButton.classList.remove('is-loading');
+        avatarUploadButton.textContent = 'Tải ảnh lên';
+
+        if (res.status === 401 || res.status === 403 || (res.data && res.data.require_login)) {
+            window.location.href = 'login.html?return_url=' + encodeURIComponent('profile.html');
+            return;
+        }
+        if (!res.success || !res.data.profile) {
+            setAvatarMessage(res.message || 'Không thể cập nhật ảnh đại diện.', 'error');
+            return;
+        }
+
+        clearAvatarSelection();
+        renderProfileData(res.data.profile);
+        setAvatarMessage(res.message || 'Đã cập nhật ảnh đại diện.');
+    });
 
     async function loadProfile() {
         stateBox.innerHTML = CineGoAPI.renderLoadingState('Đang tải thông tin hồ sơ cá nhân...');
