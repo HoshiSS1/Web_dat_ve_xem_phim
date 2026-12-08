@@ -17,6 +17,107 @@ declare(strict_types=1);
  *     empty_catalog: bool
  * }
  */
+/**
+ * Đồng bộ vòng đời ngày khởi chiếu (release_date) của phim theo ngày hiện tại:
+ * - Nếu phim 'coming_soon' đến hạn (release_date <= CURDATE()):
+ *     + Khi vẫn còn >= 4 phim 'coming_soon' ở tương lai: tự động chuyển sang 'now_showing' để mở bán.
+ *     + Khi danh mục 'coming_soon' sắp/đã cạn (< 4 phim tương lai, VD mở lại web sau nhiều tuần/tháng):
+ *       tự động dời ngày khởi chiếu sang tương lai gần (CURDATE() + 4..26 ngày) để không bao giờ
+ *       hiển thị ngày quá khứ ở mục "Phim sắp chiếu" và không làm trống mục này.
+ * - Nếu toàn bộ phim 'now_showing' có ngày khởi chiếu đã quá cũ (> 45 ngày) hoặc khi Admin bấm làm mới
+ *   ($forceRefreshDates = true): làm tươi ngày khởi chiếu để dữ liệu luôn tự nhiên theo ngày thực tế.
+ */
+function syncMovieReleaseLifecycle(PDO $pdo, bool $forceRefreshDates = false): void
+{
+    $futureComingCount = (int)$pdo->query("
+        SELECT COUNT(*)
+        FROM movies
+        WHERE status = 'coming_soon' AND release_date > CURDATE()
+    ")->fetchColumn();
+
+    $overdueComingIds = $pdo->query("
+        SELECT id
+        FROM movies
+        WHERE status = 'coming_soon' AND release_date <= CURDATE()
+        ORDER BY release_date ASC, id ASC
+    ")->fetchAll(PDO::FETCH_COLUMN);
+
+    if (!empty($overdueComingIds)) {
+        if ($futureComingCount >= 4 && !$forceRefreshDates) {
+            $promoteStmt = $pdo->prepare("UPDATE movies SET status = 'now_showing' WHERE id = :id");
+            foreach ($overdueComingIds as $mid) {
+                $promoteStmt->execute([':id' => (int)$mid]);
+            }
+        } else {
+            $shiftComingStmt = $pdo->prepare("
+                UPDATE movies
+                SET release_date = DATE_ADD(CURDATE(), INTERVAL :offset_days DAY)
+                WHERE id = :id
+            ");
+            foreach ($overdueComingIds as $idx => $mid) {
+                $offsetDays = 7 + ($idx * 3);
+                $shiftComingStmt->execute([
+                    ':offset_days' => $offsetDays,
+                    ':id'          => (int)$mid,
+                ]);
+            }
+        }
+    }
+
+    if ($forceRefreshDates) {
+        $allComingIds = $pdo->query("
+            SELECT id
+            FROM movies
+            WHERE status = 'coming_soon'
+            ORDER BY id ASC
+        ")->fetchAll(PDO::FETCH_COLUMN);
+
+        $updComingStmt = $pdo->prepare("
+            UPDATE movies
+            SET release_date = DATE_ADD(CURDATE(), INTERVAL :offset_days DAY)
+            WHERE id = :id
+        ");
+        foreach ($allComingIds as $idx => $mid) {
+            $updComingStmt->execute([
+                ':offset_days' => 7 + ($idx * 3),
+                ':id'          => (int)$mid,
+            ]);
+        }
+    }
+
+    // Kiểm tra xem các phim đang chiếu đã quá cũ (> 45 ngày so với hôm nay) hay chưa
+    $latestNowShowing = $pdo->query("
+        SELECT MAX(release_date)
+        FROM movies
+        WHERE status = 'now_showing'
+    ")->fetchColumn();
+
+    $isNowShowingStale = is_string($latestNowShowing)
+        && $latestNowShowing !== ''
+        && strtotime($latestNowShowing) < strtotime('-45 days');
+
+    if ($forceRefreshDates || $isNowShowingStale) {
+        $nowShowingIds = $pdo->query("
+            SELECT id
+            FROM movies
+            WHERE status = 'now_showing'
+            ORDER BY id ASC
+        ")->fetchAll(PDO::FETCH_COLUMN);
+
+        $updNowStmt = $pdo->prepare("
+            UPDATE movies
+            SET release_date = DATE_SUB(CURDATE(), INTERVAL :offset_days DAY)
+            WHERE id = :id
+        ");
+        foreach ($nowShowingIds as $idx => $mid) {
+            $updNowStmt->execute([
+                ':offset_days' => 2 + ($idx * 2),
+                ':id'          => (int)$mid,
+            ]);
+        }
+    }
+}
+
 function ensureUpcomingShowtimes(PDO $pdo, int $days = 7, bool $replaceUnbooked = false): array
 {
     $days = max(1, min(30, $days));
@@ -26,6 +127,9 @@ function ensureUpcomingShowtimes(PDO $pdo, int $days = 7, bool $replaceUnbooked 
     }
 
     try {
+        // 0. Đồng bộ ngày khởi chiếu & trạng thái phim sắp chiếu theo ngày hiện tại
+        syncMovieReleaseLifecycle($pdo, $replaceUnbooked);
+
         // 1. Lấy danh sách phim đang chiếu và phòng chiếu đang hoạt động
         $movies = $pdo->query("
             SELECT id, title, duration_minutes
