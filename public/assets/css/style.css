@@ -2827,24 +2827,66 @@ body>main {
     border: none;
     padding: 0;
 }
+.public-main-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+}
 .home-nav-links, .site-header .nav-links {
     display: flex;
     align-items: center;
-    gap: 24px;
+    flex-wrap: nowrap;
+    gap: clamp(4px, 1vw, 18px);
     list-style: none;
     margin: 0;
     padding: 0;
 }
+.home-nav-links li, .site-header .nav-links li {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
 .home-nav-links a, .site-header .nav-links a {
+    display: inline-flex;
+    align-items: center;
     color: #554b40;
     text-decoration: none;
     font-size: 0.93rem;
     font-weight: 600;
-    padding: 10px 12px;
+    line-height: 1.25;
+    padding: 8px 10px;
+    white-space: nowrap;
     background: transparent;
     transition: color 0.15s ease;
     position: relative;
     border-radius: 4px;
+}
+.nav-auth .btn-sm, .nav-auth .user-pill {
+    min-height: 36px;
+}
+.nav-auth .user-pill {
+    padding: 4px 10px 4px 12px;
+}
+.nav-auth .user-pill .role-badge:not(.admin) {
+    background: #ffffff;
+    border: 1px solid rgba(105, 83, 57, 0.16);
+    color: #57534e;
+    padding: 2px 9px;
+}
+.nav-auth .nav-admin-btn {
+    border-color: rgba(185, 28, 28, 0.28);
+    color: var(--accent);
+    background: rgba(185, 28, 28, 0.04);
+}
+.nav-auth .nav-admin-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+.nav-admin-btn + .user-pill .role-badge.admin {
+    display: none;
 }
 .home-nav-links a:hover, .site-header .nav-links a:hover {
     color: var(--accent);
@@ -3364,9 +3406,9 @@ body>main {
 }
 .home-nav-links a::after, .site-header .nav-links a::after {
     position: absolute;
-    right: 12px;
-    bottom: 4px;
-    left: 12px;
+    right: 10px;
+    bottom: 2px;
+    left: 10px;
     height: 2px;
     content: "";
     background: var(--accent);
@@ -3524,8 +3566,9 @@ from {
     .brand-logo .city-tag, .user-pill .role-badge {
         display: none;
     }
-    .nav-links a {
-        padding: 8px 11px;
+    .nav-links a, .home-nav-links a {
+        padding: 8px 9px;
+        font-size: 0.88rem;
     }
     .user-pill-name {
         max-width: 136px;
@@ -3554,14 +3597,14 @@ from {
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    .nav-links {
+    .nav-links, .home-nav-links {
         gap: 2px;
         min-width: 0;
         flex-shrink: 1;
     }
-    .nav-links a {
-        padding: 8px 9px;
-        font-size: 0.82rem;
+    .nav-links a, .home-nav-links a {
+        padding: 8px 8px;
+        font-size: 0.84rem;
     }
     .nav-auth {
         gap: 6px;

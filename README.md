@@ -21,9 +21,9 @@
    C:\xampp\php\php.exe database/reseed_dates.php
    C:\xampp\php\php.exe database/migrate_avatar_column.php
    ```
-4. Mở trình duyệt truy cập từ thư mục gốc dự án:
-   - **Trang khách hàng:** `http://localhost/do_an_co_so_2/public/index.html` (hoặc `http://localhost/do_an_co_so_2/`)
-   - **Trang quản trị (Admin):** `http://localhost/do_an_co_so_2/admin/index.html`
+4. Mở trình duyệt truy cập từ thư mục gốc dự án *(máy hiện tại chạy Apache cổng `8080`; nếu XAMPP dùng cổng mặc định `80` thì bỏ `:8080`)*:
+   - **Trang khách hàng:** `http://localhost:8080/do_an_co_so_2/public/index.html` (hoặc `http://localhost:8080/do_an_co_so_2/` / `http://localhost:8080/cinego/`)
+   - **Trang quản trị (Admin):** `http://localhost:8080/do_an_co_so_2/admin/index.html`
 
 ## 3. Tài khoản demo
 
@@ -48,5 +48,5 @@ Mật khẩu chung của toàn bộ tài khoản mẫu là **`123456`** (băm Bc
 ## 5. Cách mở trang kiểm thử đặt trùng ghế
 Trang kiểm thử không đặt liên kết trên giao diện khách hàng để giữ luồng mua vé tự nhiên. Khi bảo vệ đồ án:
 1. Đăng nhập tài khoản **Quản trị viên** (`admin@cinego.vn` / `123456`).
-2. Mở trực tiếp bằng URL: `http://localhost/do_an_co_so_2/public/concurrency-test.html` (hoặc bấm nút **Kiểm thử trùng ghế** trên đầu trang Quản trị `admin/index.html`).
+2. Mở trực tiếp bằng URL: `http://localhost:8080/do_an_co_so_2/public/concurrency-test.html` (hoặc bấm nút **Kiểm thử trùng ghế** trên đầu trang Quản trị `admin/index.html`).
 3. Chọn suất chiếu, ghế và bấm **Gửi 2 yêu cầu đồng thời** để kiểm chứng chỉ 1 người giữ/đặt thành công, người còn lại nhận mã `409 Conflict`.
