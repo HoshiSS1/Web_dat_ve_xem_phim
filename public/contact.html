@@ -63,7 +63,7 @@
                         <label class="form-label" for="fbMessage">Nội dung góp ý</label>
                         <textarea id="fbMessage" class="form-control" rows="4" placeholder="Nhập nội dung cần hỗ trợ hoặc góp ý..." required></textarea>
                     </div>
-                    <button type="submit" class="btn btn-primary">Mở ứng dụng email</button>
+                    <button type="submit" id="btnSubmitContact" class="btn btn-primary">Gửi góp ý</button>
                 </form>
             </section>
         </div>
@@ -75,28 +75,69 @@
     <script src="assets/js/api.js?v=37"></script>
     <script>
     document.addEventListener('DOMContentLoaded', async () => {
-        await CineGoAPI.syncSession();
+        const user = await CineGoAPI.syncSession();
         const form = document.getElementById('contactFeedbackForm');
         const alertBox = document.getElementById('contactAlert');
+        const nameInput = document.getElementById('fbName');
+        const contactInput = document.getElementById('fbContact');
+        const msgInput = document.getElementById('fbMessage');
+        const submitBtn = document.getElementById('btnSubmitContact');
 
-        form.addEventListener('submit', (ev) => {
+        // Tự động điền sẵn Họ tên & SĐT/Email nếu khách đã đăng nhập
+        if (user) {
+            if (user.full_name && !nameInput.value) nameInput.value = user.full_name;
+            if ((user.phone || user.email) && !contactInput.value) {
+                contactInput.value = user.phone || user.email;
+            }
+        }
+
+        function showAlert(text, type) {
+            alertBox.textContent = text;
+            alertBox.className = `alert-box show ${type === 'success' ? 'alert-success' : 'alert-error'}`;
+        }
+
+        form.addEventListener('submit', async (ev) => {
             ev.preventDefault();
-            const name = document.getElementById('fbName').value.trim();
-            const contact = document.getElementById('fbContact').value.trim();
-            const msg = document.getElementById('fbMessage').value.trim();
+            const full_name = nameInput.value.trim();
+            const contact_info = contactInput.value.trim();
+            const message = msgInput.value.trim();
 
-            if (!name || !contact || !msg) {
-                alertBox.textContent = 'Vui lòng điền đầy đủ họ tên, thông tin liên hệ và nội dung góp ý.';
-                alertBox.className = 'alert-box show alert-error';
+            if (full_name.length < 2) {
+                showAlert('Vui lòng nhập họ và tên (tối thiểu 2 ký tự).', 'error');
+                nameInput.focus();
+                return;
+            }
+            if (contact_info.length < 5) {
+                showAlert('Vui lòng nhập email hoặc số điện thoại liên hệ hợp lệ.', 'error');
+                contactInput.focus();
+                return;
+            }
+            if (message.length < 10) {
+                showAlert('Nội dung góp ý cần có ít nhất 10 ký tự.', 'error');
+                msgInput.focus();
                 return;
             }
 
-            const subject = `Góp ý CineGo từ ${name}`;
-            const body = `Họ và tên: ${name}\nThông tin liên hệ: ${contact}\n\nNội dung góp ý:\n${msg}`;
-            const mailto = `mailto:lienhe@cinego.vn?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-            alertBox.textContent = 'Đang mở ứng dụng email để bạn gửi góp ý đến CineGo.';
-            alertBox.className = 'alert-box show alert-success';
-            window.location.href = mailto;
+            submitBtn.disabled = true;
+            submitBtn.classList.add('is-loading');
+            submitBtn.textContent = 'Đang gửi góp ý...';
+
+            const res = await CineGoAPI.request('contact.php', {
+                method: 'POST',
+                body: { full_name, contact_info, message }
+            });
+
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('is-loading');
+            submitBtn.textContent = 'Gửi góp ý';
+
+            if (!res.success) {
+                showAlert(res.message || 'Không thể gửi góp ý lúc này. Vui lòng thử lại.', 'error');
+                return;
+            }
+
+            showAlert(res.message || 'Cảm ơn bạn đã gửi góp ý tới CineGo Đà Nẵng!', 'success');
+            msgInput.value = '';
         });
     });
     </script>

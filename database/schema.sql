@@ -11,6 +11,7 @@ USE cinego;
 
 -- Xóa các bảng theo thứ tự ngược khóa ngoại (nếu chạy lại file schema)
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS contact_messages;
 DROP TABLE IF EXISTS booking_seats;
 DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS seat_holds;
@@ -165,4 +166,17 @@ CREATE TABLE booking_seats (
     CONSTRAINT fk_bs_showtime FOREIGN KEY (showtime_id) REFERENCES showtimes(id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_bs_seat FOREIGN KEY (seat_id) REFERENCES seats(id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng chi tiết ghế đã bán (Có UNIQUE chống đặt trùng)';
+
+-- database/schema.sql
+CREATE TABLE contact_messages (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã góp ý liên hệ (Khóa chính)',
+    user_id INT UNSIGNED DEFAULT NULL COMMENT 'Mã thành viên gửi góp ý (NULL nếu là khách vãng lai)',
+    full_name VARCHAR(100) NOT NULL COMMENT 'Họ và tên người gửi',
+    contact_info VARCHAR(150) NOT NULL COMMENT 'Email hoặc số điện thoại liên hệ',
+    message TEXT NOT NULL COMMENT 'Nội dung góp ý hoặc yêu cầu hỗ trợ',
+    status ENUM('new', 'resolved') NOT NULL DEFAULT 'new' COMMENT 'Trạng thái xử lý: new (mới), resolved (đã xử lý)',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thời điểm gửi góp ý',
+    INDEX idx_contact_status_created (status, created_at),
+    CONSTRAINT fk_contact_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng lưu góp ý và liên hệ của khách hàng';
 

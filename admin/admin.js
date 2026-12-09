@@ -44,7 +44,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadAdminShowtimes(),
         loadAdminPrices(),
         loadAdminBookings(),
-        loadAdminUsers(1)
+        loadAdminUsers(1),
+        loadAdminContacts()
     ]);
 
     function formatCurrency(amount) {
@@ -1207,5 +1208,104 @@ document.addEventListener('DOMContentLoaded', async () => {
             loadAdminUsers(1);
         });
     }
+
+    /* ========================================================================
+     * 8. QUẢN LÝ GÓP Ý & LIÊN HỆ CỦA KHÁCH HÀNG (api/admin/contacts.php)
+     * ======================================================================== */
+    async function loadAdminContacts() {
+        const tbody = document.getElementById('adminContactsTableBody');
+        const summaryBadge = document.getElementById('contactsSummaryBadge');
+        const tabBtn = document.getElementById('tabBtnAdminContacts');
+        const statusFilter = document.getElementById('contactFilterStatus')?.value || 'all';
+
+        if (!tbody) return;
+        tbody.innerHTML = renderTableStateRow(7, 'Đang tải danh sách góp ý...');
+
+        const res = await CineGoAPI.request(`admin/contacts.php?action=list&status=${encodeURIComponent(statusFilter)}`, { method: 'GET' });
+        if (!res.success) {
+            tbody.innerHTML = renderTableStateRow(7, res.message || 'Không tải được danh sách góp ý.', true);
+            return;
+        }
+
+        const list = res.data.contacts || [];
+        const newCount = Number(res.data.new_count || 0);
+        const totalCount = Number(res.data.total_count || 0);
+
+        if (summaryBadge) {
+            summaryBadge.textContent = `${totalCount} góp ý • ${newCount} chưa xử lý`;
+        }
+        if (tabBtn) {
+            tabBtn.textContent = newCount > 0 ? `8. Góp ý (${newCount})` : '8. Góp ý';
+        }
+
+        if (list.length === 0) {
+            tbody.innerHTML = renderTableStateRow(7, 'Chưa có góp ý nào trong mục này.');
+            return;
+        }
+
+        tbody.innerHTML = list.map((c) => {
+            const isResolved = c.status === 'resolved';
+            const statusHtml = isResolved
+                ? '<span class="ticket-status-pill paid">Đã xử lý</span>'
+                : '<span class="ticket-status-pill cancelled">Chưa xử lý</span>';
+            const toggleLabel = isResolved ? 'Mở lại' : 'Đã xử lý';
+            const memberHint = c.member_email ? `<div style="font-size:0.78rem;color:var(--text-secondary);">TV: ${e(c.member_email)}</div>` : '';
+
+            return `
+                <tr>
+                    <td><strong>#${Number(c.id)}</strong></td>
+                    <td><strong>${e(c.full_name)}</strong>${memberHint}</td>
+                    <td>${e(c.contact_info)}</td>
+                    <td style="max-width:340px;white-space:pre-wrap;word-break:break-word;">${e(c.message)}</td>
+                    <td style="white-space:nowrap;">${e(c.created_at)}</td>
+                    <td>${statusHtml}</td>
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-outline btn-sm btn-toggle-contact" data-id="${Number(c.id)}">${toggleLabel}</button>
+                        <button type="button" class="btn btn-danger btn-sm btn-delete-contact" data-id="${Number(c.id)}">Xóa</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        tbody.querySelectorAll('.btn-toggle-contact').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const id = Number(btn.dataset.id);
+                btn.disabled = true;
+                const r = await CineGoAPI.request('admin/contacts.php?action=toggle_status', {
+                    method: 'POST',
+                    body: { id }
+                });
+                showGlobalAlert(r.message, r.success ? 'success' : 'error');
+                await loadAdminContacts();
+            });
+        });
+
+        tbody.querySelectorAll('.btn-delete-contact').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const id = Number(btn.dataset.id);
+                const ok = await CineGoAPI.confirmModal({
+                    title: `Xóa góp ý #${id}?`,
+                    message: 'Góp ý này sẽ bị xóa vĩnh viễn khỏi hệ thống.',
+                    confirmLabel: 'Xóa góp ý',
+                    cancelLabel: 'Hủy',
+                    variant: 'danger',
+                    triggerEl: btn
+                });
+                if (!ok) return;
+
+                btn.disabled = true;
+                const r = await CineGoAPI.request('admin/contacts.php?action=delete', {
+                    method: 'POST',
+                    body: { id }
+                });
+                showGlobalAlert(r.message, r.success ? 'success' : 'error');
+                await loadAdminContacts();
+            });
+        });
+    }
+
+    document.getElementById('contactFilterStatus')?.addEventListener('change', () => {
+        loadAdminContacts();
+    });
 });
 

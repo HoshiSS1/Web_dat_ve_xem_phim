@@ -80,6 +80,9 @@
             <button type="button" class="admin-tab-btn" data-panel="panel-users">
                 7. Người dùng
             </button>
+            <button type="button" class="admin-tab-btn" data-panel="panel-contacts" id="tabBtnAdminContacts">
+                8. Góp ý
+            </button>
         </nav>
 
         <!-- ================================================================
@@ -596,6 +599,47 @@
                 <div id="adminUsersPagination" class="admin-pagination-bar"></div>
             </div>
         </section>
+
+        <!-- ================================================================
+             PHÂN HỆ 8: QUẢN LÝ GÓP Ý & LIÊN HỆ CỦA KHÁCH HÀNG
+             ================================================================ -->
+        <section id="panel-contacts" class="admin-panel">
+            <div class="admin-card" style="margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px;">
+                <div>
+                    <label class="form-label" for="contactFilterStatus" style="font-size: var(--fs-xs);">Trạng thái xử lý</label>
+                    <select id="contactFilterStatus" class="form-control filter-select">
+                        <option value="all">Tất cả góp ý</option>
+                        <option value="new">Chưa xử lý</option>
+                        <option value="resolved">Đã xử lý</option>
+                    </select>
+                </div>
+
+                <div style="margin-left: auto; text-align: right;">
+                    <div style="font-size: var(--fs-xs); color: var(--text-secondary);">Tổng quan góp ý:</div>
+                    <div id="contactsSummaryBadge" style="font-size: 0.95rem; font-weight: 800; color: var(--accent);">Đang tải...</div>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <div class="admin-table-scroll-hint" aria-hidden="true">⇄ Vuốt ngang bảng để xem đầy đủ nội dung góp ý</div>
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Người gửi</th>
+                                <th>Liên hệ</th>
+                                <th>Nội dung góp ý</th>
+                                <th>Thời gian</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminContactsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
@@ -606,7 +650,7 @@
     </footer>
 
     <script src="../public/assets/js/api.js?v=37"></script>
-    <script src="admin.js?v=37"></script>
+    <script src="admin.js?v=38"></script>
 </body>
 
 </html>
