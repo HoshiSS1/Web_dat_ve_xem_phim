@@ -82,8 +82,8 @@ const CineGoAPI = (() => {
 
         if (options.body && method !== 'GET') {
             if (options.body instanceof FormData) {
-                if (csrfToken && !options.body.has('csrf_token')) {
-                    options.body.append('csrf_token', csrfToken);
+                if (csrfToken) {
+                    options.body.set('csrf_token', csrfToken);
                 }
                 baseFetchConfig.body = options.body;
             } else {
@@ -115,7 +115,7 @@ const CineGoAPI = (() => {
                 const response = await fetch(url, fetchConfig);
                 if (timerId) clearTimeout(timerId);
 
-                if (response.status === 404 && !resolvedBaseUrl) {
+                if (response.status === 404 && !resolvedBaseUrl && candidateBases.length > 1) {
                     continue;
                 }
 

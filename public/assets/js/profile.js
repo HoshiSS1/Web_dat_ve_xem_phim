@@ -101,15 +101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         avatarInitial.textContent = getTwoInitials(profile.full_name);
         avatarImage.alt = `Ảnh đại diện của ${profile.full_name}`;
-        if (profile.avatar_url) {
-            avatarImage.src = CineGoAPI.resolvePosterUrl(profile.avatar_url);
-            avatarImage.classList.remove('is-hidden');
-            avatarInitial.classList.add('is-hidden');
-        } else {
-            avatarImage.removeAttribute('src');
-            avatarImage.classList.add('is-hidden');
-            avatarInitial.classList.remove('is-hidden');
-        }
+        renderAvatarDisplay(profile);
         document.getElementById('profileDisplayName').textContent = profile.full_name;
         const roleBadge = document.getElementById('profileRoleBadge');
         roleBadge.textContent = roleText;
@@ -137,6 +129,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('profileRoleReadonly').value = isAdmin ? 'Quản trị viên' : 'Thành viên';
     }
 
+    function renderAvatarDisplay(profile) {
+        if (profile && profile.avatar_url) {
+            avatarImage.src = CineGoAPI.resolvePosterUrl(profile.avatar_url);
+            avatarImage.classList.remove('is-hidden');
+            avatarInitial.classList.add('is-hidden');
+        } else {
+            avatarImage.removeAttribute('src');
+            avatarImage.classList.add('is-hidden');
+            avatarInitial.classList.remove('is-hidden');
+        }
+    }
+
+    avatarImage.addEventListener('error', () => {
+        avatarImage.removeAttribute('src');
+        avatarImage.classList.add('is-hidden');
+        avatarInitial.classList.remove('is-hidden');
+    });
+
     function setAvatarMessage(message, type = 'success') {
         if (!avatarAlert) return;
         avatarAlert.textContent = message;
@@ -145,13 +155,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             : 'alert-box profile-avatar-alert';
     }
 
-    function clearAvatarSelection() {
+    function clearAvatarSelection(restoreSavedAvatar = true) {
         pendingAvatarFile = null;
         avatarFileInput.value = '';
         avatarUploadButton.classList.add('is-hidden');
         if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
         avatarPreviewUrl = '';
-        if (currentProfileData) renderProfileData(currentProfileData);
+        if (restoreSavedAvatar && currentProfileData) {
+            renderAvatarDisplay(currentProfileData);
+        }
     }
 
     avatarFileInput.addEventListener('change', () => {
@@ -203,7 +215,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         avatarUploadButton.classList.remove('is-loading');
         avatarUploadButton.textContent = 'Tải ảnh lên';
 
-        if (res.status === 401 || res.status === 403 || (res.data && res.data.require_login)) {
+        if (res.status === 401 || (res.data && res.data.require_login)) {
             window.location.href = 'login.html?return_url=' + encodeURIComponent('profile.html');
             return;
         }
@@ -212,8 +224,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        clearAvatarSelection();
-        renderProfileData(res.data.profile);
+        currentProfileData = res.data.profile;
+        clearAvatarSelection(false);
+        renderAvatarDisplay(currentProfileData);
         setAvatarMessage(res.message || 'Đã cập nhật ảnh đại diện.');
     });
 
@@ -224,7 +237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const res = await CineGoAPI.request('profile.php?action=get', { method: 'GET' });
 
-        if (res.status === 401 || res.status === 403 || (res.data && res.data.require_login)) {
+        if (res.status === 401 || (res.data && res.data.require_login)) {
             window.location.href = 'login.html?return_url=' + encodeURIComponent('profile.html');
             return;
         }
@@ -281,7 +294,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnSave.classList.remove('is-loading');
         btnSave.textContent = 'Lưu thông tin cá nhân';
 
-        if (res.status === 401 || res.status === 403 || (res.data && res.data.require_login)) {
+        if (res.status === 401 || (res.data && res.data.require_login)) {
             window.location.href = 'login.html?return_url=' + encodeURIComponent('profile.html');
             return;
         }

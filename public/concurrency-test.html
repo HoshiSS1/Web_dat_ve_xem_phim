@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Phòng thí nghiệm kiểm thử đồng thời (Concurrency Lab): chứng minh cơ chế chống 2 người cùng đặt trùng 1 ghế tại CineGo Đà Nẵng.">
+    <meta name="description"
+        content="Phòng thí nghiệm kiểm thử đồng thời (Concurrency Lab): chứng minh cơ chế chống 2 người cùng đặt trùng 1 ghế tại CineGo Đà Nẵng.">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" type="image/svg+xml" href="assets/img/cinego-mark.svg">
     <title>Kiểm thử đặt trùng ghế | CineGo Đà Nẵng</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=37">
+    <link rel="stylesheet" href="assets/css/style.css?v=38">
 </head>
+
 <body data-page="concurrency-lab" class="has-mobile-nav">
     <header class="site-header">
         <div class="container navbar">
@@ -20,13 +23,15 @@
         <div class="section-header section-header-compact">
             <div>
                 <h1 class="section-title page-main-title">
-                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                     </svg>
                     Mô phỏng 2 người cùng đặt 1 ghế
                 </h1>
                 <p class="section-subtitle">
-                    Mô phỏng hai khách hàng bấm chọn cùng một ghế tại cùng một thời điểm — hệ thống tự động khóa an toàn để chỉ có <strong>1&nbsp;người thành công</strong>, không bao giờ bán trùng ghế.
+                    Mô phỏng hai khách hàng bấm chọn cùng một ghế tại cùng một thời điểm — hệ thống tự động khóa an toàn
+                    để chỉ có <strong>1&nbsp;người thành công</strong>, không bao giờ bán trùng ghế.
                 </p>
             </div>
         </div>
@@ -56,9 +61,14 @@
                 </div>
             </div>
 
-            <button type="button" id="btnRunConcurrencyTest" class="btn btn-primary">
-                Gửi 2 yêu cầu đồng thời
-            </button>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <button type="button" id="btnRunConcurrencyTest" class="btn btn-primary">
+                    Gửi 2 yêu cầu đồng thời
+                </button>
+                <a href="index.html#scheduleSection" id="navSeatMapLink" class="btn btn-outline">
+                    Xem sơ đồ ghế suất này
+                </a>
+            </div>
         </div>
 
         <div class="concurrency-grid" id="simResultGrid">
@@ -84,7 +94,7 @@
 
     <nav class="mobile-bottom-nav" aria-label="Điều hướng di động"></nav>
 
-    <script src="assets/js/api.js?v=37"></script>
+    <script src="assets/js/api.js?v=38"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const e = CineGoAPI.escapeHtml;
@@ -97,7 +107,7 @@
                 const warnBox = document.createElement('div');
                 warnBox.className = 'alert-box show alert-error';
                 warnBox.setAttribute('role', 'alert');
-                warnBox.innerHTML = '<strong>Lưu ý phân quyền:</strong> Công cụ mô phỏng này làm mới trạng thái giữ ghế thử nghiệm nên chỉ mở cho tài khoản <strong>Quản trị viên (admin@cinego.vn / 123456)</strong>. <a href="login.html?return_url=concurrency-test.html" class="alert-inline-link">Đăng nhập quản trị tại đây</a>';
+                warnBox.innerHTML = '<strong>Lưu ý phân quyền:</strong> Công cụ mô phỏng này làm mới trạng thái giữ ghế thử nghiệm nên chỉ mở cho tài khoản <strong>Quản trị viên</strong>. <a href="login.html?return_url=concurrency-test.html" class="alert-inline-link">Đăng nhập quản trị tại đây</a>';
                 mainEl.insertBefore(warnBox, mainEl.children[1]);
             }
             const card1 = document.getElementById('actorCard1');
@@ -129,17 +139,24 @@
                 }
             }
 
-            const targetRes = await CineGoAPI.request('concurrency_test.php?action=targets', { method: 'GET' });
-            if (targetRes.success && targetRes.data.showtimes && targetRes.data.showtimes.length) {
-                targetShowtimes = targetRes.data.showtimes;
-                selShowtime.innerHTML = targetShowtimes
-                    .map((st) => `<option value="${st.showtime_id}">${e(st.label)}</option>`).join('');
-                renderSeatOptions();
-            } else {
-                selShowtime.innerHTML = '<option value="">Không có suất chiếu sắp tới — hãy thêm suất chiếu trong trang quản trị</option>';
-                selSeat.innerHTML = '';
-                btnRun.disabled = true;
+            async function loadConcurrencyTargets(preferredShowtimeId = '') {
+                const targetRes = await CineGoAPI.request('concurrency_test.php?action=targets', { method: 'GET' });
+                if (targetRes.success && targetRes.data.showtimes && targetRes.data.showtimes.length) {
+                    targetShowtimes = targetRes.data.showtimes;
+                    selShowtime.innerHTML = targetShowtimes
+                        .map((st) => `<option value="${st.showtime_id}">${e(st.label)}</option>`).join('');
+                    if (preferredShowtimeId && targetShowtimes.some((st) => String(st.showtime_id) === String(preferredShowtimeId))) {
+                        selShowtime.value = String(preferredShowtimeId);
+                    }
+                    renderSeatOptions();
+                } else {
+                    selShowtime.innerHTML = '<option value="">Không có suất chiếu sắp tới — hãy thêm suất chiếu trong trang quản trị</option>';
+                    selSeat.innerHTML = '';
+                    btnRun.disabled = true;
+                }
             }
+
+            await loadConcurrencyTargets();
             selShowtime.addEventListener('change', renderSeatOptions);
 
             btnRun.addEventListener('click', async () => {
@@ -147,14 +164,25 @@
                 const seatId = Number(document.getElementById('simSeatId').value);
                 const mode = document.getElementById('simMode').value;
 
+                if (!showtimeId || !seatId) return;
+
                 btnRun.disabled = true;
                 btnRun.classList.add('is-loading');
                 btnRun.textContent = 'Đang gửi 2 yêu cầu song song...';
 
-                await CineGoAPI.request('concurrency_test.php?action=prepare_seat', {
+                const prepRes = await CineGoAPI.request('concurrency_test.php?action=prepare_seat', {
                     method: 'POST',
                     body: { showtime_id: showtimeId, seat_id: seatId }
                 });
+
+                if (!prepRes.success) {
+                    renderActorCard(card1, 'Yêu cầu #1 — Khách hàng A', prepRes);
+                    renderActorCard(card2, 'Yêu cầu #2 — Khách hàng B', prepRes);
+                    btnRun.disabled = false;
+                    btnRun.classList.remove('is-loading');
+                    btnRun.textContent = 'Gửi 2 yêu cầu đồng thời';
+                    return;
+                }
 
                 const [res1, res2] = await Promise.all([
                     CineGoAPI.request('concurrency_test.php?action=race_hold_and_book', {
@@ -167,10 +195,17 @@
                     })
                 ]);
 
-                renderActorCard(card1, 'Yêu cầu #1 — Nguyễn Minh Hưng', res1);
-                renderActorCard(card2, 'Yêu cầu #2 — Trần Gia Huy', res2);
+                const name1 = (res1.data && res1.data.actor && res1.data.actor.full_name) || 'Khách hàng A';
+                const name2 = (res2.data && res2.data.actor && res2.data.actor.full_name) || 'Khách hàng B';
+                renderActorCard(card1, `Yêu cầu #1 — ${name1}`, res1);
+                renderActorCard(card2, `Yêu cầu #2 — ${name2}`, res2);
 
-                btnRun.disabled = false;
+                // Nếu chạy chế độ 2 (đã chốt vé thật), tự động nạp lại danh sách ghế trống cho lần thử kế tiếp
+                if (mode === 'hold_and_book') {
+                    await loadConcurrencyTargets(showtimeId);
+                }
+
+                btnRun.disabled = !selSeat.value;
                 btnRun.classList.remove('is-loading');
                 btnRun.textContent = 'Gửi 2 yêu cầu đồng thời';
             });
@@ -212,4 +247,5 @@
         });
     </script>
 </body>
+
 </html>

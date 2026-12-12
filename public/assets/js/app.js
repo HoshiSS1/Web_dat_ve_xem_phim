@@ -355,11 +355,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             imgEl.src = posterSrc;
             imgEl.alt = movie.title;
             if (posterLinkEl) posterLinkEl.href = `movie.html?id=${Number(movie.id)}`;
-            if (nextImgEl && nextMovie) {
+            if (nextPosterBtn) {
+                nextPosterBtn.classList.toggle('is-hidden', slides.length <= 1);
+            }
+            if (nextImgEl && nextMovie && slides.length > 1) {
                 nextImgEl.src = CineGoAPI.resolvePosterUrl(nextMovie.poster_url);
                 nextImgEl.alt = nextMovie.title;
             }
-            if (nextTitleEl && nextMovie) {
+            if (nextTitleEl && nextMovie && slides.length > 1) {
                 nextTitleEl.textContent = `${nextMovie.title} →`;
             }
 
@@ -409,7 +412,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         restartAutoplay();
     }
 
+    let homeScheduleSeq = 0;
+
     async function loadHomeScheduleByDate(dateStr) {
+        const reqSeq = ++homeScheduleSeq;
         const homeDateTabs = document.getElementById('homeDateTabs');
         const homeScheduleContainer = document.getElementById('homeScheduleContainer');
 
@@ -417,6 +423,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const query = dateStr ? `showtimes.php?date=${encodeURIComponent(dateStr)}` : 'showtimes.php';
         const res = await CineGoAPI.request(query);
+        if (reqSeq !== homeScheduleSeq) return;
 
         if (!res.success) {
             homeScheduleContainer.innerHTML = CineGoAPI.renderErrorState(res.message);
@@ -590,14 +597,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         let activeRequestSeq = 0;
 
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('status')) {
-            filterStatus.value = urlParams.get('status');
+        const paramStatus = urlParams.get('status');
+        if (paramStatus && Array.from(filterStatus.options).some((opt) => opt.value === paramStatus)) {
+            filterStatus.value = paramStatus;
         }
         if (urlParams.get('q')) {
             filterKeyword.value = urlParams.get('q');
         }
-        if (urlParams.get('age_rating')) {
-            filterAgeRating.value = urlParams.get('age_rating');
+        const paramAge = urlParams.get('age_rating');
+        if (paramAge && Array.from(filterAgeRating.options).some((opt) => opt.value === paramAge)) {
+            filterAgeRating.value = paramAge;
         }
         const initialPage = Number(urlParams.get('page') || 1);
         if (Number.isInteger(initialPage) && initialPage > 0) {
@@ -864,7 +873,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         await loadMovieDetailShowtimes(movieId, initialDate);
     }
 
+    let detailScheduleSeq = 0;
+
     async function loadMovieDetailShowtimes(movieId, dateStr) {
+        const reqSeq = ++detailScheduleSeq;
         const detailDateTabs = document.getElementById('detailDateTabs');
         const detailShowtimesContainer = document.getElementById('detailShowtimesContainer');
 
@@ -873,6 +885,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const queryDate = dateStr || '';
         const endpoint = `showtimes.php?movie_id=${movieId}${queryDate ? `&date=${encodeURIComponent(queryDate)}` : ''}`;
         const res = await CineGoAPI.request(endpoint);
+        if (reqSeq !== detailScheduleSeq) return;
 
         if (!res.success) {
             detailShowtimesContainer.innerHTML = CineGoAPI.renderErrorState(res.message);
@@ -921,9 +934,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        const isSelectedInTabs = dateTabs.some((tab) => tab.date === selectedDate);
         detailShowtimesContainer.innerHTML = `
             <div class="showtime-slots-grid">
-                ${showtimes.map((st) => renderShowtimeSlotHtml(st, selectedDate === 'all')).join('')}
+                ${showtimes.map((st) => renderShowtimeSlotHtml(st, selectedDate === 'all' || !isSelectedInTabs)).join('')}
             </div>
         `;
     }

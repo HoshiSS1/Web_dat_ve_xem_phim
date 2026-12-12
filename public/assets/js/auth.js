@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         clearFieldErrors();
         hideAlert();
 
+        const authCardSubtitle = document.getElementById('authCardSubtitle');
         if (tabName === 'register') {
             tabBtnLogin.classList.remove('active');
             tabBtnLogin.setAttribute('aria-selected', 'false');
@@ -37,6 +38,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             tabBtnRegister.setAttribute('aria-selected', 'true');
             loginForm.classList.add('is-hidden');
             registerForm.classList.remove('is-hidden');
+            if (authCardSubtitle) {
+                authCardSubtitle.textContent = 'Tạo tài khoản thành viên miễn phí để giữ ghế 5\u00A0phút và nhận vé điện tử';
+            }
         } else {
             tabBtnRegister.classList.remove('active');
             tabBtnRegister.setAttribute('aria-selected', 'false');
@@ -44,6 +48,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             tabBtnLogin.setAttribute('aria-selected', 'true');
             registerForm.classList.add('is-hidden');
             loginForm.classList.remove('is-hidden');
+            if (authCardSubtitle) {
+                authCardSubtitle.textContent = 'Đăng nhập để giữ ghế 5\u00A0phút và đặt vé xem phim tại Đà\u00A0Nẵng';
+            }
         }
     }
 
@@ -152,11 +159,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             body: { email, password }
         });
 
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('is-loading');
-        submitBtn.textContent = 'Đăng nhập vào CineGo';
-
         if (!res.success) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('is-loading');
+            submitBtn.textContent = 'Đăng nhập';
             showAlert(res.message || 'Đăng nhập thất bại.', 'error');
             if (res.data && res.data.errors) {
                 Object.entries(res.data.errors).forEach(([field, msg]) => {
@@ -166,6 +172,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        submitBtn.classList.remove('is-loading');
+        submitBtn.textContent = 'Đang chuyển trang...';
         showAlert(res.message, 'success');
         await CineGoAPI.syncSession();
 
@@ -229,11 +237,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('is-loading');
-        submitBtn.textContent = 'Tạo tài khoản thành viên';
-
         if (!res.success) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('is-loading');
+            submitBtn.textContent = 'Tạo tài khoản thành viên';
             showAlert(res.message || 'Đăng ký thất bại.', 'error');
             if (res.data && res.data.errors) {
                 Object.entries(res.data.errors).forEach(([field, msg]) => {
@@ -243,6 +250,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        submitBtn.classList.remove('is-loading');
+        submitBtn.textContent = 'Đang chuyển trang...';
         showAlert(res.message, 'success');
         await CineGoAPI.syncSession();
 

@@ -193,6 +193,9 @@ function handleAdminSaveMovie(): void
     if (!in_array($status, ['now_showing', 'coming_soon', 'ended'], true)) {
         sendJson(false, 'Trạng thái phim không hợp lệ.', [], 422);
     }
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $releaseDate, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+        sendJson(false, 'Ngày khởi chiếu không đúng định dạng hợp lệ (YYYY-MM-DD).', [], 422);
+    }
     if ($description === '') {
         sendJson(false, 'Vui lòng nhập mô tả nội dung phim.', [], 422);
     }
@@ -220,7 +223,10 @@ function handleAdminSaveMovie(): void
         // Lấy poster_url và trailer_url cũ trong CSDL nếu người dùng không tải/nhập mới
         $oldStmt = $pdo->prepare('SELECT poster_url, trailer_url FROM movies WHERE id = :id LIMIT 1');
         $oldStmt->execute([':id' => $id]);
-        $oldMovie = $oldStmt->fetch() ?: [];
+        $oldMovie = $oldStmt->fetch();
+        if (!$oldMovie) {
+            sendJson(false, 'Không tìm thấy bộ phim cần cập nhật.', [], 404);
+        }
 
         if ($finalPosterUrl === '') {
             $finalPosterUrl = (string)($oldMovie['poster_url'] ?? 'assets/img/no-poster.png');

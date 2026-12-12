@@ -42,11 +42,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     let countdownTimerId = null;
     let pollingTimerId = null;
     let isSubmittingSeatAction = false;
+    let stopPollingPermanently = false;
     let latestMapData = null;
     let selectedPaymentMethod = 'SIMULATED_QR';
     let modalSnapshotSeatIds = [];
     let wasPollingOffline = false;
     const prevSeatStateMap = new Map();
+
+    const currentUser = await CineGoAPI.syncSession();
 
     if (!showtimeId || showtimeId <= 0) {
         seatRowsContainer.innerHTML = `
@@ -57,10 +60,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             </div>
         `;
+        const summaryHeader = document.getElementById('summaryMovieHeader');
+        if (summaryHeader) {
+            summaryHeader.innerHTML = '<div class="selected-empty-note">Chưa chọn suất chiếu hợp lệ.</div>';
+        }
+        if (pollingStatusText) {
+            pollingStatusText.textContent = 'Chưa chọn suất chiếu để đồng bộ.';
+        }
         return;
     }
 
-    const currentUser = await CineGoAPI.syncSession();
     const currentReturnUrl = encodeURIComponent(`booking.html?showtime_id=${showtimeId}`);
     if (linkLoginWithReturn) {
         linkLoginWithReturn.href = `login.html?return_url=${currentReturnUrl}`;
@@ -135,10 +144,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (btnCloseCheckoutModal) {
-        btnCloseCheckoutModal.addEventListener('click', closeCheckoutModal);
+        btnCloseCheckoutModal.addEventListener('click', () => {
+            if (!isSubmittingSeatAction) closeCheckoutModal();
+        });
     }
     if (btnCancelModal) {
-        btnCancelModal.addEventListener('click', closeCheckoutModal);
+        btnCancelModal.addEventListener('click', () => {
+            if (!isSubmittingSeatAction) closeCheckoutModal();
+        });
     }
 
     if (checkoutModalOverlay) {
@@ -248,6 +261,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function fetchSeatMap(isBackgroundPoll = false) {
+        if (stopPollingPermanently && isBackgroundPoll) {
+            return;
+        }
         if (isBackgroundPoll && isSubmittingSeatAction) {
             return;
         }
@@ -255,6 +271,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pollingWrap = pollingStatusText ? pollingStatusText.closest('.polling-indicator') : null;
         const res = await CineGoAPI.request(`seats.php?action=map&showtime_id=${showtimeId}`);
         if (!res.success) {
+            if (!res.isNetworkError && (res.status === 400 || res.status === 404)) {
+                stopPollingPermanently = true;
+                if (pollingTimerId) {
+                    clearInterval(pollingTimerId);
+                    pollingTimerId = null;
+                }
+                if (pollingStatusText) {
+                    pollingStatusText.textContent = 'Suất chiếu không còn mở bán — đã dừng đồng bộ tự động.';
+                }
+            }
             if (!isBackgroundPoll) {
                 seatRowsContainer.innerHTML = res.isNetworkError
                     ? CineGoAPI.renderErrorState(res.message)
@@ -723,6 +749,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (res.success) {
             showSeatAlert(res.message, 'success');
+        } else {
+            showSeatAlert(res.message || 'Không thể bỏ chọn ghế lúc này. Vui lòng thử lại.', 'error');
         }
     }
 
@@ -756,6 +784,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnConfirmSimulatedPayment.disabled = true;
         btnConfirmSimulatedPayment.classList.add('is-loading');
         btnConfirmSimulatedPayment.textContent = 'Đang xử lý giao dịch...';
+        if (btnCloseCheckoutModal) btnCloseCheckoutModal.disabled = true;
+        if (btnCancelModal) btnCancelModal.disabled = true;
 
         const res = await CineGoAPI.request('bookings.php?action=confirm', {
             method: 'POST',
@@ -766,21 +796,28 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        isSubmittingSeatAction = false;
-        btnConfirmSimulatedPayment.disabled = false;
-        btnConfirmSimulatedPayment.classList.remove('is-loading');
-        btnConfirmSimulatedPayment.textContent = 'Xác nhận đặt vé';
-
         if (res.status === 401 || (res.data && res.data.require_login)) {
+            isSubmittingSeatAction = false;
+            btnConfirmSimulatedPayment.disabled = false;
+            btnConfirmSimulatedPayment.classList.remove('is-loading');
+            btnConfirmSimulatedPayment.textContent = 'Xác nhận đặt vé';
+            if (btnCloseCheckoutModal) btnCloseCheckoutModal.disabled = false;
+            if (btnCancelModal) btnCancelModal.disabled = false;
             await handleSessionExpiredMidBooking(res.message);
             return;
         }
 
         if (!res.success) {
+            isSubmittingSeatAction = false;
+            btnConfirmSimulatedPayment.disabled = false;
+            btnConfirmSimulatedPayment.classList.remove('is-loading');
+            btnConfirmSimulatedPayment.textContent = 'Xác nhận đặt vé';
+            if (btnCloseCheckoutModal) btnCloseCheckoutModal.disabled = false;
+            if (btnCancelModal) btnCancelModal.disabled = false;
+
             const failMsg = res.message || 'Chưa đặt được vé. Mời bạn kiểm tra lại ghế trên sơ đồ.';
             checkoutModalAlert.textContent = failMsg;
             checkoutModalAlert.className = 'alert-box show alert-error';
-            // Hộp thoại có thể tự đóng khi hết giờ giữ ghế, nên giữ lại thông báo lỗi ngay trên trang
             showSeatAlert(failMsg, 'error');
             await fetchSeatMap(false);
             if (!checkoutModalOverlay.classList.contains('open') && typeof seatActionAlert.scrollIntoView === 'function') {
@@ -789,7 +826,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        // Giữ khóa nút trong lúc chuyển trang sang vé điện tử để tránh bấm đúp gửi trùng request
         const bookingCode = res.data.booking.booking_code;
+        btnConfirmSimulatedPayment.classList.remove('is-loading');
+        btnConfirmSimulatedPayment.textContent = 'Đặt vé thành công — đang chuyển trang...';
         checkoutModalAlert.textContent = res.message;
         checkoutModalAlert.className = 'alert-box show alert-success';
 
@@ -846,7 +886,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 subMinuteHint.textContent = '';
                 subMinuteHint.classList.remove('visible');
             }
-            if (checkoutModalOverlay && checkoutModalOverlay.classList.contains('open')) {
+            if (!isSubmittingSeatAction && checkoutModalOverlay && checkoutModalOverlay.classList.contains('open')) {
                 closeCheckoutModal();
             }
         }
@@ -856,11 +896,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (countdownTimerId) clearInterval(countdownTimerId);
 
         countdownTimerId = setInterval(async () => {
+            if (isSubmittingSeatAction) return;
             if (remainingSeconds > 0) {
                 remainingSeconds--;
                 updateCountdownDisplay();
 
-                if (remainingSeconds === 0) {
+                if (remainingSeconds === 0 && !isSubmittingSeatAction) {
                     showSeatAlert(
                         'Thời gian giữ ghế 5\u00A0phút đã kết thúc và các ghế đã mở trống trở lại. Nếu vẫn muốn xem suất này, mời bạn bấm chọn lại ghế trên sơ đồ.',
                         'error'

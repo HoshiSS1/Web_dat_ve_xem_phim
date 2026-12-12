@@ -8,6 +8,7 @@ USE cinego;
 -- (Dùng DELETE theo thứ tự bảng con -> bảng cha + reset AUTO_INCREMENT thay vì TRUNCATE
 --  để tránh lỗi #1701 trên phpMyAdmin khi tùy chọn "Enable foreign key checks" đang bật)
 SET FOREIGN_KEY_CHECKS = 0;
+DELETE FROM contact_messages;
 DELETE FROM booking_seats;
 DELETE FROM bookings;
 DELETE FROM seat_holds;
@@ -18,6 +19,7 @@ DELETE FROM rooms;
 DELETE FROM movies;
 DELETE FROM users;
 
+ALTER TABLE contact_messages AUTO_INCREMENT = 1;
 ALTER TABLE booking_seats AUTO_INCREMENT = 1;
 ALTER TABLE bookings      AUTO_INCREMENT = 1;
 ALTER TABLE seat_holds    AUTO_INCREMENT = 1;

@@ -22,8 +22,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         return Number(amount || 0).toLocaleString('vi-VN') + '\u00A0đ';
     }
 
-    function getPaymentMethodLabel() {
-        return 'Thanh toán thử nghiệm';
+    function getPaymentMethodLabel(method) {
+        const map = {
+            SIMULATED_QR: 'Chuyển khoản VietQR (thử nghiệm)',
+            SIMULATED_MOMO: 'Ví MoMo (thử nghiệm)',
+            SIMULATED_ATM: 'Thẻ ATM nội địa (thử nghiệm)'
+        };
+        return map[String(method || '').toUpperCase()] || 'Thanh toán thử nghiệm';
     }
 
     /**
@@ -198,20 +203,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (btnCopy) {
             btnCopy.addEventListener('click', async () => {
                 const code = String(t.booking_code || '');
-                try {
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                let copied = false;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    try {
                         await navigator.clipboard.writeText(code);
-                    } else {
+                        copied = true;
+                    } catch (_) { }
+                }
+                if (!copied) {
+                    try {
                         const tmp = document.createElement('textarea');
                         tmp.value = code;
+                        tmp.setAttribute('readonly', '');
+                        tmp.style.position = 'fixed';
+                        tmp.style.opacity = '0';
                         document.body.appendChild(tmp);
                         tmp.select();
-                        document.execCommand('copy');
+                        copied = document.execCommand('copy');
                         tmp.remove();
-                    }
+                    } catch (_) { }
+                }
+                if (copied) {
                     btnCopy.textContent = 'Đã chép mã';
                     setTimeout(() => { btnCopy.textContent = 'Sao chép'; }, 2000);
-                } catch (_) { }
+                }
             });
         }
     }
@@ -271,8 +286,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                             </button>
                         `;
                     } else {
+                        const lockReason = Number(t.minutes_until_start) <= 0
+                            ? 'Suất chiếu đã diễn ra'
+                            : 'Không hủy được: còn dưới 2\u00A0giờ đến giờ chiếu';
                         cancelSectionHtml = `
-                            <span class="ticket-cancel-locked">Không hủy được: còn dưới 2\u00A0giờ đến giờ chiếu</span>
+                            <span class="ticket-cancel-locked">${lockReason}</span>
                         `;
                     }
                 }

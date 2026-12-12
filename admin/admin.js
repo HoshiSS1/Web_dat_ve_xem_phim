@@ -33,8 +33,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    // Thiết lập ngày mặc định cho form thêm phim và thêm suất chiếu
-    const todayStr = new Date().toISOString().slice(0, 10);
+    // Thiết lập ngày mặc định theo giờ địa phương (tránh lệch múi giờ UTC từ 00:00 - 06:59 giờ VN)
+    const nowLocal = new Date();
+    const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
     document.getElementById('movieReleaseDate').value = todayStr;
     document.getElementById('showtimeStartTime').value = `${todayStr}T19:30`;
     await Promise.all([
@@ -279,6 +280,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('movieCast').value = movie.cast_members;
                 document.getElementById('movieStatus').value = movie.status;
                 document.getElementById('moviePosterUrl').value = movie.poster_url;
+                const posterFileInput = document.getElementById('moviePosterFile');
+                if (posterFileInput) posterFileInput.value = '';
                 const trailerInput = document.getElementById('movieTrailerUrl');
                 if (trailerInput) trailerInput.value = movie.trailer_url || '';
                 document.getElementById('movieDescription').value = movie.description;
@@ -315,6 +318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
                 showGlobalAlert(delRes.message, delRes.success ? 'success' : 'error');
                 await loadAdminMovies();
+                await loadAdminShowtimes();
                 await loadDashboardStats();
             });
         });
@@ -406,8 +410,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         cachedRooms = res.data.rooms || [];
+        const showtimeRoomSelect = document.getElementById('showtimeRoomId');
         if (cachedRooms.length === 0) {
             tbody.innerHTML = renderTableStateRow(7, 'Hiện chưa có phòng chiếu nào trong hệ thống.');
+            if (showtimeRoomSelect) showtimeRoomSelect.innerHTML = '';
             return;
         }
 
@@ -438,11 +444,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             </tr>
         `).join('');
 
-        // Cập nhật <select> chọn phòng ở tab Suất chiếu
-        const showtimeRoomSelect = document.getElementById('showtimeRoomId');
+        // Cập nhật <select> chọn phòng ở tab Suất chiếu (đánh dấu rõ phòng bảo trì)
         if (showtimeRoomSelect) {
             showtimeRoomSelect.innerHTML = cachedRooms
-                .map((r) => `<option value="${Number(r.id)}">${e(r.name)} (${e(r.screen_type)})</option>`)
+                .map((r) => {
+                    const maintNote = r.status !== 'active' ? ' — Đang bảo trì' : '';
+                    return `<option value="${Number(r.id)}">${e(r.name)} (${e(r.screen_type)})${maintNote}</option>`;
+                })
                 .join('');
         }
 
@@ -490,6 +498,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
                 showGlobalAlert(delRes.message, delRes.success ? 'success' : 'error');
                 await loadAdminRooms();
+                await loadAdminShowtimes();
             });
         });
     }
@@ -649,8 +658,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (!st) return;
                 document.getElementById('showtimeFormTitle').textContent = `Sửa suất chiếu #${st.id}`;
                 document.getElementById('showtimeId').value = st.id;
-                document.getElementById('showtimeMovieId').value = st.movie_id;
-                document.getElementById('showtimeRoomId').value = st.room_id;
+                const movieSel = document.getElementById('showtimeMovieId');
+                if (movieSel) {
+                    movieSel.querySelectorAll('option[data-temp-ended="1"]').forEach((opt) => opt.remove());
+                    if (!Array.from(movieSel.options).some((opt) => Number(opt.value) === Number(st.movie_id))) {
+                        const tmpOpt = document.createElement('option');
+                        tmpOpt.value = String(st.movie_id);
+                        tmpOpt.textContent = `${st.movie_title} (Đã ngừng chiếu)`;
+                        tmpOpt.setAttribute('data-temp-ended', '1');
+                        movieSel.appendChild(tmpOpt);
+                    }
+                    movieSel.value = String(st.movie_id);
+                }
+                document.getElementById('showtimeRoomId').value = String(st.room_id);
                 document.getElementById('showtimeStartTime').value = String(st.start_time).replace(' ', 'T').slice(0, 16);
                 document.getElementById('showtimeBasePrice').value = st.base_price;
                 document.getElementById('showtimeStatus').value = st.status;
@@ -689,6 +709,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
                 showGlobalAlert(delRes.message, delRes.success ? 'success' : 'error');
                 await loadAdminShowtimes();
+                await loadAdminMovies();
             });
         });
     }
@@ -778,14 +799,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         showGlobalAlert(res.message, res.success ? 'success' : 'error');
         if (res.success) {
+            resetShowtimeForm();
             await loadAdminShowtimes();
+            await loadAdminMovies();
         }
     });
 
-    document.getElementById('btnResetShowtimeForm').addEventListener('click', () => {
+    function resetShowtimeForm() {
+        const form = document.getElementById('adminShowtimeForm');
+        if (form) form.reset();
+        const movieSel = document.getElementById('showtimeMovieId');
+        if (movieSel) {
+            movieSel.querySelectorAll('option[data-temp-ended="1"]').forEach((opt) => opt.remove());
+        }
         document.getElementById('showtimeId').value = '0';
         document.getElementById('showtimeFormTitle').textContent = '+ Xếp suất chiếu mới';
-    });
+        document.getElementById('showtimeStartTime').value = `${todayStr}T19:30`;
+        document.getElementById('showtimeBasePrice').value = '65000';
+        document.getElementById('showtimeStatus').value = 'scheduled';
+    }
+
+    document.getElementById('btnResetShowtimeForm').addEventListener('click', resetShowtimeForm);
 
     const btnReseedDemoDates = document.getElementById('btnReseedDemoDates');
     if (btnReseedDemoDates) {
@@ -799,6 +833,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             showGlobalAlert(res.message, res.success ? 'success' : 'error');
             if (res.success) {
                 await loadAdminShowtimes();
+                await loadAdminMovies();
                 await loadDashboardStats();
             }
         });

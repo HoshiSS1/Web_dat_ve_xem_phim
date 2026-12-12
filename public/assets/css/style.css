@@ -4208,7 +4208,7 @@ from {
 @media print {
     @page { margin: 12mm; }
     body { background: #ffffff !important; color: #0f172a !important; padding: 0 !important; }
-    .site-header, .site-footer, .mobile-bottom-nav, .hero-actions, .eticket-actions, .eticket-perforation::before, .eticket-perforation::after { display: none !important; }
+    .site-header, .site-footer, .mobile-bottom-nav, .hero-actions, .eticket-actions, .eticket-copy-btn, .eticket-perforation::before, .eticket-perforation::after { display: none !important; }
     main.section-block { padding: 0 !important; }
     .eticket-card { background: #ffffff !important; color: #0f172a !important; border: 2px solid #0f172a !important; box-shadow: var(--shadow); grid-template-columns: minmax(0, 1fr) 18px 210px !important; break-inside: avoid; }
     .eticket-main { padding: 18px !important; min-width: 0 !important; }

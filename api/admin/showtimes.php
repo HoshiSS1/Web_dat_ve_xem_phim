@@ -70,8 +70,11 @@ function handleAdminListShowtimes(): void
         FROM showtimes st
         INNER JOIN movies m ON m.id = st.movie_id
         INNER JOIN rooms r ON r.id = st.room_id
-        ORDER BY st.start_time DESC
-        LIMIT 100
+        ORDER BY
+            (st.start_time >= NOW()) DESC,
+            CASE WHEN st.start_time >= NOW() THEN st.start_time END ASC,
+            st.start_time DESC
+        LIMIT 500
     ");
     $rows = $stmt->fetchAll();
 
@@ -125,15 +128,24 @@ function handleAdminSaveShowtime(): void
         sendJson(false, 'Trạng thái suất chiếu không hợp lệ.', [], 422);
     }
 
+    if ($basePrice < 10000 || $basePrice > 2000000) {
+        sendJson(false, 'Giá vé cơ sở phải nằm trong khoảng từ 10.000 đ đến 2.000.000 đ.', [], 422);
+    }
+
     $pdo = getDB();
     $pdo->beginTransaction();
 
     // Khóa dòng phòng chiếu để ngăn 2 Admin cùng xếp lịch trùng giờ vào 1 phòng tại cùng thời điểm
-    $roomLockStmt = $pdo->prepare('SELECT id FROM rooms WHERE id = :room_id LIMIT 1 FOR UPDATE');
+    $roomLockStmt = $pdo->prepare('SELECT id, status FROM rooms WHERE id = :room_id LIMIT 1 FOR UPDATE');
     $roomLockStmt->execute([':room_id' => $roomId]);
-    if (!$roomLockStmt->fetch()) {
+    $roomRow = $roomLockStmt->fetch();
+    if (!$roomRow) {
         $pdo->rollBack();
         sendJson(false, 'Phòng chiếu được chọn không tồn tại.', [], 404);
+    }
+    if ($roomRow['status'] !== 'active' && $status === 'scheduled') {
+        $pdo->rollBack();
+        sendJson(false, 'Phòng chiếu này đang ở trạng thái bảo trì, không thể mở bán suất chiếu.', [], 422);
     }
 
     // Nếu sửa suất chiếu hiện có, chặn đổi Phim / Phòng / Giờ bắt đầu khi suất đã có vé hợp lệ hoặc ghế đang giữ
@@ -204,42 +216,44 @@ function handleAdminSaveShowtime(): void
     //   2. Suất mới kết thúc giữa chừng suất cũ.
     //   3. Suất mới nằm gọn bên trong suất cũ.
     //   4. Suất mới bao trùm toàn bộ suất cũ.
-    $overlapSql = "
-        SELECT
-            st.id,
-            st.start_time,
-            st.end_time,
-            m.title AS conflict_movie_title
-        FROM showtimes st
-        INNER JOIN movies m ON m.id = st.movie_id
-        WHERE st.room_id = :room_id
-          AND st.status = 'scheduled'
-          AND st.id != :exclude_id
-          AND st.start_time < :new_end_time
-          AND st.end_time > :new_start_time
-        LIMIT 1
-    ";
-    $overlapStmt = $pdo->prepare($overlapSql);
-    $overlapStmt->execute([
-        ':room_id'        => $roomId,
-        ':exclude_id'     => $id,
-        ':new_end_time'   => $formattedEnd,
-        ':new_start_time' => $formattedStart,
-    ]);
-    $conflict = $overlapStmt->fetch();
+    if ($status === 'scheduled') {
+        $overlapSql = "
+            SELECT
+                st.id,
+                st.start_time,
+                st.end_time,
+                m.title AS conflict_movie_title
+            FROM showtimes st
+            INNER JOIN movies m ON m.id = st.movie_id
+            WHERE st.room_id = :room_id
+              AND st.status = 'scheduled'
+              AND st.id != :exclude_id
+              AND st.start_time < :new_end_time
+              AND st.end_time > :new_start_time
+            LIMIT 1
+        ";
+        $overlapStmt = $pdo->prepare($overlapSql);
+        $overlapStmt->execute([
+            ':room_id'        => $roomId,
+            ':exclude_id'     => $id,
+            ':new_end_time'   => $formattedEnd,
+            ':new_start_time' => $formattedStart,
+        ]);
+        $conflict = $overlapStmt->fetch();
 
-    if ($conflict) {
-        $pdo->rollBack();
-        $cTitle = (string)$conflict['conflict_movie_title'];
-        $cStart = date('H:i d/m/Y', strtotime((string)$conflict['start_time']));
-        $cEnd   = date('H:i d/m/Y', strtotime((string)$conflict['end_time']));
+        if ($conflict) {
+            $pdo->rollBack();
+            $cTitle = (string)$conflict['conflict_movie_title'];
+            $cStart = date('H:i d/m/Y', strtotime((string)$conflict['start_time']));
+            $cEnd   = date('H:i d/m/Y', strtotime((string)$conflict['end_time']));
 
-        sendJson(
-            false,
-            "Không thể xếp lịch! Phòng chiếu này đã bị trùng giờ với phim \"{$cTitle}\" (từ {$cStart} đến {$cEnd}, đã tính 15 phút dọn phòng).",
-            ['conflict' => $conflict],
-            409
-        );
+            sendJson(
+                false,
+                "Không thể xếp lịch! Phòng chiếu này đã bị trùng giờ với phim \"{$cTitle}\" (từ {$cStart} đến {$cEnd}, đã tính 15 phút dọn phòng).",
+                ['conflict' => $conflict],
+                409
+            );
+        }
     }
 
     // Bước 3: Lưu suất chiếu vào CSDL

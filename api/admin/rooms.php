@@ -31,6 +31,9 @@ try {
     if (getDB()->inTransaction()) {
         getDB()->rollBack();
     }
+    if ((string)$pdoEx->getCode() === '23000') {
+        sendJson(false, 'Tên phòng chiếu này đã tồn tại trong hệ thống. Vui lòng chọn tên phòng khác.', [], 409);
+    }
     error_log('[CineGo Admin Rooms PDO] ' . $pdoEx->getMessage());
     sendJson(false, 'Lỗi cơ sở dữ liệu khi quản lý phòng chiếu.', [], 500);
 } catch (Throwable $ex) {
