@@ -43,12 +43,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý ghế.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy sơ đồ ghế của một suất chiếu (Hỗ trợ cả Khách và Thành viên)
- * Endpoint: GET /api/seats.php?action=map&showtime_id=7
- * ----------------------------------------------------------------------------
- */
+// Lấy sơ đồ ghế của một suất chiếu
 function handleGetSeatMap(): void
 {
     requireMethod('GET');
@@ -68,18 +63,11 @@ function handleGetSeatMap(): void
     sendJson(true, 'Tải sơ đồ ghế thành công.', $mapData);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Giữ ghế tạm thời 5 phút (Chỉ dành cho Thành viên đã đăng nhập)
- * Endpoint: POST /api/seats.php?action=hold
- * Body JSON: {"showtime_id": 7, "seat_id": 22}
- * ----------------------------------------------------------------------------
- */
+// Giữ ghế tạm thời 5 phút cho thành viên đang đăng nhập
 function handleHoldSeat(): void
 {
     requireMethod('POST');
 
-    // Bước 1: Kiểm tra bắt buộc phải đăng nhập và kiểm tra CSRF Token
     $user = requireLogin();
     $input = getJsonInput();
     verifyCsrfToken($input);
@@ -95,10 +83,7 @@ function handleHoldSeat(): void
     $pdo = getDB();
     $userId = (int)$user['id'];
 
-    // Bước 2: Gọi hàm giữ ghế có sử dụng TRANSACTION + SELECT ... FOR UPDATE
     $result = holdSeatWithTransaction($pdo, $showtimeId, $seatId, $userId);
-
-    // Bước 3: Lấy lại sơ đồ ghế mới nhất sau khi thao tác để giao diện đồng bộ ngay lập tức
     $mapData = getShowtimeSeatMap($pdo, $showtimeId, $userId);
 
     sendJson(
@@ -109,13 +94,7 @@ function handleHoldSeat(): void
     );
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Nhả (Bỏ chọn) 1 ghế đang giữ của chính mình
- * Endpoint: POST /api/seats.php?action=release
- * Body JSON: {"showtime_id": 7, "seat_id": 22}
- * ----------------------------------------------------------------------------
- */
+// Nhả 1 ghế đang giữ của thành viên hiện tại
 function handleReleaseSeat(): void
 {
     requireMethod('POST');
@@ -146,13 +125,7 @@ function handleReleaseSeat(): void
     );
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 4: Nhả toàn bộ các ghế đang giữ của người dùng hiện tại trong suất chiếu
- * Endpoint: POST /api/seats.php?action=release_all
- * Body JSON: {"showtime_id": 7}
- * ----------------------------------------------------------------------------
- */
+// Nhả toàn bộ ghế đang giữ của thành viên trong suất chiếu
 function handleReleaseAllSeats(): void
 {
     requireMethod('POST');
@@ -176,12 +149,7 @@ function handleReleaseAllSeats(): void
     sendJson(true, "Đã bỏ chọn {$releasedCount} ghế đang giữ. Mời bạn chọn lại vị trí mới trên sơ đồ.", $mapData);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 5: Dọn dẹp các ghế giữ tạm đã quá hạn 5 phút (Chỉ dành cho Admin qua POST)
- * Endpoint: POST /api/seats.php?action=cleanup
- * ----------------------------------------------------------------------------
- */
+// Dọn dẹp các ghế giữ tạm quá hạn (chỉ dành cho admin)
 function handleCleanupExpiredHolds(): void
 {
     requireMethod('POST');

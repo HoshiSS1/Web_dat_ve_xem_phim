@@ -6,21 +6,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
 
-// Thời gian giữ ghế tạm thời tính bằng giây (5 phút = 300 giây)
+// Cấu hình giữ ghế tạm (5 phút), tối đa 8 ghế/lượt, hủy trước giờ chiếu 120 phút
 define('SEAT_HOLD_DURATION_SECONDS', 300);
-
-// Số ghế tối đa 1 thành viên được giữ cùng lúc trong 1 suất chiếu
 define('MAX_HOLD_SEATS_PER_USER', 8);
-
-// Số phút tối thiểu trước giờ chiếu để được phép hủy vé (2 tiếng = 120 phút)
 define('MIN_MINUTES_BEFORE_SHOWTIME_TO_CANCEL', 120);
 
-/**
- * Dọn dẹp (Xóa) tất cả các bản ghi giữ ghế tạm thời đã hết hạn (expires_at <= NOW()).
- *
- * @param PDO $pdo Đối tượng kết nối PDO
- * @return int Số lượng bản ghi giữ ghế quá hạn đã được xóa
- */
+// Xóa các bản ghi giữ ghế tạm đã quá hạn
 function cleanupExpiredSeatHolds(PDO $pdo): int
 {
     $stmt = $pdo->prepare('DELETE FROM seat_holds WHERE expires_at <= NOW()');
@@ -29,23 +20,11 @@ function cleanupExpiredSeatHolds(PDO $pdo): int
     return $stmt->rowCount();
 }
 
-/**
- * Tính đơn giá của 1 chiếc ghế cụ thể dựa theo Loại ghế (seat_type) và Thời gian
- * bắt đầu suất chiếu (start_time).
- *
- * @param PDO    $pdo       Đối tượng kết nối PDO
- * @param string $seatType  Loại ghế: 'standard' | 'vip' | 'couple'
- * @param string $startTime Thời điểm bắt đầu suất chiếu (DATETIME)
- * @param float  $basePrice Giá cơ sở dự phòng (nếu không tìm thấy trong bảng price_rules)
- * @return float Đơn giá vé (VNĐ)
- */
+// Tính đơn giá vé theo loại ghế và khung giờ suất chiếu
 function calculatePrice(PDO $pdo, string $seatType, string $startTime, float $basePrice = 65000.0): float
 {
-    // Bước 1: Xác định khung giờ chiếu ('morning', 'afternoon', 'evening', 'weekend')
-    // Tại sao làm vậy: Rạp áp dụng biểu giá động theo khung giờ và ngày cuối tuần.
     $timeSlot = getTimeSlotFromDateTime($startTime);
 
-    // Bước 2: Truy vấn đơn giá trong bảng price_rules ứng với cặp (seat_type, time_slot)
     $stmt = $pdo->prepare('
         SELECT price
         FROM price_rules
@@ -62,7 +41,6 @@ function calculatePrice(PDO $pdo, string $seatType, string $startTime, float $ba
         return (float)$priceVal;
     }
 
-    // Bước 3: Giá dự phòng nếu bảng price_rules chưa có dòng cấu hình tương ứng
     return match ($seatType) {
         'vip'    => $basePrice + 15000.0,
         'couple' => $basePrice * 2.0,
@@ -70,14 +48,7 @@ function calculatePrice(PDO $pdo, string $seatType, string $startTime, float $ba
     };
 }
 
-/**
- * Tính bảng giá cả 3 loại ghế (standard, vip, couple) cho một thời điểm chiếu cụ thể.
- *
- * @param PDO    $pdo       Đối tượng kết nối PDO
- * @param string $startTime Thời gian bắt đầu suất chiếu (DATETIME)
- * @param float  $basePrice Giá cơ sở dự phòng của suất chiếu
- * @return array{time_slot: string, time_slot_label: string, prices: array<string, float>}
- */
+// Lấy bảng giá 3 loại ghế cho một suất chiếu
 function calculateShowtimeSeatPrices(PDO $pdo, string $startTime, float $basePrice = 65000.0): array
 {
     $timeSlot = getTimeSlotFromDateTime($startTime);
@@ -96,14 +67,7 @@ function calculateShowtimeSeatPrices(PDO $pdo, string $startTime, float $basePri
     ];
 }
 
-/**
- * Lấy toàn bộ thông tin suất chiếu và sơ đồ ghế kèm trạng thái từng ghế.
- *
- * @param PDO      $pdo           Đối tượng kết nối PDO
- * @param int      $showtimeId    Mã suất chiếu
- * @param int|null $currentUserId Mã người dùng đang xem (null nếu là Khách)
- * @return array
- */
+// Lấy thông tin suất chiếu và sơ đồ trạng thái từng ghế
 function getShowtimeSeatMap(PDO $pdo, int $showtimeId, ?int $currentUserId): array
 {
     cleanupExpiredSeatHolds($pdo);
@@ -281,22 +245,13 @@ function getShowtimeSeatMap(PDO $pdo, int $showtimeId, ?int $currentUserId): arr
     ];
 }
 
-/**
- * Giữ ghế tạm 5 phút bằng TRANSACTION + SELECT ... FOR UPDATE.
- *
- * @param PDO $pdo        Đối tượng kết nối PDO
- * @param int $showtimeId Mã suất chiếu
- * @param int $seatId     Mã ghế cần giữ
- * @param int $userId     Mã thành viên đang thao tác
- * @return array{success: bool, message: string, status_code: int}
- */
+// Giữ ghế tạm 5 phút trong transaction (khóa dòng chống chọn trùng)
 function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $userId): array
 {
     try {
-        // Bước 1: Mở Transaction trên InnoDB
         $pdo->beginTransaction();
 
-        // Bước 2: Khóa dòng ghế, suất chiếu, phòng chiếu và trạng thái phim bằng SELECT ... FOR UPDATE
+        // Khóa dòng ghế, suất chiếu, phòng chiếu và phim
         $seatCheckStmt = $pdo->prepare("
             SELECT s.id, s.seat_code, s.is_active, st.start_time, st.status AS showtime_status,
                    r.status AS room_status, m.status AS movie_status
@@ -347,7 +302,7 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
 
         $seatCode = (string)$seatRow['seat_code'];
 
-        // Bước 3: Kiểm tra ghế đã bị đặt trong booking_seats chưa (FOR UPDATE)
+        // Kiểm tra ghế đã được đặt chưa
         $bookedStmt = $pdo->prepare("
             SELECT id
             FROM booking_seats
@@ -369,7 +324,7 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
             ];
         }
 
-        // Bước 4: Xóa bản ghi giữ ghế đã hết hạn của ghế này
+        // Xóa giữ ghế hết hạn và kiểm tra xem ghế đang bị ai giữ không
         $cleanStmt = $pdo->prepare("
             DELETE FROM seat_holds
             WHERE showtime_id = :showtime_id
@@ -381,7 +336,6 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
             ':seat_id'     => $seatId,
         ]);
 
-        // Bước 5: Kiểm tra xem ghế đang bị ai giữ còn hạn không (FOR UPDATE)
         $holdCheckStmt = $pdo->prepare("
             SELECT id, user_id, expires_at
             FROM seat_holds
@@ -425,7 +379,7 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
             ];
         }
 
-        // Bước 6: Kiểm tra giới hạn tối đa 8 ghế giữ cùng lúc
+        // Kiểm tra giới hạn số ghế giữ tối đa mỗi lượt
         $countMyHoldsStmt = $pdo->prepare("
             SELECT COUNT(*)
             FROM seat_holds
@@ -448,7 +402,7 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
             ];
         }
 
-        // Bước 7: INSERT bản ghi giữ ghế 5 phút
+        // Thêm bản ghi giữ ghế và đồng bộ thời hạn 5 phút cho các ghế đang giữ
         $insertHoldStmt = $pdo->prepare("
             INSERT INTO seat_holds (showtime_id, seat_id, user_id, held_at, expires_at)
             VALUES (
@@ -466,7 +420,6 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
             ':seconds'     => SEAT_HOLD_DURATION_SECONDS,
         ]);
 
-        // Bước 8: Đồng bộ thời gian hết hạn 5 phút cho tất cả ghế đang giữ của user này
         $syncExpiresStmt = $pdo->prepare("
             UPDATE seat_holds
             SET expires_at = DATE_ADD(NOW(), INTERVAL :seconds SECOND)
@@ -478,7 +431,6 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
             ':user_id'     => $userId,
         ]);
 
-        // Bước 9: Commit Transaction
         $pdo->commit();
 
         return [
@@ -503,9 +455,7 @@ function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $us
     }
 }
 
-/**
- * Nhả (Bỏ chọn) 1 ghế đang được giữ bởi chính người dùng hiện tại.
- */
+// Nhả 1 ghế đang giữ của người dùng hiện tại
 function releaseSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $userId): array
 {
     try {
@@ -538,9 +488,7 @@ function releaseSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int 
     }
 }
 
-/**
- * Nhả toàn bộ các ghế đang giữ của người dùng hiện tại trong một suất chiếu.
- */
+// Nhả toàn bộ ghế đang giữ của người dùng trong một suất chiếu
 function releaseAllMySeatsInShowtime(PDO $pdo, int $showtimeId, int $userId): int
 {
     $stmt = $pdo->prepare("
@@ -555,20 +503,14 @@ function releaseAllMySeatsInShowtime(PDO $pdo, int $showtimeId, int $userId): in
     return $stmt->rowCount();
 }
 
-/**
- * Sinh mã vé điện tử duy nhất (Ví dụ: CG-261101-A8F2) và kiểm tra không trùng trong bảng bookings.
- *
- * @param PDO $pdo Đối tượng kết nối PDO
- * @return string Mã vé duy nhất (tối đa 20 ký tự)
- */
+// Sinh mã vé duy nhất theo định dạng CG-YYYYMMDD-XXXXXX
 function generateUniqueBookingCode(PDO $pdo): string
 {
-    $datePart = date('Ymd'); // Đúng định dạng CG-YYYYMMDD-XXXXXX (18 ký tự trong VARCHAR(20))
+    $datePart = date('Ymd');
     $checkStmt = $pdo->prepare('SELECT id FROM bookings WHERE booking_code = :code LIMIT 1');
 
-    // Lặp cho đến khi sinh được mã chưa từng tồn tại trong bảng bookings
     do {
-        $randomHex = strtoupper(bin2hex(random_bytes(3))); // 6 ký tự HEX ngẫu nhiên (VD: 8F4A2C)
+        $randomHex = strtoupper(bin2hex(random_bytes(3)));
         $code = "CG-{$datePart}-{$randomHex}";
         $checkStmt->execute([':code' => $code]);
     } while ($checkStmt->fetch());
@@ -576,21 +518,7 @@ function generateUniqueBookingCode(PDO $pdo): string
     return $code;
 }
 
-/**
- * ============================================================================
- * HÀM QUAN TRỌNG NHẤT GIAI ĐOẠN 5: XÁC NHẬN ĐẶT VÉ TRONG MỘT TRANSACTION
- * (confirmBookingWithTransaction)
- * Thực hiện toàn bộ quy trình kiểm tra giữ ghế -> khóa dòng chống trùng ->
- * tính giá vé Server-side -> tạo đơn bookings -> ghi chi tiết booking_seats ->
- * xóa bản ghi seat_holds trong MỘT giao dịch nguyên tử (Atomic Transaction).
- * ============================================================================
- *
- * @param PDO    $pdo           Đối tượng kết nối PDO
- * @param int    $showtimeId    Mã suất chiếu
- * @param int    $userId        Mã thành viên đang đặt vé
- * @param string $paymentMethod Phương thức thanh toán mô phỏng ('SIMULATED_QR' | 'SIMULATED_MOMO' | 'SIMULATED_ATM')
- * @return array{success: bool, message: string, status_code: int, booking?: array}
- */
+// Xác nhận đặt vé trong 1 transaction: kiểm tra giữ ghế, tính giá phía server, tạo đơn và giải phóng seat_holds
 function confirmBookingWithTransaction(
     PDO $pdo,
     int $showtimeId,
@@ -604,13 +532,9 @@ function confirmBookingWithTransaction(
     }
 
     try {
-        // Bước 1: Mở Transaction trên InnoDB.
-        // Tại sao làm vậy: Đảm bảo tất cả các thao tác đọc khóa dòng, ghi bảng bookings,
-        // ghi bảng booking_seats và xóa bảng seat_holds hoặc thành công cả, hoặc không làm gì cả!
         $pdo->beginTransaction();
 
-        // Bước 2: Khóa và kiểm tra thông tin suất chiếu + phòng chiếu + phim bằng "SELECT ... FOR UPDATE"
-        // Tại sao làm vậy: Đảm bảo suất chiếu không bị Admin hủy, phòng không chuyển bảo trì ngay lúc khách đang bấm thanh toán.
+        // Khóa và kiểm tra trạng thái suất chiếu, phòng chiếu, phim
         $stStmt = $pdo->prepare("
             SELECT st.id, st.movie_id, st.room_id, st.start_time, st.end_time, st.base_price, st.status,
                    r.status AS room_status, m.status AS movie_status
@@ -642,11 +566,7 @@ function confirmBookingWithTransaction(
             ];
         }
 
-        // Bước 3: Lấy và KHÓA (FOR UPDATE) tất cả các ghế mà CHÍNH NGƯỜI DÙNG NÀY đang giữ còn hạn (expires_at > NOW())
-        // Tại sao làm vậy:
-        //   - Đảm bảo người dùng phải đang giữ ghế hợp lệ và chưa bị quá hạn 5 phút.
-        //   - Sắp xếp ORDER BY s.id ASC để luôn khóa các dòng ghế theo thứ tự tăng dần ID,
-        //     giúp phòng tránh hiện tượng Deadlock (Khóa chết) khi nhiều giao dịch chạy song song!
+        // Khóa các ghế user đang giữ còn hạn (sắp theo seat_id tăng dần để tránh deadlock)
         $holdsStmt = $pdo->prepare("
             SELECT
                 sh.id AS hold_id,
@@ -678,7 +598,7 @@ function confirmBookingWithTransaction(
             ];
         }
 
-        // Bước 3b: Đối chiếu danh sách ghế người dùng nhìn thấy trên hộp thoại xác nhận với danh sách thực tế còn hạn trong DB
+        // Đối chiếu danh sách ghế client hiển thị với danh sách thực tế đang giữ
         if (!empty($expectedSeatIds)) {
             $normalizedExpected = array_values(array_unique(array_map('intval', $expectedSeatIds)));
             sort($normalizedExpected);
@@ -695,9 +615,7 @@ function confirmBookingWithTransaction(
             }
         }
 
-        // Bước 4: Kiểm tra lại trong bảng booking_seats (Kèm FOR UPDATE) xem có ghế nào đã bị mua chưa
-        // Tại sao làm vậy: Lớp phòng thủ kép kiểm tra chắc chắn không có ghế nào trong danh sách
-        // đã xuất hiện trong bảng ghế đã bán trước khi tiến hành INSERT.
+        // Kiểm tra ghế đã bán và tính đơn giá phía server
         $checkBookedStmt = $pdo->prepare("
             SELECT id
             FROM booking_seats
@@ -740,8 +658,6 @@ function confirmBookingWithTransaction(
                 ];
             }
 
-            // Bước 5: Tính đơn giá từng ghế ngay tại Server bằng hàm calculatePrice()
-            // Tại sao làm vậy: Tuyệt đối không nhận giá tiền từ Client gửi lên để tránh bị sửa giá bằng F12!
             $unitPrice = calculatePrice($pdo, $seatType, $startTime, $basePrice);
 
             $seatCodes[] = $seatCode;
@@ -754,7 +670,7 @@ function confirmBookingWithTransaction(
             ];
         }
 
-        // Bước 6: Sinh mã vé điện tử duy nhất và tạo hóa đơn tổng trong bảng bookings
+        // Tạo đơn đặt vé trong bảng bookings
         $bookingCode = generateUniqueBookingCode($pdo);
         $seatSnapshot = implode(', ', $seatCodes);
 
@@ -778,7 +694,7 @@ function confirmBookingWithTransaction(
 
         $bookingId = (int)$pdo->lastInsertId();
 
-        // Bước 7: Ghi từng ghế vào bảng booking_seats (Có ràng buộc UNIQUE(showtime_id, seat_id) bảo vệ)
+        // Ghi chi tiết ghế đã đặt vào bảng booking_seats
         $insertBookingSeatStmt = $pdo->prepare("
             INSERT INTO booking_seats (booking_id, showtime_id, seat_id, unit_price)
             VALUES (:booking_id, :showtime_id, :seat_id, :unit_price)
@@ -793,9 +709,7 @@ function confirmBookingWithTransaction(
             ]);
         }
 
-        // Bước 8: Xóa toàn bộ bản ghi giữ ghế tạm thời của người dùng này trong suất chiếu đó
-        // Tại sao làm vậy: Vì ghế đã chính thức chuyển sang bảng booking_seats (đã bán),
-        // nên không cần nằm trong bảng giữ tạm seat_holds nữa.
+        // Xóa bản ghi giữ ghế tạm và commit giao dịch
         $deleteHoldsStmt = $pdo->prepare("
             DELETE FROM seat_holds
             WHERE showtime_id = :showtime_id AND user_id = :user_id
@@ -805,7 +719,6 @@ function confirmBookingWithTransaction(
             ':user_id'     => $userId,
         ]);
 
-        // Bước 9: Xác nhận hoàn tất toàn bộ giao dịch đặt vé (Commit)
         $pdo->commit();
 
         return [
@@ -827,7 +740,7 @@ function confirmBookingWithTransaction(
             $pdo->rollBack();
         }
 
-        // Bước 10: Nếu 2 giao dịch đụng độ tại chốt chặn cuối cùng UNIQUE KEY uq_booked_showtime_seat (SQLSTATE 23000)
+        // Xử lý trùng ghế ở tầng UNIQUE KEY (SQLSTATE 23000)
         if ((string)$pdoEx->getCode() === '23000') {
             return [
                 'success'     => false,
@@ -840,26 +753,13 @@ function confirmBookingWithTransaction(
     }
 }
 
-/**
- * ============================================================================
- * HÀM HỦY VÉ (cancelBookingWithTransaction)
- * Quy định: Chỉ cho phép hủy khi vé đang ở trạng thái 'paid' và thời điểm hiện tại
- *           còn cách giờ chiếu (start_time) ÍT NHẤT 2 TIẾNG (120 phút).
- *           Khi hủy vé, các ghế được xóa khỏi bảng booking_seats để trả về TRỐNG.
- * ============================================================================
- *
- * @param PDO $pdo       Đối tượng kết nối PDO
- * @param int $bookingId Mã đơn vé cần hủy
- * @param int $userId    Mã thành viên yêu cầu hủy
- * @return array{success: bool, message: string, status_code: int}
- */
+// Hủy vé (chỉ cho phép trước giờ chiếu tối thiểu 120 phút) và mở lại ghế trống
 function cancelBookingWithTransaction(PDO $pdo, int $bookingId, int $userId): array
 {
     try {
-        // Bước 1: Mở Transaction
         $pdo->beginTransaction();
 
-        // Bước 2: Khóa dòng đơn vé cần hủy và lấy giờ bắt đầu suất chiếu kèm số phút còn lại
+        // Khóa đơn vé và tính số phút còn lại trước giờ chiếu
         $stmt = $pdo->prepare("
             SELECT
                 b.id,
@@ -888,7 +788,7 @@ function cancelBookingWithTransaction(PDO $pdo, int $bookingId, int $userId): ar
             ];
         }
 
-        // Bước 3: Kiểm tra quyền sở hữu vé (Chống người dùng A hủy vé của người dùng B)
+        // Kiểm tra quyền sở hữu, trạng thái và thời hạn hủy vé
         if ((int)$booking['user_id'] !== $userId) {
             $pdo->rollBack();
             return [
@@ -898,7 +798,6 @@ function cancelBookingWithTransaction(PDO $pdo, int $bookingId, int $userId): ar
             ];
         }
 
-        // Bước 4: Kiểm tra trạng thái vé
         if ($booking['status'] === 'cancelled') {
             $pdo->rollBack();
             return [
@@ -908,7 +807,6 @@ function cancelBookingWithTransaction(PDO $pdo, int $bookingId, int $userId): ar
             ];
         }
 
-        // Bước 5: Kiểm tra quy định thời gian: Phải còn cách giờ chiếu ít nhất 2 tiếng (120 phút)
         $minutesUntilStart = (int)$booking['minutes_until_start'];
         if ($minutesUntilStart < MIN_MINUTES_BEFORE_SHOWTIME_TO_CANCEL) {
             $pdo->rollBack();
@@ -919,7 +817,7 @@ function cancelBookingWithTransaction(PDO $pdo, int $bookingId, int $userId): ar
             ];
         }
 
-        // Bước 6: Cập nhật trạng thái đơn vé sang 'cancelled' và ghi nhận thời điểm hủy
+        // Đánh dấu hủy đơn và xóa ghế khỏi booking_seats để mở bán lại
         $updateStmt = $pdo->prepare("
             UPDATE bookings
             SET status = 'cancelled',
@@ -928,17 +826,12 @@ function cancelBookingWithTransaction(PDO $pdo, int $bookingId, int $userId): ar
         ");
         $updateStmt->execute([':booking_id' => $bookingId]);
 
-        // Bước 7: Xóa các dòng ghế của đơn vé này trong bảng booking_seats
-        // Tại sao làm vậy: Giải phóng ràng buộc UNIQUE(showtime_id, seat_id) để các ghế đó
-        // lập tức trở về trạng thái TRỐNG trên sơ đồ phòng chiếu cho khách hàng khác đặt mua.
-        // Lịch sử các mã ghế cũ vẫn được bảo toàn trong cột bookings.seat_snapshot!
         $releaseSeatsStmt = $pdo->prepare("
             DELETE FROM booking_seats
             WHERE booking_id = :booking_id
         ");
         $releaseSeatsStmt->execute([':booking_id' => $bookingId]);
 
-        // Bước 8: Commit Transaction
         $pdo->commit();
 
         $code = (string)$booking['booking_code'];

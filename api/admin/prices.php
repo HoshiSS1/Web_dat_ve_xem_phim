@@ -5,7 +5,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth.php';
 
-// Kiểm tra quyền Admin ở phía Server
 requireAdmin();
 
 $action = $_GET['action'] ?? 'list';
@@ -34,12 +33,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý bảng giá.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy toàn bộ 12 quy tắc giá vé trong bảng price_rules
- * Endpoint: GET /api/admin/prices.php?action=list
- * ----------------------------------------------------------------------------
- */
+// Lấy danh sách quy tắc giá vé
 function handleAdminListPrices(): void
 {
     requireMethod('GET');
@@ -65,13 +59,7 @@ function handleAdminListPrices(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Cập nhật bảng giá vé trong 1 Transaction
- * Endpoint: POST /api/admin/prices.php?action=update
- * Body JSON: {"rules": [{"id": 1, "price": 55000}, ...]}
- * ----------------------------------------------------------------------------
- */
+// Cập nhật bảng giá vé trong 1 transaction
 function handleAdminUpdatePrices(): void
 {
     requireMethod('POST');

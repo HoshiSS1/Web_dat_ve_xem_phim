@@ -5,10 +5,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 
-// Khởi tạo session an toàn ngay từ đầu request
 startSecureSession();
 
-// Đọc tham số action từ URL (?action=...)
 $action = $_GET['action'] ?? 'me';
 
 try {
@@ -40,12 +38,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi không xác định trên máy chủ.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy thông tin người dùng đang đăng nhập & CSRF Token hiện tại
- * Endpoint: GET /api/auth.php?action=me
- * ----------------------------------------------------------------------------
- */
+// Lấy thông tin user đang đăng nhập và CSRF token
 function handleGetCurrentUser(): void
 {
     requireMethod('GET');
@@ -55,26 +48,19 @@ function handleGetCurrentUser(): void
     session_write_close();
 
     sendJson(true, 'Lấy trạng thái phiên làm việc thành công.', [
-        'user'       => $user, // Sẽ là null nếu chưa đăng nhập (Khách)
+        'user'       => $user,
         'csrf_token' => $csrfToken,
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Xử lý Đăng ký tài khoản Thành viên mới
- * Endpoint: POST /api/auth.php?action=register
- * ----------------------------------------------------------------------------
- */
+// Xử lý đăng ký tài khoản thành viên mới
 function handleRegister(): void
 {
     requireMethod('POST');
 
-    // Bước 1: Đọc dữ liệu JSON từ client và kiểm tra CSRF Token
     $input = getJsonInput();
     verifyCsrfToken($input);
 
-    // Bước 2: Lấy và làm sạch dữ liệu đầu vào
     $fullName        = cleanInput($input['full_name'] ?? '');
     $email           = strtolower(cleanInput($input['email'] ?? ''));
     $phoneRaw        = cleanInput($input['phone'] ?? '');
@@ -82,9 +68,7 @@ function handleRegister(): void
     $password        = (string)($input['password'] ?? '');
     $passwordConfirm = (string)($input['password_confirm'] ?? '');
 
-    // Bước 3: Kiểm tra dữ liệu đầu vào ở phía Server (Server-side Validation)
-    // Tại sao làm vậy: Kiểm tra ở JavaScript (Client) có thể bị vượt qua dễ dàng
-    // bằng Postman, cURL hoặc F12 DevTools. Do đó Server bắt buộc phải kiểm tra lại toàn bộ!
+    // Kiểm tra hợp lệ dữ liệu đầu vào
     $errors = [];
 
     if (mb_strlen($fullName) < 2 || mb_strlen($fullName) > 100) {
@@ -95,7 +79,6 @@ function handleRegister(): void
         $errors['email'] = 'Địa chỉ email không đúng định dạng (VD: tenban@gmail.com).';
     }
 
-    // Kiểm tra số điện thoại Việt Nam (đúng 10 chữ số, bắt đầu bằng số 0)
     if (!preg_match('/^0[0-9]{9}$/', $phone)) {
         $errors['phone'] = 'Số điện thoại phải gồm đúng 10 chữ số (bắt đầu bằng số 0, VD: 0905123456).';
     }
@@ -109,12 +92,11 @@ function handleRegister(): void
     }
 
     if (!empty($errors)) {
-        // Trả về thông báo lỗi đầu tiên kèm danh sách chi tiết lỗi của từng ô input
         $firstError = reset($errors);
         sendJson(false, $firstError, ['errors' => $errors], 422);
     }
 
-    // Bước 4: Kiểm tra xem địa chỉ email này đã tồn tại trong CSDL chưa (Dùng Prepared Statement)
+    // Kiểm tra email trùng lặp
     $pdo = getDB();
     $checkStmt = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
     $checkStmt->execute([':email' => $email]);
@@ -125,20 +107,9 @@ function handleRegister(): void
         ], 409);
     }
 
-    // ========================================================================
-    // GIẢI THÍCH KỸ THUẬT: TẠI SAO DÙNG password_hash() MÀ KHÔNG DÙNG MD5/SHA1?
-    // ========================================================================
-    // Bước 5: Băm mật khẩu bằng password_hash($password, PASSWORD_DEFAULT)
-    // - MD5 và SHA1 là hàm băm tốc độ rất nhanh và không có "muối" (salt), nên kẻ tấn công
-    //   có thể dùng bảng tra cứu sẵn (Rainbow Table) hoặc GPU dò hàng tỷ mật khẩu/giây.
-    // - password_hash() sử dụng thuật toán Bcrypt:
-    //   (1) Tự động sinh một chuỗi muối ngẫu nhiên (Random Salt) dài 22 ký tự cho MỖI người dùng.
-    //       Hai người đặt cùng mật khẩu "123456" sẽ ra 2 chuỗi hash hoàn toàn khác nhau!
-    //   (2) Có hệ số chi phí tính toán (cost factor = 10) làm chậm quá trình băm một cách có chủ đích,
-    //       khiến tấn công vét cạn (Brute-force) trở nên bất khả thi.
+    // Băm mật khẩu và tạo tài khoản mới
     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-    // Bước 6: Lưu tài khoản mới vào bảng users với vai trò mặc định là 'member'
     $insertStmt = $pdo->prepare('
         INSERT INTO users (full_name, email, phone, password_hash, role, is_active)
         VALUES (:full_name, :email, :phone, :password_hash, :role, 1)
@@ -153,7 +124,7 @@ function handleRegister(): void
 
     $newUserId = (int)$pdo->lastInsertId();
 
-    // Bước 7: Tự động đăng nhập ngay cho thành viên vừa đăng ký (có gọi session_regenerate_id)
+    // Đăng nhập ngay sau khi đăng ký
     $userRow = [
         'id'        => $newUserId,
         'full_name' => $fullName,
@@ -170,24 +141,17 @@ function handleRegister(): void
     ], 201);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Xử lý Đăng nhập
- * Endpoint: POST /api/auth.php?action=login
- * ----------------------------------------------------------------------------
- */
+// Xử lý đăng nhập
 function handleLogin(): void
 {
     requireMethod('POST');
 
-    // Bước 1: Đọc dữ liệu đầu vào và kiểm tra CSRF Token
     $input = getJsonInput();
     verifyCsrfToken($input);
 
     $email    = strtolower(cleanInput($input['email'] ?? ''));
     $password = (string)($input['password'] ?? '');
 
-    // Bước 2: Kiểm tra dữ liệu đầu vào cơ bản
     $errors = [];
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Vui lòng nhập địa chỉ email hợp lệ.';
@@ -199,7 +163,7 @@ function handleLogin(): void
         sendJson(false, reset($errors), ['errors' => $errors], 422);
     }
 
-    // Bước 3: Tìm người dùng theo email bằng Prepared Statement (Chống SQL Injection)
+    // Tra cứu tài khoản theo email và xác thực mật khẩu
     $pdo = getDB();
     $stmt = $pdo->prepare('
         SELECT id, full_name, email, phone, password_hash, role, is_active
@@ -210,25 +174,15 @@ function handleLogin(): void
     $stmt->execute([':email' => $email]);
     $userRow = $stmt->fetch();
 
-    // Bước 4: Kiểm tra mật khẩu bằng hàm password_verify()
-    // Tại sao làm vậy: Vì password_hash() tạo ra chuỗi chứa cả thuật toán, cost và salt ngẫu nhiên,
-    // nên ta không thể tự băm lại rồi so sánh ==, mà phải dùng password_verify($password, $hash)
-    // để PHP tự tách salt từ $hash ra kiểm tra.
-    // LƯU Ý BẢO MẬT: Trả về chung 1 thông báo "Email hoặc mật khẩu không chính xác" để kẻ tấn công
-    // không dò được email nào có tồn tại hay không (Chống User Enumeration).
     if (!$userRow || !password_verify($password, (string)$userRow['password_hash'])) {
         sendJson(false, 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.', [], 401);
     }
 
-    // Bước 5: Kiểm tra xem tài khoản có đang hoạt động không
     if ((int)$userRow['is_active'] !== 1) {
         sendJson(false, 'Tài khoản của bạn hiện đang tạm khóa. Vui lòng liên hệ quản trị viên hệ thống.', [], 403);
     }
 
-    // Bước 6: Thiết lập Session đăng nhập (Bên trong hàm này có gọi session_regenerate_id(true))
     $safeUser = loginUserSession($userRow);
-
-    // Bước 7: Điều hướng thông minh tùy theo vai trò (Admin vào trang quản trị, Member về trang chủ)
     $redirectUrl = ($safeUser['role'] === 'admin') ? '../admin/index.html' : 'index.html';
 
     sendJson(true, 'Đăng nhập thành công! Xin chào ' . $safeUser['full_name'] . '.', [
@@ -238,24 +192,16 @@ function handleLogin(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 4: Xử lý Đăng xuất
- * Endpoint: POST /api/auth.php?action=logout
- * ----------------------------------------------------------------------------
- */
+// Xử lý đăng xuất và hủy phiên làm việc
 function handleLogout(): void
 {
     requireMethod('POST');
 
-    // Bước 1: Kiểm tra CSRF Token để ngăn kẻ xấu gắn thẻ <img> hoặc form ẩn ép người dùng đăng xuất
     $input = getJsonInput();
     verifyCsrfToken($input);
 
-    // Bước 2: Xóa toàn bộ biến trong mảng $_SESSION
     $_SESSION = [];
 
-    // Bước 3: Xóa Cookie PHPSESSID trên trình duyệt của người dùng
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();
         setcookie(
@@ -269,10 +215,9 @@ function handleLogout(): void
         );
     }
 
-    // Bước 4: Hủy hoàn toàn Session trên máy chủ
     session_destroy();
 
-    // Bước 5: Khởi tạo một phiên Khách mới và cấp CSRF token mới để người dùng có thể đăng nhập lại ngay
+    // Tạo lại phiên khách và cấp CSRF token mới
     startSecureSession();
     $newCsrfToken = getCsrfToken();
 

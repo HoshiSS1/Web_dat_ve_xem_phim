@@ -5,7 +5,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth.php';
 
-// Kiểm tra quyền Admin ở phía Server
 requireAdmin();
 
 $action = $_GET['action'] ?? 'list';
@@ -42,12 +41,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi quản lý suất chiếu.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy danh sách suất chiếu (Có thể lọc theo ngày hoặc theo phim)
- * Endpoint: GET /api/admin/showtimes.php?action=list
- * ----------------------------------------------------------------------------
- */
+// Lấy danh sách suất chiếu kèm số ghế đã bán
 function handleAdminListShowtimes(): void
 {
     requireMethod('GET');
@@ -95,12 +89,7 @@ function handleAdminListShowtimes(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Thêm mới hoặc Cập nhật suất chiếu (Có CHẶN TRÙNG GIỜ PHÒNG CHIẾU)
- * Endpoint: POST /api/admin/showtimes.php?action=save
- * ----------------------------------------------------------------------------
- */
+// Thêm mới hoặc cập nhật suất chiếu (chặn trùng giờ cùng phòng)
 function handleAdminSaveShowtime(): void
 {
     requireMethod('POST');
@@ -183,8 +172,7 @@ function handleAdminSaveShowtime(): void
         }
     }
 
-    // Bước 1: Lấy thời lượng phim (duration_minutes) để tự động tính giờ kết thúc (end_time)
-    // Cộng thêm 15 phút dọn vệ sinh phòng chiếu giữa 2 suất liên tiếp
+    // Lấy thời lượng phim và tính giờ kết thúc (+15 phút dọn phòng)
     $movieStmt = $pdo->prepare('SELECT title, duration_minutes, status FROM movies WHERE id = :id LIMIT 1');
     $movieStmt->execute([':id' => $movieId]);
     $movie = $movieStmt->fetch();
@@ -205,17 +193,7 @@ function handleAdminSaveShowtime(): void
     $formattedStart = date('Y-m-d H:i:s', $startTs);
     $formattedEnd   = date('Y-m-d H:i:s', $endTs);
 
-    // ========================================================================
-    // GIẢI THÍCH THUẬT TOÁN CHẶN TRÙNG GIỜ TRONG CÙNG MỘT PHÒNG CHIẾU:
-    // ========================================================================
-    // Bước 2: Hai khoảng thời gian [Start_Mới, End_Mới] và [Start_Cũ, End_Cũ]
-    //         trong cùng một phòng (room_id) sẽ giao nhau (trùng lịch) khi và chỉ khi:
-    //         (Start_Mới < End_Cũ) VÀ (End_Mới > Start_Cũ)
-    // Tại sao làm vậy: Công thức toán học này bao quát cả 4 trường hợp trùng:
-    //   1. Suất mới bắt đầu giữa chừng suất cũ.
-    //   2. Suất mới kết thúc giữa chừng suất cũ.
-    //   3. Suất mới nằm gọn bên trong suất cũ.
-    //   4. Suất mới bao trùm toàn bộ suất cũ.
+    // Kiểm tra trùng khung giờ trong cùng phòng chiếu
     if ($status === 'scheduled') {
         $overlapSql = "
             SELECT
@@ -256,7 +234,7 @@ function handleAdminSaveShowtime(): void
         }
     }
 
-    // Bước 3: Lưu suất chiếu vào CSDL
+    // Lưu suất chiếu vào CSDL
     if ($id > 0) {
         $stmt = $pdo->prepare("
             UPDATE showtimes
@@ -303,12 +281,7 @@ function handleAdminSaveShowtime(): void
     ], 201);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Xóa hoặc Hủy suất chiếu
- * Endpoint: POST /api/admin/showtimes.php?action=delete
- * ----------------------------------------------------------------------------
- */
+// Xóa hoặc hủy suất chiếu (chuyển sang cancelled nếu đã có vé đặt)
 function handleAdminDeleteShowtime(): void
 {
     requireMethod('POST');

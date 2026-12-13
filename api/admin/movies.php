@@ -5,7 +5,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth.php';
 
-// Bước bảo mật bắt buộc: Kiểm tra quyền Quản trị viên (role === 'admin') ở phía Server!
 requireAdmin();
 
 $action = $_GET['action'] ?? 'list';
@@ -38,12 +37,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý quản lý phim.', [], 500);
 }
 
-/**
- * Tạo chuỗi slug không dấu từ tên phim tiếng Việt
- *
- * @param string $text Chuỗi tiếng Việt
- * @return string Chuỗi slug (VD: "mat-ma-cau-rong")
- */
+// Tạo chuỗi slug không dấu từ tên phim
 function createVietnameseSlug(string $text): string
 {
     $search = [
@@ -63,29 +57,18 @@ function createVietnameseSlug(string $text): string
     return trim((string)$str, '-') ?: ('movie-' . time());
 }
 
-/**
- * Kiểm tra và lưu file ảnh Poster được upload lên từ Form Quản trị
- *
- * @param array $fileInfo Mảng $_FILES['poster_file']
- * @return string Đường dẫn ảnh tương đối để lưu vào CSDL (VD: 'assets/images/posters/poster_...jpg')
- */
+// Kiểm tra và lưu ảnh poster tải lên (JPG, PNG, WebP tối đa 2 MB)
 function handlePosterUpload(array $fileInfo): string
 {
-    // Bước 1: Kiểm tra mã lỗi upload của PHP
     if (($fileInfo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         sendJson(false, 'Tải file poster lên máy chủ thất bại (Mã lỗi: ' . ($fileInfo['error'] ?? -1) . ').', [], 400);
     }
 
-    // Bước 2: Kiểm tra kích thước file (Giới hạn tối đa 2MB = 2 * 1024 * 1024 bytes)
-    // Tại sao làm vậy: Chống người dùng tải ảnh quá nặng làm đầy ổ cứng máy chủ hoặc treo trình duyệt.
     $maxSizeBytes = 2 * 1024 * 1024;
     if (($fileInfo['size'] ?? 0) > $maxSizeBytes || ($fileInfo['size'] ?? 0) <= 0) {
         sendJson(false, 'Kích thước ảnh Poster không hợp lệ (Tối đa cho phép 2MB).', [], 422);
     }
 
-    // Bước 3: Kiểm tra định dạng thực sự của file bằng finfo (Đọc chữ ký byte của file - Magic Bytes)
-    // Tại sao làm vậy: Nếu chỉ kiểm tra đuôi file (.jpg) hoặc $_FILES['type'], kẻ tấn công có thể
-    // đổi tên file mã độc "shell.php" thành "shell.jpg" để tải lên máy chủ!
     $tmpPath = (string)$fileInfo['tmp_name'];
     $finfo = new finfo(FILEINFO_MIME_TYPE);
     $realMimeType = $finfo->file($tmpPath);
@@ -100,7 +83,6 @@ function handlePosterUpload(array $fileInfo): string
         sendJson(false, 'Định dạng file không được hỗ trợ! Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP.', [], 422);
     }
 
-    // Bước 4: Tạo tên file ngẫu nhiên an toàn và di chuyển vào thư mục public/assets/img/posters/
     $extension = $allowedMimeMap[$realMimeType];
     $newFileName = sprintf('poster_%s_%s.%s', date('YmdHis'), bin2hex(random_bytes(4)), $extension);
     $uploadDir = __DIR__ . '/../../public/assets/img/posters';
@@ -117,12 +99,7 @@ function handlePosterUpload(array $fileInfo): string
     return 'assets/img/posters/' . $newFileName;
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy toàn bộ danh sách phim cho Admin (Kể cả phim ngừng chiếu 'ended')
- * Endpoint: GET /api/admin/movies.php?action=list
- * ----------------------------------------------------------------------------
- */
+// Lấy toàn bộ danh sách phim cho trang quản trị
 function handleAdminListMovies(): void
 {
     requireMethod('GET');
@@ -151,12 +128,7 @@ function handleAdminListMovies(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Thêm mới hoặc Cập nhật thông tin phim (Có hỗ trợ Upload Poster)
- * Endpoint: POST /api/admin/movies.php?action=save
- * ----------------------------------------------------------------------------
- */
+// Thêm mới hoặc cập nhật thông tin phim
 function handleAdminSaveMovie(): void
 {
     requireMethod('POST');
@@ -219,8 +191,7 @@ function handleAdminSaveMovie(): void
     $pdo = getDB();
 
     if ($id > 0) {
-        // Trường hợp CẬP NHẬT phim hiện có
-        // Lấy poster_url và trailer_url cũ trong CSDL nếu người dùng không tải/nhập mới
+        // Cập nhật phim hiện có
         $oldStmt = $pdo->prepare('SELECT poster_url, trailer_url FROM movies WHERE id = :id LIMIT 1');
         $oldStmt->execute([':id' => $id]);
         $oldMovie = $oldStmt->fetch();
@@ -268,7 +239,7 @@ function handleAdminSaveMovie(): void
         sendJson(true, "Đã cập nhật thông tin phim \"{$title}\" thành công!", ['movie_id' => $id]);
     }
 
-    // Trường hợp THÊM MỚI phim
+    // Thêm phim mới
     if ($finalPosterUrl === '') {
         $finalPosterUrl = 'assets/img/no-poster.png';
     }
@@ -305,12 +276,7 @@ function handleAdminSaveMovie(): void
     sendJson(true, "Đã thêm bộ phim mới \"{$title}\" thành công!", ['movie_id' => $newId], 201);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Xóa bộ phim (Chỉ cho phép xóa nếu chưa có vé đã bán thuộc phim đó)
- * Endpoint: POST /api/admin/movies.php?action=delete
- * ----------------------------------------------------------------------------
- */
+// Xóa phim hoặc chuyển sang ngừng chiếu nếu đã có vé bán
 function handleAdminDeleteMovie(): void
 {
     requireMethod('POST');

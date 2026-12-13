@@ -5,7 +5,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth.php';
 
-// Kiểm tra quyền Admin ở phía Server
 requireAdmin();
 
 $action = $_GET['action'] ?? 'list';
@@ -41,19 +40,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý phòng chiếu.', [], 500);
 }
 
-/**
- * Tự động tạo lại sơ đồ ghế vật lý cho phòng chiếu dựa theo số hàng (totalRows) và số cột (totalCols).
- * Quy tắc phân hạng ghế tự động:
- *   - 2 hàng đầu (A, B)    : 'standard' (Ghế Thường)
- *   - Hàng cuối cùng       : 'couple'   (Ghế Đôi)
- *   - Các hàng ở giữa      : 'vip'      (Ghế VIP)
- *
- * @param PDO $pdo       Đối tượng kết nối PDO
- * @param int $roomId    Mã phòng chiếu
- * @param int $totalRows Tổng số hàng ghế (3..12)
- * @param int $totalCols Tổng số ghế mỗi hàng (4..16)
- * @return void
- */
+// Sinh sơ đồ ghế cho phòng (2 hàng đầu thường, hàng cuối đôi, còn lại VIP)
 function generateRoomSeats(PDO $pdo, int $roomId, int $totalRows, int $totalCols): void
 {
     $insertStmt = $pdo->prepare("
@@ -85,12 +72,7 @@ function generateRoomSeats(PDO $pdo, int $roomId, int $totalRows, int $totalCols
     }
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy danh sách các phòng chiếu kèm số lượng ghế thực tế
- * Endpoint: GET /api/admin/rooms.php?action=list
- * ----------------------------------------------------------------------------
- */
+// Lấy danh sách phòng chiếu kèm số lượng ghế theo loại
 function handleAdminListRooms(): void
 {
     requireMethod('GET');
@@ -126,12 +108,7 @@ function handleAdminListRooms(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Thêm mới hoặc Cập nhật phòng chiếu
- * Endpoint: POST /api/admin/rooms.php?action=save
- * ----------------------------------------------------------------------------
- */
+// Thêm mới hoặc cập nhật thông tin phòng chiếu
 function handleAdminSaveRoom(): void
 {
     requireMethod('POST');
@@ -267,12 +244,7 @@ function handleAdminSaveRoom(): void
     );
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Xóa phòng chiếu (Nếu chưa có vé đặt)
- * Endpoint: POST /api/admin/rooms.php?action=delete
- * ----------------------------------------------------------------------------
- */
+// Xóa phòng chiếu (chỉ cho phép khi chưa có vé bán)
 function handleAdminDeleteRoom(): void
 {
     requireMethod('POST');

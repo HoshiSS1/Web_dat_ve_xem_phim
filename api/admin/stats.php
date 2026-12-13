@@ -5,7 +5,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth.php';
 
-// Kiểm tra quyền Admin ở phía Server
 requireAdmin();
 
 requireMethod('GET');
@@ -33,17 +32,12 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý thống kê.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Thống kê tổng quan Dashboard + Doanh thu theo ngày + Doanh thu theo phim
- * Endpoint: GET /api/admin/stats.php?action=overview
- * ----------------------------------------------------------------------------
- */
+// Thống kê tổng quan Dashboard, doanh thu theo ngày và theo phim
 function handleAdminStatsOverview(): void
 {
     $pdo = getDB();
 
-    // Bước 1: Tính các chỉ số KPI tổng quan trên toàn hệ thống
+    // Chỉ số KPI tổng quan
     $kpiSql = "
         SELECT
             COALESCE(SUM(CASE WHEN status = 'paid' THEN total_amount ELSE 0 END), 0) AS total_revenue,
@@ -56,7 +50,7 @@ function handleAdminStatsOverview(): void
     ";
     $kpi = $pdo->query($kpiSql)->fetch();
 
-    // Bước 2: Thống kê doanh thu theo ngày chiếu (hoặc ngày đặt) của các đơn vé hợp lệ (status = 'paid')
+    // Doanh thu theo ngày chiếu
     $dailyStmt = $pdo->query("
         SELECT
             DATE(st.start_time) AS report_date,
@@ -78,7 +72,7 @@ function handleAdminStatsOverview(): void
     }
     unset($d);
 
-    // Bước 3: Thống kê doanh thu và số vé bán theo từng bộ phim (Top phim doanh thu cao nhất)
+    // Doanh thu và số vé bán theo từng phim
     $movieStatsStmt = $pdo->query("
         SELECT
             m.id AS movie_id,
@@ -130,12 +124,7 @@ function handleAdminStatsOverview(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Lấy danh sách Vé đã bán có bộ lọc theo Ngày chiếu, theo Phim, theo Trạng thái
- * Endpoint: GET /api/admin/stats.php?action=bookings&date=...&movie_id=...&status=...
- * ----------------------------------------------------------------------------
- */
+// Lấy danh sách vé đã bán theo bộ lọc ngày, phim, trạng thái
 function handleAdminListBookings(): void
 {
     $pdo = getDB();

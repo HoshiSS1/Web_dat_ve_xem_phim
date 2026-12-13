@@ -31,7 +31,7 @@ ALTER TABLE movies        AUTO_INCREMENT = 1;
 ALTER TABLE users         AUTO_INCREMENT = 1;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- database/seed.sql
+-- Dữ liệu tài khoản mẫu
 INSERT INTO users (id, full_name, email, phone, password_hash, role, is_active) VALUES
 (1, 'Quản Trị Viên CineGo', 'admin@cinego.vn', '0905000111', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'admin', 1),
 (2, 'Nguyễn Minh Hưng', 'minhhung@cinego.vn', '0905123456', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
@@ -42,7 +42,7 @@ INSERT INTO users (id, full_name, email, phone, password_hash, role, is_active) 
 (7, 'Đặng Tuấn Kiệt', 'tuankiet@cinego.vn', '0978567890', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1),
 (8, 'Hoàng Ngọc Ánh', 'ngocanh@cinego.vn', '0906678901', '$2y$10$OKywlpnXrRnG/6h4ufK0OOWAVhbMwd2ed9V/Zs9nCcDRREbZ1UJii', 'member', 1);
 
--- database/seed.sql
+-- Dữ liệu phim mẫu
 INSERT INTO movies (id, title, slug, genre, duration_minutes, director, cast_members, age_rating, description, poster_url, trailer_url, release_date, status) VALUES
 (1, 'Đêm Sao Rơi', 'dem-sao-roi', 'Giả tưởng', 118, 'Lê Hoàng Nam', 'Thanh Tú, Quốc Trường, Minh Dự', 'T13',
  'Cô gái trẻ đứng trên ngọn đồi lộng gió ngắm nhìn bầu trời đêm tím xanh đầy sao băng rơi. Mỗi vì sao vụt qua lại đánh thức những mảnh ký ức lấp lánh tưởng chừng đã tan biến trong gió.',
@@ -104,73 +104,54 @@ INSERT INTO movies (id, title, slug, genre, duration_minutes, director, cast_mem
  'Cậu bé học việc sửa đồng hồ vô tình đánh thức chiếc la bàn cổ dẫn tới thành phố lơ lửng ẩn sau tầng mây. Cùng cô bạn phi công tập sự và chú robot hậu đậu, cậu phải ngăn chặn âm mưu đánh cắp nguồn năng lượng giữ cho cả thành phố không rơi xuống mặt đất.',
  'assets/img/posters/movie15.png', NULL, DATE_ADD(CURDATE(), INTERVAL 12 DAY), 'coming_soon');
 
--- database/seed.sql
+-- Dữ liệu phòng chiếu mẫu
 INSERT INTO rooms (id, name, total_rows, total_cols, screen_type, status) VALUES
 (1, 'Phòng 01 - Hàn Giang', 6, 8, '2D Tiêu chuẩn', 'active'),
 (2, 'Phòng 02 - Sơn Trà', 6, 10, '2D Màn hình lớn', 'active'),
 (3, 'Phòng 03 - Mỹ Khê', 6, 6, 'Phòng chiếu VIP', 'active'),
 (4, 'Phòng 04 - Ngũ Hành Sơn', 6, 8, '2D Tiêu chuẩn', 'active');
 
--- database/seed.sql
-
--- 4.1. Phòng 01 (6 hàng A-F x 8 cột = 48 ghế)
+-- Dữ liệu sơ đồ ghế theo phòng
+-- Phòng 01 (6x8 = 48 ghế)
 INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
--- Hàng A (Thường)
 (1,'A',1,'A1','standard'),(1,'A',2,'A2','standard'),(1,'A',3,'A3','standard'),(1,'A',4,'A4','standard'),
 (1,'A',5,'A5','standard'),(1,'A',6,'A6','standard'),(1,'A',7,'A7','standard'),(1,'A',8,'A8','standard'),
--- Hàng B (Thường)
 (1,'B',1,'B1','standard'),(1,'B',2,'B2','standard'),(1,'B',3,'B3','standard'),(1,'B',4,'B4','standard'),
 (1,'B',5,'B5','standard'),(1,'B',6,'B6','standard'),(1,'B',7,'B7','standard'),(1,'B',8,'B8','standard'),
--- Hàng C (VIP)
 (1,'C',1,'C1','vip'),(1,'C',2,'C2','vip'),(1,'C',3,'C3','vip'),(1,'C',4,'C4','vip'),
 (1,'C',5,'C5','vip'),(1,'C',6,'C6','vip'),(1,'C',7,'C7','vip'),(1,'C',8,'C8','vip'),
--- Hàng D (VIP)
 (1,'D',1,'D1','vip'),(1,'D',2,'D2','vip'),(1,'D',3,'D3','vip'),(1,'D',4,'D4','vip'),
 (1,'D',5,'D5','vip'),(1,'D',6,'D6','vip'),(1,'D',7,'D7','vip'),(1,'D',8,'D8','vip'),
--- Hàng E (VIP)
 (1,'E',1,'E1','vip'),(1,'E',2,'E2','vip'),(1,'E',3,'E3','vip'),(1,'E',4,'E4','vip'),
 (1,'E',5,'E5','vip'),(1,'E',6,'E6','vip'),(1,'E',7,'E7','vip'),(1,'E',8,'E8','vip'),
--- Hàng F (Ghế Đôi - Couple)
 (1,'F',1,'F1','couple'),(1,'F',2,'F2','couple'),(1,'F',3,'F3','couple'),(1,'F',4,'F4','couple'),
 (1,'F',5,'F5','couple'),(1,'F',6,'F6','couple'),(1,'F',7,'F7','couple'),(1,'F',8,'F8','couple');
 
--- 4.2. Phòng 02 (6 hàng A-F x 10 cột = 60 ghế)
+-- Phòng 02 (6x10 = 60 ghế)
 INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
--- Hàng A (Thường)
 (2,'A',1,'A1','standard'),(2,'A',2,'A2','standard'),(2,'A',3,'A3','standard'),(2,'A',4,'A4','standard'),(2,'A',5,'A5','standard'),
 (2,'A',6,'A6','standard'),(2,'A',7,'A7','standard'),(2,'A',8,'A8','standard'),(2,'A',9,'A9','standard'),(2,'A',10,'A10','standard'),
--- Hàng B (Thường)
 (2,'B',1,'B1','standard'),(2,'B',2,'B2','standard'),(2,'B',3,'B3','standard'),(2,'B',4,'B4','standard'),(2,'B',5,'B5','standard'),
 (2,'B',6,'B6','standard'),(2,'B',7,'B7','standard'),(2,'B',8,'B8','standard'),(2,'B',9,'B9','standard'),(2,'B',10,'B10','standard'),
--- Hàng C (VIP)
 (2,'C',1,'C1','vip'),(2,'C',2,'C2','vip'),(2,'C',3,'C3','vip'),(2,'C',4,'C4','vip'),(2,'C',5,'C5','vip'),
 (2,'C',6,'C6','vip'),(2,'C',7,'C7','vip'),(2,'C',8,'C8','vip'),(2,'C',9,'C9','vip'),(2,'C',10,'C10','vip'),
--- Hàng D (VIP)
 (2,'D',1,'D1','vip'),(2,'D',2,'D2','vip'),(2,'D',3,'D3','vip'),(2,'D',4,'D4','vip'),(2,'D',5,'D5','vip'),
 (2,'D',6,'D6','vip'),(2,'D',7,'D7','vip'),(2,'D',8,'D8','vip'),(2,'D',9,'D9','vip'),(2,'D',10,'D10','vip'),
--- Hàng E (VIP)
 (2,'E',1,'E1','vip'),(2,'E',2,'E2','vip'),(2,'E',3,'E3','vip'),(2,'E',4,'E4','vip'),(2,'E',5,'E5','vip'),
 (2,'E',6,'E6','vip'),(2,'E',7,'E7','vip'),(2,'E',8,'E8','vip'),(2,'E',9,'E9','vip'),(2,'E',10,'E10','vip'),
--- Hàng F (Ghế Đôi - Couple)
 (2,'F',1,'F1','couple'),(2,'F',2,'F2','couple'),(2,'F',3,'F3','couple'),(2,'F',4,'F4','couple'),(2,'F',5,'F5','couple'),
 (2,'F',6,'F6','couple'),(2,'F',7,'F7','couple'),(2,'F',8,'F8','couple'),(2,'F',9,'F9','couple'),(2,'F',10,'F10','couple');
 
--- 4.3. Phòng 03 (6 hàng A-F x 6 cột = 36 ghế)
+-- Phòng 03 (6x6 = 36 ghế)
 INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
--- Hàng A (Thường)
 (3,'A',1,'A1','standard'),(3,'A',2,'A2','standard'),(3,'A',3,'A3','standard'),(3,'A',4,'A4','standard'),(3,'A',5,'A5','standard'),(3,'A',6,'A6','standard'),
--- Hàng B (Thường)
 (3,'B',1,'B1','standard'),(3,'B',2,'B2','standard'),(3,'B',3,'B3','standard'),(3,'B',4,'B4','standard'),(3,'B',5,'B5','standard'),(3,'B',6,'B6','standard'),
--- Hàng C (VIP)
 (3,'C',1,'C1','vip'),(3,'C',2,'C2','vip'),(3,'C',3,'C3','vip'),(3,'C',4,'C4','vip'),(3,'C',5,'C5','vip'),(3,'C',6,'C6','vip'),
--- Hàng D (VIP)
 (3,'D',1,'D1','vip'),(3,'D',2,'D2','vip'),(3,'D',3,'D3','vip'),(3,'D',4,'D4','vip'),(3,'D',5,'D5','vip'),(3,'D',6,'D6','vip'),
--- Hàng E (VIP)
 (3,'E',1,'E1','vip'),(3,'E',2,'E2','vip'),(3,'E',3,'E3','vip'),(3,'E',4,'E4','vip'),(3,'E',5,'E5','vip'),(3,'E',6,'E6','vip'),
--- Hàng F (Ghế Đôi - Couple)
 (3,'F',1,'F1','couple'),(3,'F',2,'F2','couple'),(3,'F',3,'F3','couple'),(3,'F',4,'F4','couple'),(3,'F',5,'F5','couple'),(3,'F',6,'F6','couple');
 
--- 4.4. Phòng 04 (6 hàng A-F x 8 cột = 48 ghế, thêm sau cùng để giữ nguyên seat_id 1..144)
+-- Phòng 04 (6x8 = 48 ghế)
 INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
 (4,'A',1,'A1','standard'),(4,'A',2,'A2','standard'),(4,'A',3,'A3','standard'),(4,'A',4,'A4','standard'),
 (4,'A',5,'A5','standard'),(4,'A',6,'A6','standard'),(4,'A',7,'A7','standard'),(4,'A',8,'A8','standard'),
@@ -185,7 +166,7 @@ INSERT INTO seats (room_id, seat_row, seat_col, seat_code, seat_type) VALUES
 (4,'F',1,'F1','couple'),(4,'F',2,'F2','couple'),(4,'F',3,'F3','couple'),(4,'F',4,'F4','couple'),
 (4,'F',5,'F5','couple'),(4,'F',6,'F6','couple'),(4,'F',7,'F7','couple'),(4,'F',8,'F8','couple');
 
--- database/seed.sql
+-- Dữ liệu bảng giá vé mẫu
 INSERT INTO price_rules (seat_type, time_slot, price, description) VALUES
 -- Ghế Thường (standard)
 ('standard', 'morning',    55000.00, 'Ghế Thường - Suất Sáng (Trước 12h, T2-T6)'),
@@ -203,7 +184,7 @@ INSERT INTO price_rules (seat_type, time_slot, price, description) VALUES
 ('couple',   'evening',   175000.00, 'Ghế Đôi - Suất Tối (Sau 17h, T2-T6)'),
 ('couple',   'weekend',   190000.00, 'Ghế Đôi - Cuối tuần (Thứ 7, Chủ Nhật)');
 
--- database/seed.sql
+-- Dữ liệu suất chiếu mẫu
 INSERT INTO showtimes (id, movie_id, room_id, start_time, end_time, base_price, status) VALUES
 -- 1 Suất chiếu đã qua (hôm qua) -> dùng để kiểm tra yêu cầu "Suất chiếu đã qua tự ẩn"
 (1, 1, 1, TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '19:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '21:00:00'), 65000.00, 'scheduled'),
@@ -260,7 +241,7 @@ INSERT INTO showtimes (id, movie_id, room_id, start_time, end_time, base_price, 
 (36, 12, 3, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '14:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '15:45:00'), 65000.00, 'scheduled'),
 (37, 13, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '19:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '21:40:00'), 65000.00, 'scheduled');
 
--- database/seed.sql
+-- Dữ liệu đơn đặt vé mẫu
 INSERT INTO bookings (id, booking_code, user_id, showtime_id, seat_snapshot, total_amount, payment_method, status, booked_at) VALUES
 (1, 'CG-DEMO-0001', 2, 7, 'C4, C5', 140000.00, 'SIMULATED_QR', 'paid', NOW());
 

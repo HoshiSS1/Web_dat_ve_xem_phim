@@ -34,28 +34,21 @@ try {
     sendJson(false, 'Đã xảy ra lỗi trên máy chủ khi xử lý thông tin phim.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy danh sách phim (Hỗ trợ lọc theo trạng thái, từ khóa, độ tuổi)
- * Endpoint: GET /api/movies.php?action=list&status=all&q=...&age_rating=...
- * ----------------------------------------------------------------------------
- */
+// Lấy danh sách phim kèm bộ lọc trạng thái, từ khóa, độ tuổi và phân trang
 function handleListMovies(): void
 {
     $pdo = getDB();
 
-    // Bước 1: Đọc và kiểm tra các tham số lọc và phân trang từ URL
     $status    = cleanInput($_GET['status'] ?? 'all');
     $keyword   = cleanInput($_GET['q'] ?? '');
     $ageRating = cleanInput($_GET['age_rating'] ?? '');
     $page      = max(1, (int)($_GET['page'] ?? 1));
-    $limit     = (int)($_GET['limit'] ?? 0); // 0 = trả toàn bộ (dùng cho trang chủ)
+    $limit     = (int)($_GET['limit'] ?? 0);
     if ($limit > 50) {
         $limit = 50;
     }
 
-    // Bước 2: Xây dựng mệnh đề WHERE động nhưng luôn dùng Prepared Statement
-    // Chỉ hiển thị phim đang chiếu (now_showing) hoặc sắp chiếu (coming_soon) cho khách
+    // Chỉ lấy phim đang chiếu hoặc sắp chiếu
     $whereClauses = ["m.status IN ('now_showing', 'coming_soon')"];
     $params = [];
 
@@ -89,7 +82,7 @@ function handleListMovies(): void
 
     $whereSql = implode(' AND ', $whereClauses);
 
-    // Đếm tổng số phim thỏa điều kiện để tính tổng số trang khi có phân trang
+    // Đếm tổng số phim để tính phân trang
     $countStmt = $pdo->prepare("SELECT COUNT(*) FROM movies m WHERE {$whereSql}");
     $countStmt->execute($params);
     $total = (int)$countStmt->fetchColumn();
@@ -105,7 +98,7 @@ function handleListMovies(): void
         $limitSql = " LIMIT {$limit} OFFSET {$offset}";
     }
 
-    // Bước 3: Truy vấn danh sách phim kèm số lượng suất chiếu CHƯA QUA GIỜ (st.start_time > NOW())
+    // Truy vấn danh sách phim kèm số suất chiếu chưa qua giờ
     $sql = "
         SELECT
             m.id,
@@ -140,7 +133,6 @@ function handleListMovies(): void
     $stmt->execute($params);
     $movies = $stmt->fetchAll();
 
-    // Bước 4: Chuẩn hóa kiểu dữ liệu trả về cho Client
     foreach ($movies as &$movie) {
         $movie['id']                       = (int)$movie['id'];
         $movie['duration_minutes']         = (int)$movie['duration_minutes'];
@@ -160,12 +152,7 @@ function handleListMovies(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Lấy thông tin chi tiết 1 bộ phim + các ngày có suất chiếu chưa qua giờ
- * Endpoint: GET /api/movies.php?action=detail&id=1
- * ----------------------------------------------------------------------------
- */
+// Lấy thông tin chi tiết 1 phim và các ngày còn suất chiếu
 function handleMovieDetail(): void
 {
     $pdo = getDB();
@@ -175,7 +162,6 @@ function handleMovieDetail(): void
         sendJson(false, 'Mã phim không hợp lệ.', [], 400);
     }
 
-    // Bước 1: Lấy thông tin chi tiết bộ phim bằng Prepared Statement
     $stmt = $pdo->prepare("
         SELECT
             id, title, slug, genre, duration_minutes, director,
@@ -195,7 +181,7 @@ function handleMovieDetail(): void
     $movie['id']               = (int)$movie['id'];
     $movie['duration_minutes'] = (int)$movie['duration_minutes'];
 
-    // Bước 2: Lấy danh sách các ngày có suất chiếu CHƯA QUA GIỜ (start_time > NOW()) của phim này
+    // Lấy các ngày có suất chiếu chưa qua giờ của phim
     $dateStmt = $pdo->prepare("
         SELECT
             DATE(start_time) AS show_date,

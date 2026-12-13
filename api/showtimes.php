@@ -13,7 +13,7 @@ try {
     $pdo = getDB();
     autoTopUpUpcomingShowtimes($pdo);
 
-    // Bước 1: Tạo danh sách 7 ngày liên tiếp tính từ hôm nay (Dùng cho thanh chọn ngày ở Frontend)
+    // Tạo danh sách 7 ngày liên tiếp từ hôm nay
     $dayNamesVi = [
         1 => 'Thứ 2',
         2 => 'Thứ 3',
@@ -38,25 +38,22 @@ try {
         ];
     }
 
-    // Bước 2: Đọc và kiểm tra tham số lọc date và movie_id
+    // Đọc tham số lọc ngày và phim
     $selectedDate = cleanInput($_GET['date'] ?? date('Y-m-d'));
     $movieId      = filter_input(INPUT_GET, 'movie_id', FILTER_VALIDATE_INT);
 
-    // Kiểm tra định dạng ngày YYYY-MM-DD (hoặc cho phép 'all' khi xem tất cả suất của 1 phim)
     if ($selectedDate !== 'all' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $selectedDate)) {
         sendJson(false, 'Định dạng ngày chiếu không hợp lệ.', [], 400);
     }
 
-    // Bước 3: Tải bảng giá price_rules lên bộ nhớ để tra cứu nhanh theo khung giờ
+    // Nạp bảng giá vé theo khung giờ
     $priceMap = [];
     $priceStmt = $pdo->query('SELECT seat_type, time_slot, price FROM price_rules');
     foreach ($priceStmt->fetchAll() as $rule) {
         $priceMap[$rule['time_slot']][$rule['seat_type']] = (float)$rule['price'];
     }
 
-    // Bước 4: Xây dựng câu truy vấn lấy suất chiếu
-    // QUAN TRỌNG: Điều kiện "st.start_time > NOW()" đảm bảo mọi suất chiếu đã qua giờ
-    //             sẽ tự động biến mất khỏi danh sách của khách hàng!
+    // Chỉ lấy suất chiếu chưa qua giờ, thuộc phòng hoạt động và phim chưa ngừng chiếu
     $whereClauses = [
         "st.status = 'scheduled'",
         "st.start_time > NOW()",
@@ -77,7 +74,7 @@ try {
 
     $whereSql = implode(' AND ', $whereClauses);
 
-    // Bước 5: Truy vấn suất chiếu kèm tổng ghế, số ghế đã đặt, và số ghế đang giữ tạm còn hạn
+    // Truy vấn suất chiếu kèm tổng ghế, số ghế đã đặt và đang giữ tạm
     $sql = "
         SELECT
             st.id AS showtime_id,
@@ -120,7 +117,7 @@ try {
     $stmt->execute($params);
     $rows = $stmt->fetchAll();
 
-    // Bước 6: Bổ sung thông tin khung giờ, giá vé từng loại ghế và số ghế trống còn lại
+    // Tính giá vé và số ghế trống cho từng suất chiếu
     $showtimes = [];
     foreach ($rows as $row) {
         $startTime = (string)$row['start_time'];

@@ -23,7 +23,7 @@ DROP TABLE IF EXISTS movies;
 DROP TABLE IF EXISTS users;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- database/schema.sql
+-- Bảng tài khoản người dùng
 CREATE TABLE users (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã định danh người dùng (Khóa chính)',
     full_name VARCHAR(100) NOT NULL COMMENT 'Họ và tên người dùng',
@@ -39,7 +39,7 @@ CREATE TABLE users (
     INDEX idx_users_role (role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng tài khoản người dùng';
 
--- database/schema.sql
+-- Bảng thông tin phim
 CREATE TABLE movies (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã phim (Khóa chính)',
     title VARCHAR(200) NOT NULL COMMENT 'Tên bộ phim',
@@ -60,7 +60,7 @@ CREATE TABLE movies (
     INDEX idx_movies_status_release (status, release_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng thông tin phim';
 
--- database/schema.sql
+-- Bảng phòng chiếu
 CREATE TABLE rooms (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã phòng chiếu (Khóa chính)',
     name VARCHAR(50) NOT NULL COMMENT 'Tên phòng chiếu (VD: Phòng 01 - Hàn Giang)',
@@ -72,7 +72,7 @@ CREATE TABLE rooms (
     UNIQUE KEY uq_rooms_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng danh sách phòng chiếu';
 
--- database/schema.sql
+-- Bảng sơ đồ ghế theo phòng chiếu
 CREATE TABLE seats (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã ghế vật lý (Khóa chính)',
     room_id INT UNSIGNED NOT NULL COMMENT 'Thuộc phòng chiếu nào (Khóa ngoại tới rooms.id)',
@@ -87,7 +87,7 @@ CREATE TABLE seats (
     CONSTRAINT fk_seats_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng sơ đồ ghế trong từng phòng chiếu';
 
--- database/schema.sql
+-- Bảng lịch suất chiếu
 CREATE TABLE showtimes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã suất chiếu (Khóa chính)',
     movie_id INT UNSIGNED NOT NULL COMMENT 'Mã phim được chiếu (Khóa ngoại tới movies.id)',
@@ -104,7 +104,7 @@ CREATE TABLE showtimes (
     CONSTRAINT fk_showtimes_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng lịch suất chiếu';
 
--- database/schema.sql
+-- Bảng cấu hình giá vé theo loại ghế và khung giờ
 CREATE TABLE price_rules (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã quy tắc giá (Khóa chính)',
     seat_type ENUM('standard', 'vip', 'couple') NOT NULL COMMENT 'Loại ghế áp dụng: thường, VIP, đôi',
@@ -115,7 +115,7 @@ CREATE TABLE price_rules (
     UNIQUE KEY uq_price_seat_slot (seat_type, time_slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng cấu hình giá vé theo loại ghế và khung giờ';
 
--- database/schema.sql
+-- Bảng giữ ghế tạm thời (5 phút)
 CREATE TABLE seat_holds (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã bản ghi giữ ghế (Khóa chính)',
     showtime_id INT UNSIGNED NOT NULL COMMENT 'Suất chiếu đang giữ ghế (Khóa ngoại tới showtimes.id)',
@@ -132,7 +132,7 @@ CREATE TABLE seat_holds (
     CONSTRAINT fk_holds_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng giữ ghế tạm thời 5 phút';
 
--- database/schema.sql
+-- Bảng đơn đặt vé
 CREATE TABLE bookings (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã đơn đặt vé (Khóa chính)',
     booking_code VARCHAR(20) NOT NULL COMMENT 'Mã vé hiển thị cho khách (VD: CG-20261101-A8F2)',
@@ -152,7 +152,7 @@ CREATE TABLE bookings (
     CONSTRAINT fk_bookings_showtime FOREIGN KEY (showtime_id) REFERENCES showtimes(id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng đơn đặt vé của thành viên';
 
--- database/schema.sql
+-- Bảng chi tiết ghế đã đặt
 CREATE TABLE booking_seats (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã chi tiết ghế đặt (Khóa chính)',
     booking_id BIGINT UNSIGNED NOT NULL COMMENT 'Thuộc đơn đặt vé nào (Khóa ngoại tới bookings.id)',
@@ -167,7 +167,7 @@ CREATE TABLE booking_seats (
     CONSTRAINT fk_bs_seat FOREIGN KEY (seat_id) REFERENCES seats(id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Bảng chi tiết ghế đã bán (Có UNIQUE chống đặt trùng)';
 
--- database/schema.sql
+-- Bảng góp ý và liên hệ
 CREATE TABLE contact_messages (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Mã góp ý liên hệ (Khóa chính)',
     user_id INT UNSIGNED DEFAULT NULL COMMENT 'Mã thành viên gửi góp ý (NULL nếu là khách vãng lai)',

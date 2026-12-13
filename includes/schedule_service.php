@@ -3,30 +3,7 @@
 
 declare(strict_types=1);
 
-/**
- * Đảm bảo luôn có đủ suất chiếu cho $days ngày tới (mặc định 7 ngày).
- *
- * - $replaceUnbooked = false (mặc định): CHỈ THÊM suất còn thiếu, không xóa/sửa suất nào.
- *   Suất trạng thái 'cancelled' vẫn được tính vào số suất trong ngày để không tự tạo lại.
- * - $replaceUnbooked = true: Xóa các suất chưa có vé/giữ ghế từ hôm nay rồi xếp lại toàn bộ.
- *
- * @return array{
- *     inserted_showtimes: int,
- *     removed_unbooked: int,
- *     today_showtimes: int,
- *     empty_catalog: bool
- * }
- */
-/**
- * Đồng bộ vòng đời ngày khởi chiếu (release_date) của phim theo ngày hiện tại:
- * - Nếu phim 'coming_soon' đến hạn (release_date <= CURDATE()):
- *     + Khi vẫn còn >= 4 phim 'coming_soon' ở tương lai: tự động chuyển sang 'now_showing' để mở bán.
- *     + Khi danh mục 'coming_soon' sắp/đã cạn (< 4 phim tương lai, VD mở lại web sau nhiều tuần/tháng):
- *       tự động dời ngày khởi chiếu sang tương lai gần (CURDATE() + 4..26 ngày) để không bao giờ
- *       hiển thị ngày quá khứ ở mục "Phim sắp chiếu" và không làm trống mục này.
- * - Nếu toàn bộ phim 'now_showing' có ngày khởi chiếu đã quá cũ (> 45 ngày) hoặc khi Admin bấm làm mới
- *   ($forceRefreshDates = true): làm tươi ngày khởi chiếu để dữ liệu luôn tự nhiên theo ngày thực tế.
- */
+// Đồng bộ ngày khởi chiếu và trạng thái phim theo ngày hiện tại
 function syncMovieReleaseLifecycle(PDO $pdo, bool $forceRefreshDates = false): void
 {
     $futureComingCount = (int)$pdo->query("
@@ -85,7 +62,7 @@ function syncMovieReleaseLifecycle(PDO $pdo, bool $forceRefreshDates = false): v
         }
     }
 
-    // Kiểm tra xem các phim đang chiếu đã quá cũ (> 45 ngày so với hôm nay) hay chưa
+    // Làm mới ngày khởi chiếu nếu phim đang chiếu quá cũ (> 45 ngày)
     $latestNowShowing = $pdo->query("
         SELECT MAX(release_date)
         FROM movies
@@ -118,6 +95,7 @@ function syncMovieReleaseLifecycle(PDO $pdo, bool $forceRefreshDates = false): v
     }
 }
 
+// Đảm bảo có đủ suất chiếu cho $days ngày tới (tùy chọn xóa suất chưa đặt khi làm mới)
 function ensureUpcomingShowtimes(PDO $pdo, int $days = 7, bool $replaceUnbooked = false): array
 {
     $days = max(1, min(30, $days));
@@ -127,10 +105,9 @@ function ensureUpcomingShowtimes(PDO $pdo, int $days = 7, bool $replaceUnbooked 
     }
 
     try {
-        // 0. Đồng bộ ngày khởi chiếu & trạng thái phim sắp chiếu theo ngày hiện tại
         syncMovieReleaseLifecycle($pdo, $replaceUnbooked);
 
-        // 1. Lấy danh sách phim đang chiếu và phòng chiếu đang hoạt động
+        // Lấy phim đang chiếu và phòng hoạt động
         $movies = $pdo->query("
             SELECT id, title, duration_minutes
             FROM movies
@@ -157,7 +134,7 @@ function ensureUpcomingShowtimes(PDO $pdo, int $days = 7, bool $replaceUnbooked 
             ];
         }
 
-        // 2. Chỉ xóa suất chưa có vé/giữ ghế khi ở chế độ làm mới toàn bộ ($replaceUnbooked = true)
+        // Xóa suất chưa có vé/giữ ghế nếu chạy chế độ làm mới toàn bộ
         $removedUnbooked = 0;
         if ($replaceUnbooked) {
             $delStmt = $pdo->prepare("
@@ -170,7 +147,7 @@ function ensureUpcomingShowtimes(PDO $pdo, int $days = 7, bool $replaceUnbooked 
             $removedUnbooked = $delStmt->rowCount();
         }
 
-        // 3. Đọc toàn bộ suất từ hôm nay trở đi (khóa dòng FOR UPDATE để chống chồng lấn)
+        // Khóa các suất chiếu hiện có từ hôm nay để tránh xếp trùng lịch phòng
         $existingStmt = $pdo->query("
             SELECT id, movie_id, room_id, start_time, end_time, status
             FROM showtimes
@@ -338,12 +315,7 @@ function ensureUpcomingShowtimes(PDO $pdo, int $days = 7, bool $replaceUnbooked 
     }
 }
 
-/**
- * Tự động bổ sung lịch chiếu khi API khách được gọi (an toàn, không chặn, không làm hỏng API).
- * - Tắt nếu AUTO_SCHEDULE !== true.
- * - Giới hạn tối đa 1 lần mỗi 10 phút qua file tạm trong sys_get_temp_dir().
- * - Chống chạy chồng bằng MySQL GET_LOCK('cinego_schedule_topup', 0).
- */
+// Tự động bổ sung lịch chiếu định kỳ (tối đa 1 lần / $intervalSeconds giây)
 function autoTopUpUpcomingShowtimes(PDO $pdo, int $days = 7, int $intervalSeconds = 600): void
 {
     if (!defined('AUTO_SCHEDULE') || !AUTO_SCHEDULE) {

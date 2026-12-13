@@ -6,18 +6,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/seat_service.php';
 
-// ============================================================================
-// CHẾ ĐỘ 1: CHẠY TRỰC TIẾP TỪ DÒNG LỆNH (CLI) ĐỂ KIỂM THỬ NHANH
-// Lệnh chạy: C:\xampp\php\php.exe api/concurrency_test.php
-// ============================================================================
+// Chạy mô phỏng trực tiếp qua CLI
 if (PHP_SAPI === 'cli' && realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) {
     runCliConcurrencySimulation();
     exit(0);
 }
 
-// ============================================================================
-// CHẾ ĐỘ 2: PHỤC VỤ GIAO DIỆN WEB (public/concurrency-test.html) QUA FETCH API
-// ============================================================================
+// Xử lý API cho trang kiểm thử tranh chấp ghế (public/concurrency-test.html)
 $action = $_GET['action'] ?? 'status';
 
 try {
@@ -25,8 +20,7 @@ try {
 
     switch ($action) {
         case 'targets':
-            // Trả về danh sách suất chiếu SẮP TỚI kèm các ghế VIP/Đôi còn trống
-            // để trang concurrency-test.html tự động nạp (không hard-code ID suất chiếu cũ)
+            // Lấy danh sách suất chiếu sắp tới và các ghế VIP/đôi còn trống
             requireMethod('GET');
             sendJson(true, 'Tải danh sách suất chiếu & ghế kiểm thử thành công.', [
                 'showtimes' => getConcurrencyTargets($pdo),
@@ -34,7 +28,7 @@ try {
             break;
 
         case 'prepare_seat':
-            // Đưa ghế thử nghiệm về trạng thái TRỐNG để chuẩn bị bắn 2 request song song (Yêu cầu quyền Admin + CSRF)
+            // Xóa giữ ghế tạm để chuẩn bị bắn 2 request song song
             requireMethod('POST');
             requireAdmin();
             $input = getJsonInput();
@@ -54,12 +48,11 @@ try {
             break;
 
         case 'race_hold_and_book':
-            // Mỗi request đại diện cho 1 thành viên (User 2 hoặc User 3) bấm giữ & đặt ghế (Yêu cầu quyền Admin + CSRF)
+            // Mô phỏng 1 thành viên (user 2 hoặc 3) giữ và đặt ghế song song
             requireMethod('POST');
             requireAdmin();
             $input = getJsonInput();
             verifyCsrfToken($input);
-            // Giải phóng khóa file Session ngay sau khi xác thực Admin để 2 request Promise.all chạy song song thật sự
             session_write_close();
 
             $showtimeId  = (int)($input['showtime_id'] ?? 7);
@@ -68,23 +61,20 @@ try {
             if (!in_array($actorUserId, [2, 3], true)) {
                 $actorUserId = 2;
             }
-            $mode        = cleanInput($input['mode'] ?? 'hold_and_book'); // 'hold_only' | 'hold_and_book'
+            $mode        = cleanInput($input['mode'] ?? 'hold_and_book');
 
             $startMicro = microtime(true);
             $startedAt  = date('H:i:s') . '.' . sprintf('%03d', (int)(($startMicro - floor($startMicro)) * 1000));
 
-            // Lấy tên thành viên mô phỏng
             $uStmt = $pdo->prepare('SELECT id, full_name, email FROM users WHERE id = :id LIMIT 1');
             $uStmt->execute([':id' => $actorUserId]);
             $actor = $uStmt->fetch() ?: ['id' => $actorUserId, 'full_name' => "User #{$actorUserId}", 'email' => ''];
 
-            // Bước A: Thử giữ ghế bằng Transaction + SELECT ... FOR UPDATE
             $holdResult = holdSeatWithTransaction($pdo, $showtimeId, $seatId, $actorUserId);
 
             $finalResult = $holdResult;
             $bookingInfo = null;
 
-            // Bước B: Nếu giữ ghế thành công và đang ở chế độ "Giữ & Đặt vé luôn"
             if ($holdResult['success'] && $mode === 'hold_and_book') {
                 $bookResult = confirmBookingWithTransaction($pdo, $showtimeId, $actorUserId, 'SIMULATED_QR');
                 $finalResult = $bookResult;
@@ -115,15 +105,11 @@ try {
     sendJson(false, 'Lỗi khi chạy mô phỏng tranh chấp ghế.', [], 500);
 }
 
-/**
- * Hàm chạy mô phỏng trực tiếp trên cửa sổ dòng lệnh (CLI) để sinh viên kiểm tra nhanh
- */
+// Chạy mô phỏng 2 người cùng chọn 1 ghế trên CLI
 function runCliConcurrencySimulation(): void
 {
     $pdo = getDB();
 
-    // Tự động chọn suất chiếu sắp tới gần nhất và 1 ghế VIP/Đôi còn trống
-    // (Không hard-code ID vì dữ liệu mẫu theo ngày sẽ bị "quá giờ" sau vài ngày)
     $targets = getConcurrencyTargets($pdo, 1);
     if (empty($targets) || empty($targets[0]['seats'])) {
         echo "Không tìm thấy suất chiếu sắp tới còn ghế trống. Hãy thêm suất chiếu mới trong trang Admin." . PHP_EOL;
@@ -139,36 +125,26 @@ function runCliConcurrencySimulation(): void
     echo " Ghế tranh chấp ID: {$seatId} ({$seatLabel})" . PHP_EOL;
     echo "======================================================================" . PHP_EOL;
 
-    // Làm sạch trạng thái giữ tạm của ghế C6 trước khi test
+    // Xóa giữ tạm trước khi test, thử giữ ghế lần lượt với 2 user rồi dọn dẹp
     $pdo->prepare('DELETE FROM seat_holds WHERE showtime_id = :st AND seat_id = :s')
         ->execute([':st' => $showtimeId, ':s' => $seatId]);
 
-    // 1. Người thứ nhất (Nguyễn Minh Hưng - user_id = 2) bấm giữ ghế C6
     $resUser1 = holdSeatWithTransaction($pdo, $showtimeId, $seatId, 2);
     echo "[Người dùng 1 - Nguyễn Minh Hưng (id=2)]: " . PHP_EOL;
     echo "  -> Trạng thái: " . ($resUser1['success'] ? 'THÀNH CÔNG (HTTP ' . $resUser1['status_code'] . ')' : 'THẤT BẠI (HTTP ' . $resUser1['status_code'] . ')') . PHP_EOL;
     echo "  -> Thông báo : " . $resUser1['message'] . PHP_EOL . PHP_EOL;
 
-    // 2. Người thứ hai (Trần Gia Huy - user_id = 3) cùng bấm vào đúng ghế C6 ngay sau đó
     $resUser2 = holdSeatWithTransaction($pdo, $showtimeId, $seatId, 3);
     echo "[Người dùng 2 - Trần Gia Huy (id=3)]: " . PHP_EOL;
     echo "  -> Trạng thái: " . ($resUser2['success'] ? 'THÀNH CÔNG (HTTP ' . $resUser2['status_code'] . ')' : 'BỊ CHẶN AN TOÀN (HTTP ' . $resUser2['status_code'] . ')') . PHP_EOL;
     echo "  -> Thông báo : " . $resUser2['message'] . PHP_EOL;
     echo "======================================================================" . PHP_EOL;
 
-    // Dọn dẹp: nhả ghế vừa giữ thử để không ảnh hưởng dữ liệu demo
     $pdo->prepare('DELETE FROM seat_holds WHERE showtime_id = :st AND seat_id = :s')
         ->execute([':st' => $showtimeId, ':s' => $seatId]);
 }
 
-/**
- * Lấy danh sách suất chiếu SẮP TỚI (chưa bắt đầu, chưa hủy) kèm tối đa 6 ghế VIP/Đôi
- * còn trống (chưa bán) để dùng làm mục tiêu kiểm thử tranh chấp.
- *
- * @param PDO $pdo   Kết nối CSDL
- * @param int $limit Số suất chiếu tối đa cần lấy
- * @return array Danh sách suất chiếu: [showtime_id, label, seats => [seat_id, label]]
- */
+// Lấy các suất chiếu sắp tới kèm tối đa 6 ghế VIP/đôi còn trống để kiểm thử
 function getConcurrencyTargets(PDO $pdo, int $limit = 6): array
 {
     $stStmt = $pdo->prepare(

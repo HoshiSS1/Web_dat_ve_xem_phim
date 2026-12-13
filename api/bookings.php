@@ -39,18 +39,11 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý đơn đặt vé.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Xác nhận thanh toán mô phỏng và tạo đơn vé trong MỘT Transaction
- * Endpoint: POST /api/bookings.php?action=confirm
- * Body JSON: {"showtime_id": 7, "payment_method": "SIMULATED_QR"}
- * ----------------------------------------------------------------------------
- */
+// Xác nhận thanh toán mô phỏng và tạo đơn đặt vé
 function handleConfirmBooking(): void
 {
     requireMethod('POST');
 
-    // Bước 1: Kiểm tra đăng nhập và CSRF Token
     $user = requireLogin();
     $input = getJsonInput();
     verifyCsrfToken($input);
@@ -75,7 +68,6 @@ function handleConfirmBooking(): void
     $pdo = getDB();
     $userId = (int)$user['id'];
 
-    // Bước 2: Gọi hàm confirmBookingWithTransaction thực hiện trọn gói trong 1 Transaction
     $result = confirmBookingWithTransaction($pdo, $showtimeId, $userId, $paymentMethod, $expectedSeats);
 
     if (!$result['success']) {
@@ -87,12 +79,7 @@ function handleConfirmBooking(): void
     ], $result['status_code']);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Lấy thông tin chi tiết 1 vé theo mã vé (booking_code)
- * Endpoint: GET /api/bookings.php?action=detail&code=CG-261101-A8F2
- * ----------------------------------------------------------------------------
- */
+// Lấy thông tin chi tiết 1 vé theo mã booking_code
 function handleGetBookingDetail(): void
 {
     requireMethod('GET');
@@ -168,12 +155,7 @@ function handleGetBookingDetail(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Lấy danh sách "Vé của tôi" của Thành viên đang đăng nhập
- * Endpoint: GET /api/bookings.php?action=my_tickets
- * ----------------------------------------------------------------------------
- */
+// Lấy danh sách vé của thành viên đang đăng nhập
 function handleGetMyTickets(): void
 {
     requireMethod('GET');
@@ -251,13 +233,7 @@ function handleGetMyTickets(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 4: Hủy vé (Chỉ hủy được khi còn cách giờ chiếu ít nhất 2 tiếng)
- * Endpoint: POST /api/bookings.php?action=cancel
- * Body JSON: {"booking_id": 1}
- * ----------------------------------------------------------------------------
- */
+// Hủy vé (chỉ cho phép trước giờ chiếu ít nhất 2 tiếng)
 function handleCancelBooking(): void
 {
     requireMethod('POST');

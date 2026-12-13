@@ -5,7 +5,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth.php';
 
-// Bắt buộc quyền Quản trị viên (chưa đăng nhập -> 401, Thành viên thường -> 403)
 $currentAdmin = requireAdmin();
 $currentAdminId = (int)$currentAdmin['id'];
 
@@ -42,12 +41,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi quản lý người dùng.', [], 500);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy danh sách người dùng có tìm kiếm & phân trang
- * Endpoint: GET /api/admin/users.php?action=list&q=...&role=...&status=...&page=1
- * ----------------------------------------------------------------------------
- */
+// Lấy danh sách người dùng có tìm kiếm, lọc và phân trang
 function handleAdminListUsers(): void
 {
     requireMethod('GET');
@@ -153,13 +147,7 @@ function handleAdminListUsers(): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Khóa hoặc mở khóa tài khoản người dùng
- * Endpoint: POST /api/admin/users.php?action=set_active
- * Body JSON: {"user_id": 3, "is_active": 0}
- * ----------------------------------------------------------------------------
- */
+// Khóa hoặc mở khóa tài khoản người dùng
 function handleAdminSetUserActive(int $currentAdminId): void
 {
     requireMethod('POST');
@@ -224,13 +212,7 @@ function handleAdminSetUserActive(int $currentAdminId): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Đổi vai trò người dùng (member <-> admin)
- * Endpoint: POST /api/admin/users.php?action=set_role
- * Body JSON: {"user_id": 3, "role": "admin"}
- * ----------------------------------------------------------------------------
- */
+// Đổi vai trò người dùng (member <-> admin)
 function handleAdminSetUserRole(int $currentAdminId): void
 {
     requireMethod('POST');

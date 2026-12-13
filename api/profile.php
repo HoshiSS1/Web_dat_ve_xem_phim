@@ -42,9 +42,7 @@ try {
     sendJson(false, 'Đã xảy ra lỗi hệ thống khi xử lý hồ sơ cá nhân.', [], 500);
 }
 
-/**
- * Truy vấn thông tin hồ sơ an toàn (không chứa password_hash) kèm số vé đã đặt.
- */
+// Truy vấn thông tin hồ sơ người dùng kèm số vé đã đặt
 function fetchSafeUserProfile(PDO $pdo, int $userId): ?array
 {
     $stmt = $pdo->prepare("
@@ -82,12 +80,7 @@ function fetchSafeUserProfile(PDO $pdo, int $userId): ?array
     ];
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 1: Lấy thông tin hồ sơ của chính tài khoản đang đăng nhập
- * Endpoint: GET /api/profile.php?action=get
- * ----------------------------------------------------------------------------
- */
+// Lấy hồ sơ tài khoản đang đăng nhập
 function handleGetProfile(int $userId): void
 {
     requireMethod('GET');
@@ -105,12 +98,7 @@ function handleGetProfile(int $userId): void
     ]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 2: Cập nhật họ tên và số điện thoại (Không cho đổi email và role)
- * Endpoint: POST /api/profile.php?action=update
- * ----------------------------------------------------------------------------
- */
+// Cập nhật họ tên và số điện thoại
 function handleUpdateProfile(int $userId): void
 {
     requireMethod('POST');
@@ -118,7 +106,6 @@ function handleUpdateProfile(int $userId): void
     $input = getJsonInput();
     verifyCsrfToken($input);
 
-    // Chỉ đọc full_name và phone; mọi trường id, user_id, email, role từ Client đều bị bỏ qua
     $fullName = cleanInput($input['full_name'] ?? '');
     $phoneRaw = cleanInput($input['phone'] ?? '');
     $phone    = (string)preg_replace('/[\s.\-]+/', '', $phoneRaw);
@@ -163,7 +150,7 @@ function handleUpdateProfile(int $userId): void
     ]);
 }
 
-/** Upload one safe raster avatar (JPG, PNG or WebP), up to 2 MB. */
+// Tải lên ảnh đại diện (JPG, PNG, WebP tối đa 2 MB)
 function handleUploadAvatar(int $userId): void
 {
     requireMethod('POST');
@@ -243,12 +230,7 @@ function handleUploadAvatar(int $userId): void
     sendJson(true, 'Đã cập nhật ảnh đại diện.', ['profile' => $profile]);
 }
 
-/**
- * ----------------------------------------------------------------------------
- * HÀM 3: Đổi mật khẩu (xác minh mật khẩu cũ, băm mật khẩu mới, tái tạo Session ID)
- * Endpoint: POST /api/profile.php?action=change_password
- * ----------------------------------------------------------------------------
- */
+// Đổi mật khẩu và tái tạo phiên đăng nhập
 function handleChangePassword(int $userId): void
 {
     requireMethod('POST');
