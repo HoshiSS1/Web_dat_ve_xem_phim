@@ -289,7 +289,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
+        if (window.location.hash === '#scheduleSection') {
+            requestAnimationFrame(() => CineGoAPI.scrollToSection('scheduleSection', false));
+        }
+
         await loadHomeScheduleByDate('');
+
+        if (window.location.hash === '#scheduleSection') {
+            requestAnimationFrame(() => CineGoAPI.scrollToSection('scheduleSection', false));
+        }
     }
 
     /**
@@ -869,8 +877,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
         `;
 
+        if (window.location.hash === '#movieShowtimesSection') {
+            requestAnimationFrame(() => CineGoAPI.scrollToSection('movieShowtimesSection', false));
+        }
+
         const initialDate = availableDates.length > 0 ? availableDates[0].show_date : '';
         await loadMovieDetailShowtimes(movieId, initialDate);
+
+        if (window.location.hash === '#movieShowtimesSection') {
+            requestAnimationFrame(() => CineGoAPI.scrollToSection('movieShowtimesSection', false));
+        }
     }
 
     let detailScheduleSeq = 0;

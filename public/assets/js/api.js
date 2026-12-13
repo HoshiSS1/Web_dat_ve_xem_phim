@@ -494,6 +494,9 @@ const CineGoAPI = (() => {
         const footerEl = document.querySelector('footer.site-footer');
         if (!footerEl) return;
 
+        const isHome = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase() === 'index.html';
+        const scheduleHref = isHome ? '#scheduleSection' : 'index.html#scheduleSection';
+
         footerEl.className = 'site-footer home-footer';
         footerEl.innerHTML = `
             <div class="container">
@@ -512,7 +515,7 @@ const CineGoAPI = (() => {
                         <h3 class="home-footer-heading">Liên kết nhanh</h3>
                         <ul class="home-footer-links">
                             <li><a href="movies.html?status=now_showing">Phim đang chiếu</a></li>
-                            <li><a href="index.html#scheduleSection">Lịch chiếu trong tuần</a></li>
+                            <li><a href="${scheduleHref}">Lịch chiếu trong tuần</a></li>
                             <li><a href="pricing.html">Bảng giá vé</a></li>
                             <li><a href="my-tickets.html">Vé của tôi</a></li>
                             <li><a href="contact.html">Liên hệ &amp; góp ý</a></li>
@@ -540,10 +543,51 @@ const CineGoAPI = (() => {
         syncMobileNavClearance();
     }
 
+    // Cuộn chính xác tới section theo ID, trừ chiều cao thanh điều hướng cố định
+    function scrollToSection(sectionId, smooth = true) {
+        const target = document.getElementById(sectionId);
+        if (!target) return false;
+
+        const header = document.querySelector('.site-header');
+        const headerHeight = header ? header.getBoundingClientRect().height : 72;
+        const targetTop = target.getBoundingClientRect().top + window.scrollY - headerHeight - 8;
+
+        window.scrollTo({
+            top: Math.max(0, targetTop),
+            behavior: smooth ? 'smooth' : 'auto'
+        });
+        return true;
+    }
+
     function initUnifiedChrome() {
         renderUnifiedPublicNav();
         renderUnifiedPublicFooter();
     }
+
+    // Xử lý click link anchor cùng trang (#scheduleSection, #movieShowtimesSection) để luôn cuộn đúng vị trí
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+
+        const rawHref = (link.getAttribute('href') || '').trim();
+        if (!rawHref.includes('#')) return;
+
+        const [pathPart, hashId] = rawHref.split('#');
+        if (!hashId) return;
+
+        const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        const isSamePage = pathPart === '' || pathPart.toLowerCase() === currentFile;
+        if (!isSamePage) return;
+
+        if (document.getElementById(hashId)) {
+            event.preventDefault();
+            if (window.location.hash !== `#${hashId}`) {
+                history.replaceState(null, '', `#${hashId}`);
+                initUnifiedChrome();
+            }
+            scrollToSection(hashId, true);
+        }
+    });
 
     if (document.querySelector('.site-header') || document.querySelector('footer.site-footer')) {
         initUnifiedChrome();
@@ -654,6 +698,7 @@ const CineGoAPI = (() => {
         renderLoadingState,
         renderEmptyState,
         renderErrorState,
+        scrollToSection,
         getUser: () => currentUser,
         getCsrfToken: () => csrfToken,
         setCsrfToken: (token) => { csrfToken = token; }
