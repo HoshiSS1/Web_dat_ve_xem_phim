@@ -74,6 +74,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         onerror="this.onerror=null;this.src='assets/img/no-poster.png';"
                     >
                     <span class="age-badge age-${e(movie.age_rating)}" title="${e(ageRatingHint(movie.age_rating))}">${e(movie.age_rating)}</span>
+                    ${movie.is_hot ? '<span class="hot-badge" title="Phim có doanh thu cao nhất">HOT</span>' : ''}
                     <span class="status-ribbon ${e(movie.status)}">${statusLabel}</span>
                 </a>
                 <div class="movie-card-body">
@@ -225,6 +226,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         onerror="this.onerror=null;this.src='assets/img/no-poster.png';"
                     >
                     <span class="age-badge home-card-age ${getAgeBadgeClass(age)}">${e(age)}</span>
+                    ${movie.is_hot ? '<span class="hot-badge" title="Phim có doanh thu cao nhất">HOT</span>' : ''}
                 </a>
                 <div class="home-movie-body">
                     <h3 class="home-movie-title">
@@ -250,6 +252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         onerror="this.onerror=null;this.src='assets/img/no-poster.png';"
                     >
                     <span class="age-badge home-card-age ${getAgeBadgeClass(age)}">${e(age)}</span>
+                    ${movie.is_hot ? '<span class="hot-badge" title="Phim có doanh thu cao nhất">HOT</span>' : ''}
                 </a>
                 <h3 class="home-coming-title">
                     <a href="movie.html?id=${Number(movie.id)}" title="${e(movie.title)}">${e(movie.title)}</a>
@@ -378,6 +381,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (metaEl) {
                 metaEl.innerHTML = `
                     <span class="age-badge is-static ${getAgeBadgeClass(age)}">${e(age)}</span>
+                    ${movie.is_hot ? '<span class="hot-badge is-static" title="Phim có doanh thu cao nhất">HOT</span>' : ''}
                     <span>${e(movie.genre)}</span>
                     <span>·</span>
                     <span>${Number(movie.duration_minutes)} phút</span>
@@ -836,6 +840,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div>
                         <div class="movie-badges-row">
                             <span class="age-badge is-static age-${e(movie.age_rating)}">Độ tuổi ${e(movie.age_rating)}</span>
+                            ${movie.is_hot ? '<span class="hot-badge is-static" title="Phim có doanh thu cao nhất">HOT</span>' : ''}
                             ${statusBadge}
                         </div>
                         <p class="age-rating-note">${e(ageRatingHint(movie.age_rating))}</p>

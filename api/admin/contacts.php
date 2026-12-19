@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../includes/auth.php';
 startSecureSession();
 requireAdmin();
 
-$action = $_GET['action'] ?? 'list';
+$action = $_GET['action'] ?? 'list';  
 
 try {
     switch ($action) {

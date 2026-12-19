@@ -83,6 +83,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const container = document.getElementById('ticketResultContainer');
         const urlParams = new URLSearchParams(window.location.search);
         const bookingCode = (urlParams.get('code') || '').trim();
+        const emailJustSent = urlParams.get('mail') === '1';
 
         if (!bookingCode) {
             container.innerHTML = CineGoAPI.renderEmptyState(
@@ -119,7 +120,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `<div class="eticket-issued-at">Xuất vé lúc ${e(CineGoAPI.formatDateTimeVi(t.booked_at))}</div>`
             : '';
 
+        const emailNoticeHtml = (emailJustSent && isPaid && t.customer_email)
+            ? `<div class="alert-box show alert-success" role="status" style="margin-bottom:16px;">Email xác nhận vé điện tử đã được gửi tới <strong>${e(t.customer_email)}</strong>. Nếu chưa thấy, bạn hãy kiểm tra thêm mục Thư rác / Quảng cáo.</div>`
+            : '';
+
         container.innerHTML = `
+            ${emailNoticeHtml}
             <article class="eticket-card">
                 <div class="eticket-main">
                     <div class="eticket-top-meta">

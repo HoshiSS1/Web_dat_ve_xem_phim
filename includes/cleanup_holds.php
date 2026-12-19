@@ -6,7 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/seat_service.php';
 
 // Nếu file này được chạy trực tiếp từ dòng lệnh (CLI)
-if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) {
+if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'] ?? '')) { 
     if (PHP_SAPI !== 'cli') {
         sendJson(false, 'Script này chỉ được phép chạy qua dòng lệnh (CLI). Để gọi qua HTTP, vui lòng dùng POST /api/seats.php?action=cleanup với quyền Admin.', [], 403);
     }

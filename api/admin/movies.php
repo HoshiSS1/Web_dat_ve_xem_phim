@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../includes/auth.php';
 
-requireAdmin();
+requireAdmin(); 
 
 $action = $_GET['action'] ?? 'list';
 

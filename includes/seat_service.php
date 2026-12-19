@@ -4,12 +4,9 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/helpers.php';
-
-// Cấu hình giữ ghế tạm (5 phút), tối đa 8 ghế/lượt, hủy trước giờ chiếu 120 phút
-define('SEAT_HOLD_DURATION_SECONDS', 300);
-define('MAX_HOLD_SEATS_PER_USER', 8);
-define('MIN_MINUTES_BEFORE_SHOWTIME_TO_CANCEL', 120);
+require_once __DIR__ . '/pricing_service.php';
 
 // Xóa các bản ghi giữ ghế tạm đã quá hạn
 function cleanupExpiredSeatHolds(PDO $pdo): int
@@ -20,52 +17,9 @@ function cleanupExpiredSeatHolds(PDO $pdo): int
     return $stmt->rowCount();
 }
 
-// Tính đơn giá vé theo loại ghế và khung giờ suất chiếu
-function calculatePrice(PDO $pdo, string $seatType, string $startTime, float $basePrice = 65000.0): float
-{
-    $timeSlot = getTimeSlotFromDateTime($startTime);
-
-    $stmt = $pdo->prepare('
-        SELECT price
-        FROM price_rules
-        WHERE seat_type = :seat_type AND time_slot = :time_slot
-        LIMIT 1
-    ');
-    $stmt->execute([
-        ':seat_type' => $seatType,
-        ':time_slot' => $timeSlot,
-    ]);
-    $priceVal = $stmt->fetchColumn();
-
-    if ($priceVal !== false) {
-        return (float)$priceVal;
-    }
-
-    return match ($seatType) {
-        'vip'    => $basePrice + 15000.0,
-        'couple' => $basePrice * 2.0,
-        default  => $basePrice,
-    };
-}
-
-// Lấy bảng giá 3 loại ghế cho một suất chiếu
-function calculateShowtimeSeatPrices(PDO $pdo, string $startTime, float $basePrice = 65000.0): array
-{
-    $timeSlot = getTimeSlotFromDateTime($startTime);
-    $timeSlotLabel = getTimeSlotLabel($timeSlot);
-
-    $prices = [
-        'standard' => calculatePrice($pdo, 'standard', $startTime, $basePrice),
-        'vip'      => calculatePrice($pdo, 'vip', $startTime, $basePrice),
-        'couple'   => calculatePrice($pdo, 'couple', $startTime, $basePrice),
-    ];
-
-    return [
-        'time_slot'       => $timeSlot,
-        'time_slot_label' => $timeSlotLabel,
-        'prices'          => $prices,
-    ];
-}
+// =========================================================================
+// PHẦN 1: LẤY SƠ ĐỒ GHẾ & TẠM TÍNH TỔNG TIỀN
+// =========================================================================
 
 // Lấy thông tin suất chiếu và sơ đồ trạng thái từng ghế
 function getShowtimeSeatMap(PDO $pdo, int $showtimeId, ?int $currentUserId): array
@@ -154,8 +108,8 @@ function getShowtimeSeatMap(PDO $pdo, int $showtimeId, ?int $currentUserId): arr
 
     $seats = [];
     $myHeldSeats = [];
+    $mySeatPrices = [];
     $myMaxRemainingSeconds = 0;
-    $myTotalAmount = 0.0;
 
     $counts = [
         'available'  => 0,
@@ -206,12 +160,15 @@ function getShowtimeSeatMap(PDO $pdo, int $showtimeId, ?int $currentUserId): arr
 
         if ($isHeldByMe) {
             $myHeldSeats[] = $seatItem;
-            $myTotalAmount += $price;
+            $mySeatPrices[] = $price;
             if ($remainingSec > $myMaxRemainingSeconds) {
                 $myMaxRemainingSeconds = $remainingSec;
             }
         }
     }
+
+    // Gọi công thức tính tổng tiền chung trong includes/pricing_service.php
+    $orderSummary = calculateOrderSummary($mySeatPrices);
 
     return [
         'showtime' => [
@@ -239,13 +196,18 @@ function getShowtimeSeatMap(PDO $pdo, int $showtimeId, ?int $currentUserId): arr
         'seats'                 => $seats,
         'counts'                => $counts,
         'my_held_seats'         => $myHeldSeats,
-        'my_total_amount'       => $myTotalAmount,
+        'my_total_amount'       => $orderSummary['total_amount'],
+        'price_breakdown'       => $orderSummary,
         'my_remaining_seconds'  => $myMaxRemainingSeconds,
         'hold_duration_seconds' => SEAT_HOLD_DURATION_SECONDS,
     ];
 }
 
-// Giữ ghế tạm 5 phút trong transaction (khóa dòng chống chọn trùng)
+// =========================================================================
+// PHẦN 2: GIỮ GHẾ TẠM & NHẢ GHẾ (KHÓA DÒNG CHỐNG CHỌN TRÙNG)
+// =========================================================================
+
+// Giữ ghế tạm trong transaction (khóa dòng chống chọn trùng)
 function holdSeatWithTransaction(PDO $pdo, int $showtimeId, int $seatId, int $userId): array
 {
     try {
@@ -503,15 +465,20 @@ function releaseAllMySeatsInShowtime(PDO $pdo, int $showtimeId, int $userId): in
     return $stmt->rowCount();
 }
 
-// Sinh mã vé duy nhất theo định dạng CG-YYYYMMDD-XXXXXX
+// =========================================================================
+// PHẦN 3: XÁC NHẬN THANH TOÁN & TẠO ĐƠN ĐẶT VÉ
+// =========================================================================
+
+// Sinh mã vé duy nhất theo định dạng <PREFIX>-YYYYMMDD-XXXXXX
 function generateUniqueBookingCode(PDO $pdo): string
 {
     $datePart = date('Ymd');
+    $prefix = BOOKING_CODE_PREFIX;
     $checkStmt = $pdo->prepare('SELECT id FROM bookings WHERE booking_code = :code LIMIT 1');
 
     do {
         $randomHex = strtoupper(bin2hex(random_bytes(3)));
-        $code = "CG-{$datePart}-{$randomHex}";
+        $code = "{$prefix}-{$datePart}-{$randomHex}";
         $checkStmt->execute([':code' => $code]);
     } while ($checkStmt->fetch());
 
@@ -628,8 +595,8 @@ function confirmBookingWithTransaction(
         $basePrice = (float)$showtime['base_price'];
 
         $seatCodes = [];
+        $seatUnitPrices = [];
         $seatItemsToInsert = [];
-        $totalAmount = 0.0;
 
         foreach ($heldRows as $held) {
             $seatId   = (int)$held['seat_id'];
@@ -661,7 +628,7 @@ function confirmBookingWithTransaction(
             $unitPrice = calculatePrice($pdo, $seatType, $startTime, $basePrice);
 
             $seatCodes[] = $seatCode;
-            $totalAmount += $unitPrice;
+            $seatUnitPrices[] = $unitPrice;
             $seatItemsToInsert[] = [
                 'seat_id'    => $seatId,
                 'seat_code'  => $seatCode,
@@ -669,6 +636,10 @@ function confirmBookingWithTransaction(
                 'unit_price' => $unitPrice,
             ];
         }
+
+        // Gọi công thức tính tổng tiền chung trong includes/pricing_service.php
+        $orderSummary = calculateOrderSummary($seatUnitPrices);
+        $totalAmount = $orderSummary['total_amount'];
 
         // Tạo đơn đặt vé trong bảng bookings
         $bookingCode = generateUniqueBookingCode($pdo);
@@ -726,13 +697,14 @@ function confirmBookingWithTransaction(
             'message'     => "Đặt vé thành công — mã vé điện tử của bạn là {$bookingCode}. Đang chuyển sang trang chi tiết vé...",
             'status_code' => 201,
             'booking'     => [
-                'booking_id'     => $bookingId,
-                'booking_code'   => $bookingCode,
-                'showtime_id'    => $showtimeId,
-                'seat_snapshot'  => $seatSnapshot,
-                'total_amount'   => $totalAmount,
-                'payment_method' => $paymentMethod,
-                'seats'          => $seatItemsToInsert,
+                'booking_id'      => $bookingId,
+                'booking_code'    => $bookingCode,
+                'showtime_id'     => $showtimeId,
+                'seat_snapshot'   => $seatSnapshot,
+                'total_amount'    => $totalAmount,
+                'price_breakdown' => $orderSummary,
+                'payment_method'  => $paymentMethod,
+                'seats'           => $seatItemsToInsert,
             ],
         ];
     } catch (PDOException $pdoEx) {
@@ -753,7 +725,11 @@ function confirmBookingWithTransaction(
     }
 }
 
-// Hủy vé (chỉ cho phép trước giờ chiếu tối thiểu 120 phút) và mở lại ghế trống
+// =========================================================================
+// PHẦN 4: HỦY VÉ & MỞ LẠI GHẾ TRỐNG
+// =========================================================================
+
+// Hủy vé (chỉ cho phép trước giờ chiếu tối thiểu MIN_MINUTES_BEFORE_SHOWTIME_TO_CANCEL phút) và mở lại ghế trống
 function cancelBookingWithTransaction(PDO $pdo, int $bookingId, int $userId): array
 {
     try {

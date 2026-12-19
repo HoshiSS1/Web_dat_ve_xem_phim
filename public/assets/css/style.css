@@ -668,6 +668,35 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .status-ribbon.ended {
     color: var(--text-secondary);
 }
+.hot-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-extrabold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: linear-gradient(135deg, #e11d48, #ea580c);
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.45);
+    white-space: nowrap;
+}
+.movie-poster-wrap .hot-badge {
+    top: auto;
+    right: auto;
+    bottom: 10px;
+    left: 10px;
+}
+.hot-badge.is-static {
+    position: static;
+    box-shadow: none;
+}
 .screen-badge {
     display: inline-flex;
     align-items: center;

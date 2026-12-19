@@ -766,6 +766,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('modalTotalAmount').textContent =
             formatCurrency(mapData.my_total_amount || 0);
 
+        const breakdownEl = document.getElementById('modalPriceBreakdown');
+        const bd = mapData.price_breakdown || null;
+        if (breakdownEl) {
+            const hasExtra = bd && (
+                Number(bd.service_fee || 0) !== 0 ||
+                Number(bd.discount_amount || 0) !== 0 ||
+                Number(bd.vat_amount || 0) !== 0
+            );
+            if (hasExtra) {
+                const lines = [`<div style="display:flex;justify-content:space-between;"><span>Tiền vé:</span><span>${formatCurrency(bd.subtotal)}</span></div>`];
+                if (Number(bd.service_fee || 0) !== 0) {
+                    lines.push(`<div style="display:flex;justify-content:space-between;"><span>Phí dịch vụ:</span><span>+${formatCurrency(bd.service_fee)}</span></div>`);
+                }
+                if (Number(bd.discount_amount || 0) !== 0) {
+                    lines.push(`<div style="display:flex;justify-content:space-between;"><span>Giảm giá:</span><span>-${formatCurrency(bd.discount_amount)}</span></div>`);
+                }
+                if (Number(bd.vat_amount || 0) !== 0) {
+                    lines.push(`<div style="display:flex;justify-content:space-between;"><span>Thuế VAT:</span><span>+${formatCurrency(bd.vat_amount)}</span></div>`);
+                }
+                breakdownEl.innerHTML = lines.join('');
+                breakdownEl.style.display = 'block';
+            } else {
+                breakdownEl.innerHTML = '';
+                breakdownEl.style.display = 'none';
+            }
+        }
+
         checkoutModalAlert.className = 'alert-box';
         checkoutModalAlert.textContent = '';
 
@@ -828,13 +855,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Giữ khóa nút trong lúc chuyển trang sang vé điện tử để tránh bấm đúp gửi trùng request
         const bookingCode = res.data.booking.booking_code;
+        const emailSentFlag = res.data.email && res.data.email.sent ? '&mail=1' : '';
         btnConfirmSimulatedPayment.classList.remove('is-loading');
         btnConfirmSimulatedPayment.textContent = 'Đặt vé thành công — đang chuyển trang...';
         checkoutModalAlert.textContent = res.message;
         checkoutModalAlert.className = 'alert-box show alert-success';
 
         setTimeout(() => {
-            window.location.href = `ticket-result.html?code=${encodeURIComponent(bookingCode)}`;
+            window.location.href = `ticket-result.html?code=${encodeURIComponent(bookingCode)}${emailSentFlag}`;
         }, 500);
     }
 

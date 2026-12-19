@@ -20,7 +20,7 @@ try {
             break;
 
         case 'detail':
-            handleMovieDetail();
+            handleMovieDetail(); 
             break;
 
         default:
@@ -32,6 +32,26 @@ try {
 } catch (Throwable $ex) {
     error_log('[CineGo Movies] ' . $ex->getMessage());
     sendJson(false, 'Đã xảy ra lỗi trên máy chủ khi xử lý thông tin phim.', [], 500);
+}
+
+// Lấy ID phim có tổng doanh thu vé đã thanh toán cao nhất (để gắn nhãn HOT)
+function getTopRevenueMovieId(PDO $pdo): ?int
+{
+    $stmt = $pdo->query("
+        SELECT st.movie_id
+        FROM bookings b
+        INNER JOIN showtimes st ON st.id = b.showtime_id
+        INNER JOIN movies m ON m.id = st.movie_id
+        WHERE b.status = 'paid'
+          AND m.status IN ('now_showing', 'coming_soon')
+        GROUP BY st.movie_id
+        HAVING SUM(b.total_amount) > 0
+        ORDER BY SUM(b.total_amount) DESC, COUNT(b.id) DESC, st.movie_id ASC
+        LIMIT 1
+    ");
+    $topId = $stmt->fetchColumn();
+
+    return $topId !== false ? (int)$topId : null;
 }
 
 // Lấy danh sách phim kèm bộ lọc trạng thái, từ khóa, độ tuổi và phân trang
@@ -133,10 +153,13 @@ function handleListMovies(): void
     $stmt->execute($params);
     $movies = $stmt->fetchAll();
 
+    $hotMovieId = getTopRevenueMovieId($pdo);
+
     foreach ($movies as &$movie) {
         $movie['id']                       = (int)$movie['id'];
         $movie['duration_minutes']         = (int)$movie['duration_minutes'];
         $movie['upcoming_showtimes_count'] = (int)$movie['upcoming_showtimes_count'];
+        $movie['is_hot']                   = ($hotMovieId !== null && $movie['id'] === $hotMovieId);
     }
     unset($movie);
 
@@ -178,8 +201,10 @@ function handleMovieDetail(): void
         sendJson(false, 'Không tìm thấy bộ phim yêu cầu hoặc phim đã ngừng chiếu.', [], 404);
     }
 
+    $hotMovieId = getTopRevenueMovieId($pdo);
     $movie['id']               = (int)$movie['id'];
     $movie['duration_minutes'] = (int)$movie['duration_minutes'];
+    $movie['is_hot']           = ($hotMovieId !== null && $movie['id'] === $hotMovieId);
 
     // Lấy các ngày có suất chiếu chưa qua giờ của phim
     $dateStmt = $pdo->prepare("

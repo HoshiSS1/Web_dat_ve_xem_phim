@@ -6,3 +6,5 @@ Thumbs.db
 public/assets/img/avatars/*
 !public/assets/img/avatars/.gitkeep
 deploy_infinityfree/
+includes/mail_config.local.php
+storage/mail_previews/

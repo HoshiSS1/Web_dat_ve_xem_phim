@@ -3,6 +3,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/config.php';
+
 // Cấu hình CORS cho origin nội bộ (localhost / 127.0.0.1)
 if (PHP_SAPI !== 'cli') {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -98,10 +100,10 @@ function getTimeSlotFromDateTime(string $startTime): string
     }
 
     $hour = (int)date('G', $timestamp);
-    if ($hour < 12) {
+    if ($hour < TIME_SLOT_MORNING_END_HOUR) {
         return 'morning';
     }
-    if ($hour < 17) {
+    if ($hour < TIME_SLOT_AFTERNOON_END_HOUR) {
         return 'afternoon';
     }
     return 'evening';

@@ -61,7 +61,7 @@ function loginUserSession(array $userRow): array
     startSecureSession();
 
     session_regenerate_id(true);
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32)); 
 
     $safeUser = [
         'id'        => (int)$userRow['id'],

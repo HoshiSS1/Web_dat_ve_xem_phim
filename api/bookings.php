@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/seat_service.php';
+require_once __DIR__ . '/../includes/mail_service.php';
 
 startSecureSession();
 
@@ -68,14 +69,30 @@ function handleConfirmBooking(): void
     $pdo = getDB();
     $userId = (int)$user['id'];
 
-    $result = confirmBookingWithTransaction($pdo, $showtimeId, $userId, $paymentMethod, $expectedSeats);
+    $result = confirmBookingWithTransaction($pdo, $showtimeId, $userId, $paymentMethod, $expectedSeats); 
 
     if (!$result['success']) {
         sendJson(false, $result['message'], [], $result['status_code']);
     }
 
-    sendJson(true, $result['message'], [
-        'booking' => $result['booking']
+    // Gửi email xác nhận vé (best-effort sau khi đã commit giao dịch, không ảnh hưởng đơn đã đặt)
+    $bookingId  = (int)($result['booking']['booking_id'] ?? 0);
+    $mailResult = $bookingId > 0
+        ? sendBookingConfirmationEmail($pdo, $bookingId)
+        : ['sent' => false, 'mode' => 'skipped', 'recipient' => '', 'message' => ''];
+
+    $responseMessage = (string)$result['message'];
+    if (!empty($mailResult['sent']) && !empty($mailResult['recipient'])) {
+        $responseMessage .= " Email xác nhận đã được gửi tới {$mailResult['recipient']}.";
+    }
+
+    sendJson(true, $responseMessage, [
+        'booking' => $result['booking'],
+        'email'   => [
+            'sent'      => (bool)($mailResult['sent'] ?? false),
+            'mode'      => (string)($mailResult['mode'] ?? 'skipped'),
+            'recipient' => (string)($mailResult['recipient'] ?? ''),
+        ],
     ], $result['status_code']);
 }
 
@@ -251,10 +268,30 @@ function handleCancelBooking(): void
     $pdo = getDB();
     $result = cancelBookingWithTransaction($pdo, $bookingId, (int)$user['id']);
 
+    $emailMeta = [
+        'sent'      => false,
+        'mode'      => 'skipped',
+        'recipient' => '',
+    ];
+    $responseMessage = (string)$result['message'];
+
+    if (!empty($result['success'])) {
+        // Gửi email thông báo hủy vé (best-effort sau khi đã commit giao dịch)
+        $mailResult = sendBookingCancellationEmail($pdo, $bookingId);
+        $emailMeta = [
+            'sent'      => (bool)($mailResult['sent'] ?? false),
+            'mode'      => (string)($mailResult['mode'] ?? 'skipped'),
+            'recipient' => (string)($mailResult['recipient'] ?? ''),
+        ];
+        if ($emailMeta['sent'] && $emailMeta['recipient'] !== '') {
+            $responseMessage .= " Email xác nhận hủy vé đã được gửi tới {$emailMeta['recipient']}.";
+        }
+    }
+
     sendJson(
         $result['success'],
-        $result['message'],
-        [],
+        $responseMessage,
+        ['email' => $emailMeta],
         $result['status_code']
     );
 }
